@@ -4,11 +4,33 @@ const tutorialStep = document.querySelector("#tutorial-step");
 const tutorialInstruction = document.querySelector("#tutorial-instruction");
 const tutorialProgress = { captured: false, built: false };
 
-tutorialToggle.addEventListener("click", () => {
-  tutorialPanel.hidden = !tutorialPanel.hidden;
-  tutorialToggle.setAttribute("aria-expanded", String(!tutorialPanel.hidden));
+const welcomeDialog = document.querySelector("#welcome");
+
+function setTutorial(open) {
+  tutorialPanel.hidden = !open;
+  tutorialToggle.setAttribute("aria-expanded", String(open));
+  if (open && location.hash === "#clans") {
+    location.hash = "battle";
+    updateView();
+  }
   if (game.world) renderBoard();
+  if (open) tutorialStep.focus();
+}
+
+tutorialToggle.addEventListener("click", () => setTutorial(tutorialPanel.hidden || state.view === "clan"));
+window.addEventListener("hashchange", () => {
+  if (location.hash === "#clans") setTutorial(false);
 });
+document.querySelector("#welcome-tutorial").addEventListener("click", () => {
+  welcomeDialog.close();
+  setTutorial(true);
+});
+document.querySelector("#welcome-guest").addEventListener("click", () => {
+  welcomeDialog.close();
+  if (game.world.hasLand) mapCanvas.focus();
+  else sendMove({ action: "join" });
+});
+welcomeDialog.showModal();
 
 function recordTutorialAction(body) {
   if (tutorialPanel.hidden) return;

@@ -20,8 +20,8 @@ const mapLooks = {
     font: "700 13px system-ui", tile: "glow", guides: "rings"
   },
   pocket: {
-    water: ["#e1becb", "#f0d0c9"], grid: "#86577335", label: "#674664",
-    land: ["#f3c3a1", "#edb493", "#efa99f", "#e7afa9"], edge: "#87576f",
+    water: ["#382638", "#50384b"], grid: "#b785ad42", label: "#dfbcca",
+    land: ["#9c6778", "#8a5d71", "#ac7581", "#956475"], edge: "#482d40",
     font: "800 15px system-ui", tile: "raised", guides: "dots"
   }
 };

@@ -41,16 +41,15 @@ dialog { color: var(--text); }
 
 /* Continental Desk */
 :root[data-design="continental"] {
-  color-scheme: light;
-  --bg: #efede3; --panel: #faf8ee; --edge: #c6c4b7; --text: #1a2c2c;
-  --muted: #485b57; --accent: #a33c23; --button-ink: #fff5ec;
-  --control: #f6f2e6; --score: #eeebdf; --title-font: Georgia, serif;
+  --bg: #101b1e; --panel: #18272a; --edge: #465c5e; --text: #f4ede0;
+  --muted: #b3c5bb; --accent: #f3a67c; --button-ink: #291a12;
+  --control: #1d3032; --score: #223638; --title-font: Georgia, serif;
 }
 [data-design="continental"] .bar-inner { min-height: 3.9rem; }
-[data-design="continental"] .bar { border-bottom-color: #9ba29a; }
+[data-design="continental"] .bar { border-bottom-color: #455a59; }
 [data-design="continental"] .wordmark { font-family: Georgia, serif; font-size: 1.25rem; letter-spacing: -.035em; }
 [data-design="continental"] .brand-icon { border-radius: 50%; font-size: .95rem; }
-[data-design="continental"] .battle-top { border-bottom: 1px solid #a7aaa0; padding-bottom: 1rem; }
+[data-design="continental"] .battle-top { border-bottom: 1px solid #455a59; padding-bottom: 1rem; }
 [data-design="continental"] .battle-top h1 { font-weight: 400; font-size: clamp(2.85rem, 7vw, 6rem); letter-spacing: -.069em; }
 [data-design="continental"] .arena-label { color: var(--accent); }
 [data-design="continental"] .map-panel, [data-design="continental"] .side { border-radius: .12rem; }
@@ -80,10 +79,9 @@ dialog { color: var(--text); }
 
 /* Varsity League */
 :root[data-design="varsity"] {
-  color-scheme: light;
-  --bg: #fbf6e8; --panel: #fffaf0; --edge: #c4bda9; --text: #222e56;
-  --muted: #4f566e; --accent: #263873; --button-ink: #fff8dd; --control: #fbf3d9;
-  --score: #f3ecd9; --bar: #222e56;
+  --bg: #111629; --panel: #1b2441; --edge: #455478; --text: #f6f1e4;
+  --muted: #bbc5dd; --accent: #f3c768; --button-ink: #272030; --control: #273556;
+  --score: #24304e; --bar: #171f39;
   --title-font: "Arial Black", system-ui, sans-serif;
 }
 [data-design="varsity"] .bar { border-bottom: 4px solid #e9ab36; }
@@ -129,22 +127,21 @@ dialog { color: var(--text); }
 
 /* Pocket Campaign */
 :root[data-design="pocket"] {
-  color-scheme: light;
-  --bg: #ffede1; --panel: #fff8eb; --edge: #d1a9a8; --text: #402847;
-  --muted: #654d6a; --accent: #8e385a; --button-ink: #fff4e6;
-  --control: #fff0d9; --score: #f5e2e6;
+  --bg: #211923; --panel: #302334; --edge: #694c64; --text: #f7e9eb;
+  --muted: #d6bac9; --accent: #f1a5b7; --button-ink: #351d2e;
+  --control: #422e40; --score: #422d42;
   --title-font: "Trebuchet MS", system-ui, sans-serif;
 }
-[data-design="pocket"] body { background: radial-gradient(ellipse at top right, #efcfed, transparent 63%); }
-[data-design="pocket"] .bar { background: #fff5eb; }
+[data-design="pocket"] body { background: radial-gradient(ellipse at top right, #40263e, transparent 63%); }
+[data-design="pocket"] .bar { background: #2a1e2c; }
 [data-design="pocket"] .bar-inner { min-height: 4rem; }
 [data-design="pocket"] .wordmark { font-family: var(--title-font); letter-spacing: -.02em; }
 [data-design="pocket"] .brand-icon { border-radius: .65rem; box-shadow: 0 2px 0 #53283e; }
-[data-design="pocket"] .battle-top { background: #f7dde4; border: 1px solid #d6a4b8; border-radius: 1.25rem; padding: .95rem 1rem 1.05rem; }
+[data-design="pocket"] .battle-top { background: #422a40; border: 1px solid #704e68; border-radius: 1.25rem; padding: .95rem 1rem 1.05rem; }
 [data-design="pocket"] .battle-top h1 { font-size: clamp(2.5rem, 5.7vw, 4.5rem); font-weight: 800; }
 [data-design="pocket"] .arena-label { color: var(--accent); }
 [data-design="pocket"] .battle-grid { grid-template-columns: minmax(0, 1fr) minmax(12.75rem, 15.5rem); }
-[data-design="pocket"] .map-panel, [data-design="pocket"] .side { border-radius: 1.25rem; box-shadow: 0 4px 0 #bd929f; }
+[data-design="pocket"] .map-panel, [data-design="pocket"] .side { border-radius: 1.25rem; box-shadow: 0 4px 0 #19131d; }
 [data-design="pocket"] .map-heading { padding: .35rem .5rem .7rem; }
 [data-design="pocket"] #board { border-radius: .93rem; }
 [data-design="pocket"] .battle-score, [data-design="pocket"] button { border-radius: .65rem; }
@@ -172,9 +169,11 @@ dialog { color: var(--text); }
   .map-heading { align-items: center; }
 }
 
-.front-actions { display: flex; flex-wrap: wrap; justify-content: end; align-items: center; gap: .55rem; }
-#tutorial-toggle { white-space: nowrap; }
-#tutorial-toggle[aria-expanded="true"] { border-color: var(--accent); }
+.top-nav #tutorial-toggle {
+  padding: .55rem .8rem; border: 0; border-bottom: 2px solid transparent; border-radius: 0;
+  background: transparent; color: var(--muted); font-weight: 700;
+}
+.top-nav #tutorial-toggle:hover, .top-nav #tutorial-toggle[aria-expanded="true"] { color: var(--accent); border-color: var(--accent); }
 #battle-tutorial {
   display: grid; gap: .24rem; margin: 0 0 .85rem; padding: .75rem .85rem;
   color: var(--text); background: var(--panel); border: 1px solid var(--edge);
@@ -182,6 +181,27 @@ dialog { color: var(--text); }
 }
 #tutorial-step { font-size: .88rem; }
 #tutorial-instruction { color: var(--muted); font-size: .86rem; line-height: 1.45; }
-@media (max-width: 500px) {
-  .front-actions { justify-content: start; }
+#welcome {
+  width: min(23rem, calc(100% - 2rem)); max-height: calc(100% - 2rem); overflow: auto;
+  margin: clamp(1rem, 7vh, 5rem) auto auto; padding: clamp(1rem, 3vw, 1.6rem);
+  background: var(--panel); border: 1px solid var(--edge); border-top: 3px solid var(--accent);
+  box-shadow: 0 1rem 4rem #0009;
+}
+#welcome::backdrop { background: #06090bc7; }
+#welcome h2 { font-family: var(--title-font); font-size: 1.6rem; line-height: 1.1; }
+#welcome-title:focus { outline: none; }
+#welcome p { margin: .7rem 0 1.2rem; color: var(--muted); line-height: 1.45; }
+.welcome-actions { display: grid; gap: .55rem; }
+.welcome-actions button, .welcome-actions a {
+  display: grid; place-items: center; min-height: 2.75rem; font-weight: 700;
+}
+.welcome-actions a {
+  background: var(--control); color: var(--text); text-decoration: none;
+  border: 1px solid var(--edge); border-radius: .42rem;
+}
+.welcome-actions a:hover { border-color: var(--accent); }
+@media (min-width: 521px) and (max-width: 710px) {
+  .bar-inner { flex-wrap: wrap; row-gap: 0; padding-top: .55rem; }
+  .top-nav { order: 3; flex-basis: 100%; }
+  .top-nav a { padding-block: .55rem; }
 }
