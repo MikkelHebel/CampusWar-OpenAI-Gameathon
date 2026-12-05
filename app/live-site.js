@@ -4,12 +4,36 @@ const cachedTerrain=Uint8Array.from(atob(campusTerrain),c=>c.charCodeAt(0));
 const sunlitSpec=JSON.parse(siteAssets['sunlit-data/map.json']);
 const sunlitTerrain=Uint8Array.from(atob(siteAssets['sunlit-data/terrain.bin']),c=>c.charCodeAt(0));
 function reply(data,status=200){return Response.json(data,{status,headers:{'Cache-Control':'no-store'}});}
+async function memberId(request){
+  const uid=request.headers.get('oai-authenticated-user-id');
+  return uid?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(uid))),x=>x.toString(16).padStart(2,'0')).join(''):'';
+}
+async function campusMembership(db,id){
+  return id?await db.prepare('SELECT team, welcomed FROM campus_membership WHERE user_id=?').bind(id).first():null;
+}
+async function lockCampus(db,id,team){
+  await db.prepare('INSERT INTO campus_membership(user_id,team,welcomed) VALUES (?,?,1) ON CONFLICT(user_id) DO UPDATE SET team=excluded.team, welcomed=1 WHERE campus_membership.team IS NULL').bind(id,team).run();
+  return (await campusMembership(db,id)).team;
+}
+async function onboarding(request,db){
+  const id=await memberId(request);
+  if(request.method==='GET')return reply({authenticated:!!id, team:(await campusMembership(db,id))?.team??null});
+  if(request.method!=='POST'||!id)return reply({error:'Sign in required'},403);
+  const body=await postBody(request,new URL(request.url));
+  if(body instanceof Response)return body;
+  if(body?.welcome===true){
+    const result=await db.prepare('INSERT INTO campus_membership(user_id,welcomed) VALUES (?,1) ON CONFLICT(user_id) DO UPDATE SET welcomed=1 WHERE campus_membership.welcomed=0').bind(id).run();
+    return reply({first:!!result.meta.changes});
+  }
+  if(![1,2].includes(body?.team))return reply({error:'Choose a campus'},400);
+  return reply({team:await lockCampus(db,id,body.team)});
+}
 async function live(request,env,sunlit=false,lobby=false){
   const spec=sunlit?sunlitSpec:campusMap, terrain=sunlit?sunlitTerrain:cachedTerrain;
   const table=sunlit?"sunlit_world":"campus_event", key=sunlit?spec.edition:1;
   const uid=request.headers.get('oai-authenticated-user-id');
   const name=request.headers.get('oai-authenticated-user-full-name')||'Player';
-  const id=uid?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(uid))),x=>x.toString(16).padStart(2,'0')).join(''):'';
+  const id=await memberId(request);
   let cmd=null;
   if(lobby&&request.method!=='GET')return reply({error:'Method unavailable'},405);
   if(request.method==='POST'){
@@ -27,12 +51,18 @@ async function live(request,env,sunlit=false,lobby=false){
     const game=new EventGame(spec,terrain,now,row?JSON.parse(row.state):null);
     let changed=game.tick(now),lastError='';
     const player=game.people[id];
+    if(player&&!closed&&!player.campusVerified){
+      const membership=await campusMembership(env.DB,id);
+      if(membership?.team){player.team=membership.team;player.campusVerified=true;changed=true;}
+    }
     if(player&&!closed&&now-player.seen>=10000){player.seen=now;changed=true;}
     if(cmd&&!closed){
       const prev=player?.sessions?.[cmd.session];
       if(prev&&cmd.seq<=prev.seq){lastError=prev.error;}
       else{
-        for(const a of cmd.actions){const e=game.act(id,name,a,now);if(e)lastError=e;}
+        for(const a of cmd.actions){
+          if(a?.type==='join'&&[1,2].includes(a.team)&&await lockCampus(env.DB,id,a.team)!==a.team){lastError='Your campus is already set';continue;}
+          const e=game.act(id,name,a,now);if(e)lastError=e;}
         const p=game.people[id];if(p){p.sessions??={};p.sessions[cmd.session]={seq:cmd.seq,error:lastError};}
         changed=true;
       }
@@ -47,7 +77,7 @@ async function live(request,env,sunlit=false,lobby=false){
       revision++;
     }
     const me=game.people[id];const players=game.online(now);
-    if(lobby)return reply({edition:spec.edition,closed,deadline,authenticated:!!uid,
+    if(lobby)return reply({campus:me?.team??(await campusMembership(env.DB,id))?.team??null,edition:spec.edition,closed,deadline,authenticated:!!uid,
       me:me?{team:me.team}:null,land:game.world.land,players,scores:game.scores()});
     return reply({
       ...eventView(game, (saved??game.save()).board, id, now),
@@ -77,6 +107,7 @@ async function clanAccount(request, url, db) {
 export default {async fetch(request,env){
   const url = new URL(request.url);
   const path = url.pathname;
+  if(path==='/api/onboarding')return onboarding(request,env.DB);
   if (path === '/api/groups' || path === '/api/profile') return clanAccount(request, url, env.DB);
   if(path==='/api/live')return live(request,env);
   if(path==='/api/sunlit')return live(request,env,true);

@@ -1,13 +1,12 @@
 import {Atlas} from './atlas.js';
 import {modelNames} from './sunlit.js';
-import {setupMascotBriefing} from './tutorial.js';
+import {setupMascotBriefing,onboardingRequest,practiceCampus,takeFirstBriefing} from './tutorial.js';
 const $=id=>document.getElementById(id);
 const sunlit=location.pathname==='/sunlit';
 const lobbyPath=sunlit?'/':'/?world=classic';
 const params = new URLSearchParams(location.search);
-const practiceTeam = Number(params.get('practice'));
+let practiceTeam = Number(params.get('practice'));
 const isPractice = practiceTeam === 1 || practiceTeam === 2;
-const tutorialPractice = isPractice && params.get('tutorial') === '1';
 if(!isPractice){
  const matchName=sunlit?'Sunlit Quad':'Campus event';
  $('matchTitle').textContent=matchName;
@@ -80,14 +79,7 @@ const showBriefing = setupMascotBriefing($);
 function showTutorial(team) {
  if (lastTutorial === team) return;
  lastTutorial = team;
- if (isPractice && !tutorialPractice) return;
- if (!isPractice) {
-  try {
-   const key = 'campuswar-tutorial-' + team;
-   if (localStorage.getItem(key)) return;
-   localStorage.setItem(key, '1');
-  } catch {}
- }
+ if(!isPractice||!takeFirstBriefing(team))return;
  showBriefing(team);
 }
 const pointFormat=new Intl.NumberFormat('en-US');
@@ -172,6 +164,11 @@ if(spec.buildingKinds){
  $('guideModels').append(gallery);
 }
 if (isPractice) {
+ practiceTeam=await practiceCampus(practiceTeam,await onboardingRequest());
+ const url=new URL(location.href);
+ url.searchParams.set('practice',String(practiceTeam));
+ url.searchParams.delete('tutorial');
+ history.replaceState(history.state,'',url);
  const { GuestPractice } = await import('/practice/practice.js');
  practice = new GuestPractice(spec, new Uint8Array(terrain));
  queue.push({ type: 'join', team: practiceTeam });
