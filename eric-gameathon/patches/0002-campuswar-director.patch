@@ -1,0 +1,742 @@
+From 556cde6704283aaf23001472eaf58e5ea6369667 Mon Sep 17 00:00:00 2001
+From: m0nker <141781311+m0nker@users.noreply.github.com>
+Date: Sat, 5 Dec 2026 18:14:35 -0500
+Subject: [PATCH] Balance CampusWar matches through legal board actions
+
+---
+ README.md             |   2 +-
+ app/live-site.js      |  10 ++-
+ build.mjs             |   2 +-
+ src/balancer-moves.js | 194 ++++++++++++++++++++++++++++++++++++++++++
+ src/balancer.js       | 128 ++++++++++++++++++++++++++++
+ src/event-view.js     |   6 +-
+ src/event.js          |  42 ++++++---
+ src/practice.js       |  16 ++--
+ test/balancer.test.js |  76 +++++++++++++++++
+ test/event.test.js    |   2 +-
+ test/site.test.js     |  24 +++++-
+ 11 files changed, 471 insertions(+), 31 deletions(-)
+ create mode 100644 src/balancer-moves.js
+ create mode 100644 src/balancer.js
+ create mode 100644 test/balancer.test.js
+
+diff --git a/README.md b/README.md
+index 8dea08e148b4ee04d6587eab5257f470f56733a3..573958397f470081b1b34f7b5df2925dcc65096f 100644
+--- a/README.md
++++ b/README.md
+@@ -41,7 +41,7 @@ Crate tiers are Common, Uncommon, Rare, Epic, and Legendary. Each tier doubles t
+ 
+ Teams earn points from land and bonus points for holding real-world objectives placed at their North American locations. Monuments include Niagara Falls, the CN Tower, and the Golden Gate Bridge. Technology locations include NVIDIA, Apple Park, and Velocity, a Waterloo startup hub. Nearby locations can share a grid tile. The final score determines the winner, and equal scores result in a tie.
+ 
+-The design brief called for a quick catch-up mechanism, with the trailing team staying within roughly 10% of the leader's score, and for bots to fill vacancies when a campus is understaffed. It treated the balancing rules as behind-the-scenes mechanics. The campus rally bonus raises the trailing score to at least 90% of the leader's points, depots claimed by a sufficiently trailing campus refill sooner, and bots fill team vacancies while the match is watched.
++The match director helps the trailing campus stay near 45–55% of the combined score through legal actions on the board. It adapts to player activity and recent fronts, grows outward from connected territory, and gives contested tiles and depots room for human play. Its support tapers in the final minute and stops 15 seconds before the deadline. Depots on a sufficiently trailing campus refill sooner.
+ 
+ ## Audio
+ 
+diff --git a/app/live-site.js b/app/live-site.js
+index 064fc4c30cf223ee559940954cd1438164ea0d10..d7807ee192e401f9d3a6967d7f1b55316d107082 100644
+--- a/app/live-site.js
++++ b/app/live-site.js
+@@ -25,11 +25,12 @@ async function live(request,env,sunlit=false,lobby=false){
+     const row=await env.DB.prepare(`SELECT revision, state FROM ${table} WHERE id=?`).bind(key).first();
+     const now=Date.now(),closed=now>=deadline;
+     const game=new EventGame(spec,terrain,now,row?JSON.parse(row.state):null);
+-    let changed=game.tick(now),lastError='';
++    let changed=false,lastError='';
+     const effects=new Set();
+     const player=game.people[id];
+     if(player&&!closed&&now-player.seen>=10000){player.seen=now;changed=true;}
+-    if(cmd&&!closed){
++    const applyCommands=()=>{
++      if(!cmd||closed)return;
+       const prev=player?.sessions?.[cmd.session];
+       if(prev&&cmd.seq<=prev.seq){
+         lastError=prev.error;
+@@ -43,7 +44,10 @@ async function live(request,env,sunlit=false,lobby=false){
+         const p=game.people[id];if(p){p.sessions??={};p.sessions[cmd.session]={seq:cmd.seq,error:lastError,effects:[...effects]};}
+         changed=true;
+       }
+-    }
++    };
++    const ticked=game.tick(now,applyCommands);
++    if(!ticked)applyCommands();
++    changed=ticked||changed;
+     let saved,revision=row?.revision??0;
+     if(!row||changed){
+       saved=game.save();
+diff --git a/build.mjs b/build.mjs
+index 63d226e96670d4eb7b010dd18b7c2a9a2dea04a9..f8606a40453fecd09450c7ee949955e27773cc40 100644
+--- a/build.mjs
++++ b/build.mjs
+@@ -14,7 +14,7 @@ for (const entry of await readdir(new URL('public/', import.meta.url), { recursi
+ }
+ for(const name of ['MAP.md','OpenFront-assets.txt','OpenFront-credits.md'])assets['licenses/'+name]=await read('licenses/'+name,'utf8');
+ assets['source.tar.gz']=execFileSync('tar',['-czf','-','LICENSE','licenses','public','src','app','tools','test','drizzle',...['terrain-15000','factory','fort','rail-depot','campus-hall','townhouse','toronto','golden-gate','niagara','san-francisco','denali','space-needle','banff','grand-canyon','rushmore','gateway-arch','frontenac','liberty','chichen-itza','panama-canal'].map(name=>'design-review/sunlit-art/'+name+'.webp'),'design-review/tools','design-review/sunlit-design.js','design-review/sunlit-10000.js','design-review/sunlit-15000.js','design-review/sunlit-20000.js','design-review/sunlit-projection.js','design-review/sunlit-geography.json','build.mjs','README.md','package.json','package-lock.json'],{cwd:root,maxBuffer:8*1024*1024}).toString('base64');
+-const eventModules = ['grid.js', 'world.js', 'bots.js', 'event.js', 'event-view.js'];
++const eventModules = ['grid.js', 'world.js', 'balancer-moves.js', 'balancer.js', 'event.js', 'event-view.js'];
+ for (const name of [...eventModules, 'practice.js']) {
+   assets['practice/' + name] = await read('src/' + name, 'utf8');
+ }
+diff --git a/src/balancer-moves.js b/src/balancer-moves.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..a05d2dd5dbfb7733ca2ecc770ce192c1c42770ae
+--- /dev/null
++++ b/src/balancer-moves.js
+@@ -0,0 +1,194 @@
++// Signed-in players are keyed by their SHA-256 IDs.
++export function balancerActorId(team) { return '@balancer/' + team; }
++export function isBalancerActor(id) { return id === '@balancer/1' || id === '@balancer/2'; }
++
++const factoryLimit = 12;
++
++function balancerEconomy(game, team, actor) {
++  let power = 1;
++  const assets = [];
++  for (const [location, building] of Object.entries(game.buildings)) {
++    if (building.player !== actor) continue;
++    const tile = Number(location);
++    const held = game.world.grid.owner(tile) === team;
++    assets.push({ tile, held, ...building });
++    if (held && building.kind === 'Factory') power = Math.max(power, building.level);
++  }
++  return { assets, power };
++}
++
++function constructionSite(game, team, near, front, protectedTiles) {
++  const { grid, homes, progress } = game.world;
++  const occupied = new Set([...homes, ...front.depots.keys(), ...front.landmarks.keys()]);
++  let best = -1, bestScore = -Infinity;
++  for (const tile of front.connected) {
++    if (occupied.has(tile) || protectedTiles.has(tile) || game.buildings[tile] || progress[tile]) continue;
++    const support = grid.neighbors(tile).filter(n => grid.owner(n) === team).length;
++    const score = support * 4 - game.distance(tile, near);
++    if (score > bestScore) { best = tile; bestScore = score; }
++  }
++  return best;
++}
++
++function economyCommand(game, team, player, assets, focus, near, now, options) {
++  const { front, protectedTiles, random } = options;
++  if (now < (focus.nextEconomyAt ?? 0)) return null;
++  const factory = assets.find(b => b.kind === 'Factory');
++  const hospital = assets.find(b => b.kind === 'Hospital');
++  let action;
++  if (player.crates.length) {
++    const strength = 2 ** player.crates[0];
++    if (factory?.held && factory.level + strength <= factoryLimit && (!hospital || random() < .55)) {
++      action = { type: 'upgrade', tile: factory.tile };
++    } else if ((!factory && strength <= factoryLimit) || (!hospital && strength <= 8)) {
++      const kind = !factory && strength <= factoryLimit ? 'Factory' : 'Hospital';
++      if (!game.spec.buildingKinds || game.spec.buildingKinds.includes(kind)) {
++        const tile = constructionSite(game, team, kind === 'Factory' ? game.world.homes[team - 1] : near, front, protectedTiles);
++        if (tile >= 0) action = { type: 'build', kind, tile };
++      }
++    } else if (hospital?.held && hospital.level + strength <= 8) {
++      action = { type: 'upgrade', tile: hospital.tile };
++    }
++  }
++  if (!action && player.money >= 10 && player.soldiers < 3) action = { type: 'recruit' };
++  return action;
++}
++
++function extendBalancerFront(game, team, front, origin, now) {
++  const { grid, progress } = game.world;
++  const queue = [origin];
++  for (const tile of queue) {
++    if (progress[tile] || front.depots.get(tile)?.ready <= now) front.tiles.add(tile);
++    for (const neighbor of grid.neighbors(tile)) {
++      if (front.connected.has(neighbor)) continue;
++      if (grid.owner(neighbor) === team) {
++        front.connected.add(neighbor);
++        queue.push(neighbor);
++      } else if (grid.playable(neighbor)) {
++        front.tiles.add(neighbor);
++      }
++    }
++  }
++}
++
++export function makeBalancerFront(game, team, now) {
++  const origin = game.world.homes[team - 1];
++  const front = {
++    connected: new Set([origin]),
++    tiles: new Set(),
++    depots: new Map(game.depots.map(depot => [depot.tile, depot])),
++    landmarks: new Map()
++  };
++  for (const l of game.spec.landmarks) {
++    front.landmarks.set(l.tile, (front.landmarks.get(l.tile) ?? 0) + (l.points ?? 10));
++  }
++  extendBalancerFront(game, team, front, origin, now);
++  return front;
++}
++
++function updateBalancerFront(game, team, front, tile, now) {
++  const { grid } = game.world;
++  if (grid.owner(tile) !== team) return;
++  front.connected.add(tile);
++  extendBalancerFront(game, team, front, tile, now);
++}
++
++// Include every possible reinforcement from one press in the point limit.
++function safeBalancerClick(game, team, tile, reserve, front, canTouch, maxSwing) {
++  const { grid, progress } = game.world;
++  if (!canTouch(tile)) return false;
++  const owner = grid.owner(tile);
++  if (owner === team) return true;
++  const extraHits = owner ? Math.max(0, 2 - progress[tile]) : 0;
++  if (reserve < extraHits) return true;
++  let swing = (owner ? 2 : 1) * (1 + (front.landmarks.get(tile) ?? 0));
++  if (swing > maxSwing) return false;
++  let spare = reserve - extraHits;
++  if (spare <= 0) return true;
++  const captured = [tile], seen = new Set(captured);
++  for (const origin of captured) {
++    for (const next of grid.neighbors(origin)) {
++      if (seen.has(next) || grid.owner(next) || !grid.playable(next)) continue;
++      if (!canTouch(next)) return false;
++      swing += 1 + (front.landmarks.get(next) ?? 0);
++      if (swing > maxSwing) return false;
++      if (--spare === 0) return true;
++      seen.add(next);
++      captured.push(next);
++    }
++  }
++  return true;
++}
++
++function chooseBalancerClick(game, team, now, focus, options, reserve) {
++  const { grid, homes, progress } = game.world;
++  const { allyTile, rivalTile, front, maxSwing, protectedTiles, random } = options;
++  const duelTile = [allyTile, rivalTile].filter(tile => grid.valid(tile))
++    .sort((a, b) => game.distance(a, homes[team - 1]) - game.distance(b, homes[team - 1]))[0];
++  const homeBuffer = Math.min(5, Math.max(1, Math.floor(game.distance(homes[0], homes[1]) / 3)));
++  const canTouch = tile => !homes.includes(tile) && game.distance(tile, homes[2 - team]) > homeBuffer
++    && !protectedTiles.has(tile) && (!game.buildings[tile] || grid.owner(tile) !== 3 - team || isBalancerActor(game.buildings[tile].player));
++  let best = -1, bestScore = -Infinity;
++  for (const tile of front.tiles) {
++    const owner = grid.owner(tile);
++    const hits = progress[tile];
++    const depot = front.depots.get(tile)?.ready <= now;
++    if (owner === team && !depot && !hits) {
++      front.tiles.delete(tile);
++      continue;
++    }
++    const support = grid.neighbors(tile).filter(n => front.connected.has(n)).length;
++    if (owner !== team && !support) continue;
++    // Leave the shared crate for a teammate already near it.
++    if (depot && grid.valid(allyTile) && game.distance(tile, allyTile) <= 3) continue;
++    let score;
++    if (depot && owner === team) score = 84;
++    else if (owner === team) score = 45 + hits * 12 + support * 3;
++    else if (owner) score = (support >= 2 ? 23 : 4) + hits * 19;
++    else score = 36;
++    if (owner !== team) {
++      score += (support - 1) * 18;
++      if (depot) score += 24;
++      score += Math.min(10, front.landmarks.get(tile) ?? 0);
++    }
++    score -= game.distance(tile, homes[team - 1]) * .52;
++    if (grid.valid(duelTile)) score += Math.max(0, (options.duel ? 44 : 14) - game.distance(tile, duelTile) * 6);
++    if (focus.until > now) score += Math.max(0, 11 - game.distance(tile, focus.tile) * 3);
++    score += random() * 7;
++    if (score <= bestScore || !safeBalancerClick(game, team, tile, reserve, front, canTouch, maxSwing)) continue;
++    best = tile;
++    bestScore = score;
++  }
++  return best < 0 ? null : { type: 'click', tile: best };
++}
++
++export function playBalancerMove(game, team, now, focus, options) {
++  const actor = balancerActorId(team);
++  const name = 'Match balancer';
++  if (!game.people[actor] && game.act(actor, name, { type: 'join', team }, now)) return null;
++  const player = game.people[actor];
++  const { random, front } = options;
++  const { assets, power } = balancerEconomy(game, team, actor);
++  const near = options.allyTile ?? options.rivalTile ?? focus.tile ?? game.world.homes[team - 1];
++  const economy = options.allowEconomy && economyCommand(game, team, player, assets, focus, near, now, options);
++  if (economy && !game.act(actor, name, economy, now)) {
++    focus.nextEconomyAt = now + 2400 + random() * 4300;
++    return economy;
++  }
++  const reserve = Math.min(player.soldiers, power);
++  let action = chooseBalancerClick(game, team, now, focus, options, reserve);
++  // When spectators are the only audience, one reinforced click can keep a
++  // quiet opening moving even if neither campus can make a smaller gain.
++  if (!action && options.watching && options.maxSwing < factoryLimit + 1) {
++    action = chooseBalancerClick(game, team, now, focus, { ...options, maxSwing: factoryLimit + 1 }, reserve);
++  }
++  if (!action) return null;
++  const owner = game.world.grid.owner(action.tile);
++  if (game.act(actor, name, action, now)) return null;
++  if (owner !== team) updateBalancerFront(game, team, front, action.tile, now);
++  if (!(focus.until > now) || game.distance(focus.tile, action.tile) > 4) {
++    focus.tile = action.tile;
++    focus.until = now + 1500 + random() * 3200;
++  }
++  return { ...action, capturedEnemy: owner === 3 - team && game.world.grid.owner(action.tile) === team };
++}
+diff --git a/src/balancer.js b/src/balancer.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..b5dc70e85929479cae2899ba7fd42cab71bd4854
+--- /dev/null
++++ b/src/balancer.js
+@@ -0,0 +1,128 @@
++import { isBalancerActor, makeBalancerFront, playBalancerMove } from './balancer-moves.js';
++
++const activityWindow = 5_000;
++const frontWindow = 7_000;
++const protectWindow = 2_500;
++const tempoDecay = 2_500;
++const taperAt = 60_000;
++const stopAt = 15_000;
++
++export function recordBalancerActivity(player, now, tile, swing = 0) {
++  const activity = player.activity ??= { recent: [] };
++  activity.lastAction = now;
++  if (!Number.isInteger(tile)) return;
++  const decay = Math.exp(-(now - (activity.lastFront ?? now)) / tempoDecay);
++  activity.tempo = Math.min(48, 1 + (activity.tempo ?? 0) * decay);
++  activity.swing = Math.min(130, swing + (activity.swing ?? 0) * decay);
++  activity.lastFront = now;
++  activity.recent = [{ tile, at: now }, ...activity.recent.filter(entry => entry.tile !== tile)].slice(0, 4);
++}
++
++function humanActivity(people, now) {
++  const campuses = [null, null, null];
++  for (const team of [1, 2]) campuses[team] = { online: 0, active: 0, tempo: 0, swing: 0, front: null, protected: new Set() };
++  for (const [id, player] of Object.entries(people)) {
++    if (isBalancerActor(id) || now - player.seen >= 30_000) continue;
++    const campus = campuses[player.team];
++    campus.online++;
++    const activity = player.activity;
++    if (!activity) continue;
++    if (now - activity.lastAction < activityWindow) campus.active++;
++    if (now - activity.lastFront < frontWindow) {
++      const decay = Math.exp(-(now - activity.lastFront) / tempoDecay) / (tempoDecay / 1000);
++      campus.tempo += activity.tempo * decay;
++      campus.swing += (activity.swing ?? 0) * decay;
++    }
++    for (const entry of activity.recent) {
++      const elapsed = now - entry.at;
++      if (elapsed < frontWindow && (!campus.front || entry.at > campus.front.at)) campus.front = entry;
++      if (elapsed < protectWindow) campus.protected.add(entry.tile);
++    }
++  }
++  return campuses;
++}
++
++function matchGap(scores) {
++  const trailing = scores[1] <= scores[2] ? 1 : 2;
++  const total = scores[1] + scores[2];
++  return {
++    trailing,
++    total,
++    points: scores[3 - trailing] - scores[trailing]
++  };
++}
++
++function assistThreshold(gap, continuing) {
++  const ratio = continuing ? 0.029 : 0.055;
++  return Math.max(continuing ? 1 : 2, Math.ceil(gap.total * ratio));
++}
++
++function ambientMoves(humans, duel) {
++  if (!humans.online) return 3;
++  if (duel && humans.active) return 0;
++  return Math.max(0, 2 - humans.online + Number(!humans.active));
++}
++
++export function balancePlan(game, now, remaining) {
++  const moves = [0, 0, 0];
++  const counts = [0, 0, 0];
++  if (remaining <= stopAt) return { moves, counts, assist: 0 };
++  const humans = humanActivity(game.people, now);
++  const duel = humans[1].online === 1 && humans[2].online === 1;
++  const gap = matchGap(game.territoryScores());
++  const watching = !humans[1].online && !humans[2].online;
++  const assist = gap.points > assistThreshold(gap, game.director.assist === gap.trailing) ? gap.trailing : 0;
++  if (assist) {
++    const ally = humans[assist], rival = humans[3 - assist];
++    const deficit = gap.points - assistThreshold(gap, true);
++    const pace = Math.max(0, rival.swing - ally.swing);
++    const tempo = Math.max(0, rival.tempo - ally.tempo);
++    moves[assist] = Math.min(watching ? 3 : 25,
++      Math.ceil(1 + Math.sqrt(deficit) * .70 + pace * .85 + tempo * .48));
++  } else {
++    for (const team of [1, 2]) moves[team] = watching ? 1 : ambientMoves(humans[team], duel);
++  }
++  const scale = Math.min(1, (remaining - stopAt) / (taperAt - stopAt));
++  for (const team of [1, 2]) {
++    moves[team] = Math.floor(moves[team] * scale);
++    counts[team] = Number(moves[team] > 0);
++  }
++  return { moves, counts, assist, humans, duel, watching };
++}
++
++export function playBalance(game, now, remaining, random = Math.random) {
++  const plan = balancePlan(game, now, remaining);
++  const { assist, moves } = plan;
++  game.director.assist = assist;
++  if (!moves[1] && !moves[2]) return;
++
++  const first = random() < .5 ? 1 : 2;
++  const fronts = [null, null, null];
++  const protectedTiles = new Set([...plan.humans[1].protected, ...plan.humans[2].protected]);
++  for (let move = 0; move < Math.max(moves[1], moves[2]); move++) {
++    for (const team of [first, 3 - first]) {
++      if (move >= moves[team]) continue;
++      const scores = game.territoryScores();
++      const gap = matchGap(scores);
++      const stopGap = assistThreshold(gap, true);
++      if (assist && (gap.trailing !== team || gap.points <= stopGap)) return;
++      if (!assist && team !== gap.trailing && gap.points > assistThreshold(gap, false)) {
++        moves[team] = move;
++        continue;
++      }
++      const ambientLimit = Math.floor(gap.total * .085 - (scores[team] - scores[3 - team]));
++      const maxSwing = assist ? gap.points - stopGap : Math.max(0, ambientLimit);
++      const allyTile = plan.humans[team].front?.tile;
++      const rivalTile = plan.humans[3 - team].front?.tile;
++      const front = fronts[team] ??= makeBalancerFront(game, team, now);
++      const action = playBalancerMove(game, team, now, game.director.focus[team], {
++        front, maxSwing, allyTile, rivalTile, protectedTiles, random, watching: plan.watching,
++        duel: plan.duel, allowEconomy: move === 0
++      });
++      if (!action) moves[team] = move;
++      if (action?.type !== 'click') continue;
++      if (action.capturedEnemy) fronts[3 - team] = null;
++      else if (fronts[3 - team]?.connected.has(action.tile)) fronts[3 - team].tiles.add(action.tile);
++    }
++  }
++}
+diff --git a/src/event-view.js b/src/event-view.js
+index 7402f85cd323e07e542d04049efff30b860875a4..711424ca7cc558185a55b8311579421332624fc9 100644
+--- a/src/event-view.js
++++ b/src/event-view.js
+@@ -1,4 +1,4 @@
+-import { botCounts } from './bots.js';
++import { isBalancerActor } from './balancer-moves.js';
+ import { deadline } from './event.js';
+ 
+ export function eventView(game, board, id, now) {
+@@ -9,7 +9,7 @@ export function eventView(game, board, id, now) {
+   return {
+     edition: game.spec.edition, closed, deadline, now, state: board,
+     land: game.world.land, counts: game.world.counts, scores: game.scores(),
+-    players, bots: closed ? [0, 0, 0] : botCounts(players),
++    players, bots: game.botPlan(now).counts,
+     depots: game.depots,
+     buildings: Object.entries(game.buildings).map(([tile, building]) => ({
+       tile: Number(tile), kind: building.kind, level: building.level,
+@@ -17,7 +17,7 @@ export function eventView(game, board, id, now) {
+     })),
+     me: me ? { team: me.team, money: me.money, soldiers: me.soldiers, crates: me.crates } : null,
+     teammates: me ? Object.entries(game.people)
+-      .filter(([key, player]) => key !== id && player.team === me.team)
++      .filter(([key, player]) => key !== id && !isBalancerActor(key) && player.team === me.team)
+       .map(([key, player]) => ({ id: key, name: player.name })) : []
+   };
+ }
+diff --git a/src/event.js b/src/event.js
+index 1b5e987355f70bf9cf5c1b3db248dee21b562872..a6f5a23b1a43cbeffa2a9ba1cc585e3839a6e3ce 100644
+--- a/src/event.js
++++ b/src/event.js
+@@ -1,5 +1,6 @@
+ import { World } from './world.js';
+-import { botCounts, botTurn } from './bots.js';
++import { balancePlan, playBalance, recordBalancerActivity } from './balancer.js';
++import { isBalancerActor } from './balancer-moves.js';
+ 
+ // December 5, 2026 at 22:00 America/Toronto (EST).
+ export const deadline = Date.parse('2026-12-06T03:00:00Z');
+@@ -40,6 +41,7 @@ export class EventGame {
+     this.people=Object.assign(Object.create(null),saved?.people);
+     this.buildings=saved?.buildings??{};
+     this.lastTick=saved?.lastTick??now;
++    this.director=saved?.director??{assist:0,focus:[null,{},{}]};
+     this.depots=saved?.depots??this.makeDepots();
+     if(saved){
+       this.world.counts=[...saved.counts];
+@@ -85,9 +87,7 @@ export class EventGame {
+     return scores;
+   }
+   scores(){
+-    const s=this.territoryScores();
+-    const floor=Math.ceil(Math.max(s[1],s[2])*.90);
+-    return [0,Math.max(floor,s[1]),Math.max(floor,s[2])];
++    return this.territoryScores();
+   }
+   award(p,d,now){
+     if(d.ready>now||this.world.grid.owner(d.tile)!==p.team)return false;
+@@ -95,7 +95,10 @@ export class EventGame {
+     const r=Math.random(),tier=r<.015?4:r<.065?3:r<.20?2:r<.50?1:0;
+     p.crates.push(tier);p.money+=10*2**tier;d.ready=now+(behind?depotDelay/2:depotDelay);return true;
+   }
+-  tick(now){
++  botPlan(now){
++    return balancePlan(this,now,deadline-now);
++  }
++  tick(now,beforeBalance){
+     if(now>=deadline||now-this.lastTick<1000)return false;
+     const seconds=Math.floor((now-this.lastTick)/1000);
+     this.lastTick+=seconds*1000;
+@@ -105,8 +108,6 @@ export class EventGame {
+       const producer=this.people[factory.player];
+       if(this.world.grid.owner(+at)===producer.team)producer.soldiers+=factory.level*seconds;
+     }
+-    const humans=this.online(now);
+-    botTurn(this.world,botCounts(humans));
+     for(const [at,b] of Object.entries(this.buildings)){
+       const p=this.people[b.player];
+       if(this.world.grid.owner(+at)!==p.team)continue;
+@@ -114,10 +115,15 @@ export class EventGame {
+         if(this.distance(+at,d.tile)<=2+b.level)this.award(p,d,now);
+       }
+     }
++    // Give Auto Collect its normal depot claims before the director can act.
++    beforeBalance?.();
++    // Apply one wave of bot actions after a gap between requests.
++    playBalance(this,now,deadline-now);
+     return true;
+   }
+   online(now){
+-    const count=[0,0,0];for(const p of Object.values(this.people))if(now-p.seen<30000)count[p.team]++;
++    const count=[0,0,0];
++    for(const [id,p] of Object.entries(this.people))if(!isBalancerActor(id)&&now-p.seen<30000)count[p.team]++;
+     return count;
+   }
+   reinforce(id,origin,now){
+@@ -163,15 +169,22 @@ export class EventGame {
+     }
+     if(!p)return 'Choose a campus first';
+     p.seen=now;
++    const human=!isBalancerActor(id);
++    const markActivity=(tile,swing)=>{if(human)recordBalancerActivity(p,now,tile,swing);};
+     const t=a.tile,g=this.world.grid, b=this.buildings[t];
+     if(a.type==='click'){
+       if(!g.playable(t))return 'Choose land';
+       const depot=this.depots.find(d=>d.tile===t);
+-      if(depot&&this.award(p,depot,now)){onEffect?.('crate');return '';}
++      if(depot&&this.award(p,depot,now)){markActivity();onEffect?.('crate');return '';}
+       const owner=g.owner(t), crates=p.crates.length;
++      const before=human&&this.territoryScores();
+       if(!this.world.click(p.team,t)){onEffect?.('blocked');return '';}
+       if(p.soldiers>0&&owner!==p.team)this.reinforce(id,t,now);
+       if(depot)this.award(p,depot,now);
++      if(human){
++        const after=this.territoryScores(), rival=3-p.team;
++        markActivity(t,after[p.team]-before[p.team]+before[rival]-after[rival]);
++      }
+       if(p.crates.length>crates)onEffect?.('crate');
+       if(owner!==p.team&&g.owner(t)===p.team){
+         onEffect?.(this.spec.landmarks.some(l=>l.tile===t)?'landmark':'capture');
+@@ -180,16 +193,16 @@ export class EventGame {
+     }
+     if(a.type==='recruit'){
+       if(p.money<10)return 'Recruiting needs 10 credits';
+-      p.money-=10;p.soldiers+=5;onEffect?.('confirm');return '';
++      p.money-=10;p.soldiers+=5;markActivity();onEffect?.('confirm');return '';
+     }
+     if(a.type==='gift'){
+       const to=this.people[a.to];
+-      if(!to||to===p||to.team!==p.team)return 'Choose a teammate';
++      if(!to||isBalancerActor(id)||isBalancerActor(a.to)||to===p||to.team!==p.team)return 'Choose a teammate';
+       const station=Object.entries(this.buildings).filter(([at,h])=>h.player===id&&h.kind==='Gift'&&g.owner(+at)===p.team).sort((a,b)=>b[1].level-a[1].level)[0];
+       if(!station)return 'Build a Gift station first';
+       if(![a.money,a.soldiers].every(x=>Number.isSafeInteger(x)&&x>=0)||a.money+a.soldiers===0||a.money>p.money||a.soldiers>p.soldiers)return 'Check the gift amounts';
+       if(a.money+a.soldiers>50*station[1].level)return 'Transfer limit is 50 resources per station level';
+-      p.money-=a.money;p.soldiers-=a.soldiers;to.money+=a.money;to.soldiers+=a.soldiers;onEffect?.('confirm');return '';
++      p.money-=a.money;p.soldiers-=a.soldiers;to.money+=a.money;to.soldiers+=a.soldiers;markActivity();onEffect?.('confirm');return '';
+     }
+     if(a.type==='launch'){
+       const silo=this.buildings[a.from];
+@@ -205,7 +218,7 @@ export class EventGame {
+         }
+         if(++cleared>=1+silo.level*2)break;
+       }
+-      silo.ready=now+30000;onEffect?.('launch');return '';
++      silo.ready=now+30000;markActivity(t,cleared);onEffect?.('launch');return '';
+     }
+     if(!['build','upgrade'].includes(a.type)||!g.playable(t))return 'Choose playable land';
+     if(!p.crates.length)return 'Capture a ready crate first';
+@@ -219,11 +232,12 @@ export class EventGame {
+       b.level+=2**rarity;
+       b.rarity=Math.max(b.rarity??0,rarity);
+     }
++    markActivity();
+     onEffect?.(a.type==='build'&&a.kind==='Factory'?'build-factory':a.type);
+     return '';
+   }
+   save(){
+     return {board:tileCode(this.world.progress.map((_,t)=>this.world.packed(t))),counts:this.world.counts,
+-      depots:this.depots,buildings:this.buildings,people:this.people,lastTick:this.lastTick};
++      depots:this.depots,buildings:this.buildings,people:this.people,lastTick:this.lastTick,director:this.director};
+   }
+ }
+diff --git a/src/practice.js b/src/practice.js
+index a61317159cd53eb043030a965e29bb0e16121c4c..61f0ff2928e84a7c580477f843afed836bad201d 100644
+--- a/src/practice.js
++++ b/src/practice.js
+@@ -11,16 +11,18 @@ export class GuestPractice {
+     const now = Math.floor(performance.now());
+     const game = this.game;
+     if (game.people.guest) game.people.guest.seen = now;
+-    game.tick(now);
+     let error = '';
+     const effects = new Set();
+-    for (const action of actions) {
+-      const message = game.act('guest', 'Guest', action, now, cue => effects.add(cue));
+-      if (message) {
+-        error = message;
+-        effects.add('blocked');
++    const applyActions = () => {
++      for (const action of actions) {
++        const message = game.act('guest', 'Guest', action, now, cue => effects.add(cue));
++        if (message) {
++          error = message;
++          effects.add('blocked');
++        }
+       }
+-    }
++    };
++    if (!game.tick(now, applyActions)) applyActions();
+     return {
+       ...eventView(game, game.save().board, 'guest', now),
+       practice: true, authenticated: false, error, effects: [...effects]
+diff --git a/test/balancer.test.js b/test/balancer.test.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..d792a3729600b3f7411a1e126e43a43e6e4f4571
+--- /dev/null
++++ b/test/balancer.test.js
+@@ -0,0 +1,76 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { EventGame, deadline } from '../src/event.js';
++import { balancerActorId } from '../src/balancer-moves.js';
++
++const spec = { width: 30, height: 14, homes: [183, 206], landmarks: [], depots: [] };
++const terrain = new Uint8Array(spec.width * spec.height).fill(128);
++const start = deadline - 300_000;
++
++function claim(game, id, now) {
++  const { world } = game;
++  const team = game.people[id].team;
++  const tile = world.grid.state.findIndex((value, index) => !value && world.hasNeighbor(index, team));
++  assert.ok(tile >= 0);
++  assert.equal(game.act(id, id, { type: 'click', tile }, now), '');
++  assert.equal(world.grid.owner(tile), team);
++  return tile;
++}
++
++test('an idle connected player gets catch-up through legal moves and cannot receive director gifts', t => {
++  t.mock.method(Math, 'random', () => .41);
++  let game = new EventGame(spec, terrain, start);
++  for (const [id, team] of [['east', 1], ['west', 2]]) {
++    assert.equal(game.act(id, id, { type: 'join', team }, start), '');
++    claim(game, id, start);
++  }
++  assert.deepEqual(game.botPlan(start).moves, [0, 0, 0]);
++  assert.equal(game.act('west', 'west', { type: 'click', tile: spec.homes[0] }, start + 6000), '');
++  const now = start + 8000;
++  for (let n = 0; n < 18; n++) claim(game, 'east', now);
++  assert.deepEqual(game.online(now), [0, 1, 1]);
++  const plan = game.botPlan(now);
++  assert.equal(plan.duel, true);
++  assert.equal(plan.humans[2].active, 0);
++  assert.equal(plan.humans[2].front, null);
++  assert.equal(plan.humans[1].active, 1);
++  assert.ok(plan.humans[1].front);
++  assert.equal(plan.moves[1], 0);
++  assert.ok(plan.moves[2] >= 3);
++  const previous = game.territoryScores();
++  assert.deepEqual(game.scores(), previous);
++  assert.equal(game.tick(now), true);
++  assert.equal(game.tick(now), false);
++  assert.ok(game.territoryScores()[2] > previous[2]);
++  assert.equal(game.territoryScores()[1], previous[1]);
++  const actor = balancerActorId(2);
++  assert.equal(game.people[actor].activity, undefined);
++  assert.equal(game.act('west', 'west', { type: 'gift', to: actor, money: 1, soldiers: 0 }, now), 'Choose a teammate');
++  const saved = JSON.parse(JSON.stringify(game.save()));
++  game = new EventGame(spec, terrain, now, saved);
++  assert.deepEqual(game.online(now), [0, 1, 1]);
++  assert.deepEqual(JSON.parse(JSON.stringify(game.save())), saved);
++  const connected = new Set([spec.homes[1]]);
++  for (const tile of connected) {
++    for (const neighbor of game.world.grid.neighbors(tile)) {
++      if (game.world.grid.owner(neighbor) === 2) connected.add(neighbor);
++    }
++  }
++  assert.equal(connected.size, game.world.counts[2]);
++});
++
++test('the director tapers before the final human-only window and keeps the raw final score', () => {
++  const game = new EventGame(spec, terrain, start);
++  game.act('east', 'east', { type: 'join', team: 1 }, start);
++  for (let n = 0; n < 24; n++) claim(game, 'east', start);
++  const normal = game.botPlan(deadline - 60_000).moves[2];
++  const tapered = game.botPlan(deadline - 32_000).moves[2];
++  assert.ok(tapered > 0 && tapered < normal);
++  assert.deepEqual(game.botPlan(deadline - 15_000).moves, [0, 0, 0]);
++  const board = game.save().board;
++  assert.equal(game.tick(deadline - 14_000), true);
++  assert.equal(game.save().board, board);
++  claim(game, 'east', deadline - 8000);
++  assert.equal(game.tick(deadline), false);
++  assert.deepEqual(game.scores(), game.territoryScores());
++});
+diff --git a/test/event.test.js b/test/event.test.js
+index 1bd5bb58d7b1037e9f9cd951f031c77919efe42e..f65d55a7ce4aa9047cf00f75f9b8cd24dfecee74 100644
+--- a/test/event.test.js
++++ b/test/event.test.js
+@@ -37,5 +37,5 @@ test('asset effects support production, spending, gifting, supply collection and
+  const enemy=g.world.grid.neighbors(spec.homes[1]).find(t=>g.world.grid.owner(t)===2);
+  assert.equal(g.act('a','a',{type:'launch',from:held[3],tile:enemy},start),'');assert.equal(g.world.grid.owner(enemy),0);
+  assert.ok(g.act('a','a',{type:'launch',from:held[3],tile:enemy},start));assert.equal(g.world.grid.owner(spec.homes[1]),2);
+- const scores=g.scores().slice(1);assert.ok(Math.min(...scores)>=.9*Math.max(...scores));
++ assert.deepEqual(g.scores(),g.territoryScores());
+ });
+diff --git a/test/site.test.js b/test/site.test.js
+index 4a5f485fe81b799d756bc63f629dace21d7d3fa2..88ce510d479e03c91b2aa15cc49e001444520e3d 100644
+--- a/test/site.test.js
++++ b/test/site.test.js
+@@ -52,7 +52,7 @@ test('the front page is a lobby and both match URLs open a dedicated battlefield
+    assert.match(match,/src="\/site-client.js"/);
+    assert.doesNotMatch(match,/name="team"|src="\/lobby.js"/);
+  }
+- for(const asset of ['lobby.js','launch.js','lobby.css','site-client.js','game.css','tutorial.js','goose.svg','bear.svg','practice/practice.js']){
++ for(const asset of ['lobby.js','launch.js','lobby.css','site-client.js','game.css','tutorial.js','goose.svg','bear.svg','practice/practice.js','practice/balancer.js','practice/balancer-moves.js']){
+    assert.equal((await worker.fetch(new Request('https://campus.test/'+asset),{})).status,200,asset);
+  }
+ });
+@@ -108,3 +108,25 @@ test('geographic Sunlit has one mainland and persists a building’s highest rar
+  assert.equal(restored.buildings[tile].rarity,4);
+  assert.equal(restored.buildings[tile].level,22);
+ });
++
++test('a depot claim on a director tick belongs to the requesting player', async t => {
++ t.mock.method(Date,'now',()=>deadline-90000);
++ t.mock.method(Math,'random',()=>.8);
++ const DB=localDB();t.after(()=>DB.close());const env={DB};
++ const opener=await req(env,'east-human',[{type:'join',team:1}]);
++ await req(env,'west-human',[{type:'join',team:2}]);
++ await req(env,'east-human',[5080,5081].map(tile=>({type:'click',tile})),2);
++ Date.now.mock.mockImplementation(()=>deadline-82000);
++ const depot=opener.depots[0].tile;
++ const claimed=await req(env,'east-human',[{type:'click',tile:depot}],3);
++ assert.equal(claimed.error,'');
++ assert.deepEqual(claimed.me.crates,[0]);
++ assert.equal(claimed.me.money,10);
++ assert.equal(atob(claimed.state).charCodeAt(depot)&3,1);
++ assert.deepEqual(claimed.players,[0,1,1]);
++ assert.deepEqual(claimed.teammates,[]);
++ assert.ok(claimed.effects.includes('crate'));
++ const retry=await req(env,'east-human',[{type:'click',tile:depot}],3);
++ assert.deepEqual(retry.me,claimed.me);
++ assert.deepEqual(retry.effects,claimed.effects);
++});
+-- 
+2.50.1 (Apple Git-155)
+
