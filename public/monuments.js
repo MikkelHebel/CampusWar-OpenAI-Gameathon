@@ -11,8 +11,8 @@ const markerColors=['#ffeaa2','#edbb5f','#82c6ff'];
 
 export function groupMonuments(landmarks){
   const groups=new Map();
-  for(const {tile,name,model,points=10} of landmarks){
-    if(!groups.has(tile))groups.set(tile,{tile,names:[],points:0,art:model??models[name]??'campus-hall'});
+  for(const {tile,name,model,marker,points=10} of landmarks){
+    if(!groups.has(tile))groups.set(tile,{tile,marker,names:[],points:0,art:model??models[name]??'campus-hall'});
     const group=groups.get(tile);
     group.names.push(name);
     group.points+=points;
@@ -48,8 +48,8 @@ export function loadMonumentImages(groups,redraw,edition){
 export function drawMonuments(atlas,g,s){
   const w=atlas.spec.width;
   const occupied=[];
-  for(const {tile,art} of atlas.monuments){
-    const x=(tile%w+.5)*s,y=(Math.floor(tile/w)+.5)*s;
+  for(const {tile,art,marker} of atlas.monuments){
+    const x=(marker?.[0]??tile%w+.5)*s,y=(marker?.[1]??Math.floor(tile/w)+.5)*s;
     const size=Math.max(20,Math.min(52,s*.92));
     const image=atlas.monumentImages.get(art);
     // At continental scale adjacent towns share a skyline; at closer zoom

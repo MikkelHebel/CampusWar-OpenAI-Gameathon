@@ -117,7 +117,7 @@ export class Atlas {
     drawMonuments(this,g,s);
     for(const o of this.objects??[]){
       const x=(o.tile%w+.5)*s,y=(Math.floor(o.tile/w)+.5)*s;
-      if(o.kind&&drawBuilding(g,this.models,o.kind,x,y,Math.min(52,Math.max(13,s*1.8))))continue;
+      if(o.kind&&drawBuilding(g,this.models,o.kind,x,y,Math.min(52,Math.max(13,s*1.8)),o.rarity,this.spec.buildingKinds))continue;
       if(o.depot){
         const k=Math.min(8,Math.max(4,s*.32));g.fillStyle=o.ready?'#bd8d4c':'#717b71';g.strokeStyle='#343b34';g.lineWidth=1;
         g.fillRect(x-k,y-k,k*2,k*2);g.strokeRect(x-k,y-k,k*2,k*2);

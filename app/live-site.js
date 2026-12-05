@@ -47,7 +47,7 @@ async function live(request,env,sunlit=false){
     const me=game.people[id];const players=game.online(now);
     return reply({edition:spec.edition,revision,closed,deadline,now,authenticated:!!uid,error:closed&&cmd?'Match finished':lastError,
       state:saved.board,land:game.world.land,counts:game.world.counts,scores:game.scores(),players,bots:closed?[0,0,0]:botCounts(players),
-      depots:game.depots,buildings:Object.entries(game.buildings).map(([tile,b])=>({tile:+tile,kind:b.kind,level:b.level,ready:b.ready,mine:b.player===id})),
+      depots:game.depots,buildings:Object.entries(game.buildings).map(([tile,b])=>({tile:+tile,kind:b.kind,level:b.level,rarity:b.rarity??0,ready:b.ready,mine:b.player===id})),
       me:me?{team:me.team,money:me.money,soldiers:me.soldiers,crates:me.crates}:null,
       teammates:me?Object.entries(game.people).filter(([key,p])=>key!==id&&p.team===me.team).map(([key,p])=>({id:key,name:p.name})):[]});
   }

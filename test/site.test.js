@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import worker from '../dist/server/index.js';
 import {localDB} from '../tools/local-db.js';
-import {deadline} from '../src/event.js';
+import {deadline, EventGame} from '../src/event.js';
 const session=crypto.randomUUID();
 function req(env,id,actions,seq=1){
  const headers={'oai-authenticated-user-id':id,'content-type':'application/json'};
@@ -46,4 +46,33 @@ test('front page launches a separate 15,000-tile Sunlit event', async t => {
  assert.equal(joined.me.team,1);
  assert.equal(joined.edition,spec.edition);
  assert.equal((await req(env,'sunlit-player')).me,null);
+});
+
+
+test('geographic Sunlit has one mainland and persists a building’s highest rarity', async () => {
+ const origin='https://campus.test/sunlit-data/';
+ const spec=await worker.fetch(new Request(origin+'map.json'),{}).then(r=>r.json());
+ const terrain=new Uint8Array(await worker.fetch(new Request(origin+'terrain.bin'),{}).then(r=>r.arrayBuffer()));
+ const now=deadline-60000, game=new EventGame(spec,terrain,now);
+ assert.deepEqual(spec.buildingKinds,['Factory','Hospital','Missile Silo']);
+ assert.equal(game.world.land,15000);
+ const land=new Set([spec.homes[0]]);
+ for(const tile of land){
+   for(const neighbor of game.world.grid.neighbors(tile))if(game.world.grid.playable(neighbor))land.add(neighbor);
+ }
+ assert.equal(land.size,15000);
+ assert.equal(new Set(spec.landmarks.map(landmark=>landmark.tile)).size,12);
+ assert.ok(spec.landmarks.every(landmark=>land.has(landmark.tile)));
+ const id='test-player', tile=spec.homes[0];
+ assert.equal(game.act(id,'Player',{type:'join',team:1},now),'');
+ game.people[id].crates.push(2,4,1);
+ assert.ok(game.act(id,'Player',{type:'build',tile,kind:'Gift'},now));
+ assert.equal(game.people[id].crates.length,3);
+ assert.equal(game.act(id,'Player',{type:'build',tile,kind:'Hospital'},now),'');
+ assert.equal(game.buildings[tile].rarity,2);
+ assert.equal(game.act(id,'Player',{type:'upgrade',tile},now),'');
+ assert.equal(game.act(id,'Player',{type:'upgrade',tile},now),'');
+ const restored=new EventGame(spec,terrain,now,game.save());
+ assert.equal(restored.buildings[tile].rarity,4);
+ assert.equal(restored.buildings[tile].level,22);
 });

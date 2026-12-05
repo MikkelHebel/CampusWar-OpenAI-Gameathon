@@ -206,11 +206,14 @@ export class EventGame {
     if(!['build','upgrade'].includes(a.type)||!g.playable(t))return 'Choose playable land';
     if(!p.crates.length)return 'Capture a ready crate first';
     if(a.type==='build'){
-      if(!kinds.includes(a.kind)||b)return 'Choose an empty tile and a building';
-      this.buildings[t]={kind:a.kind,level:2**p.crates.shift(),player:id,ready:0};
+      if(!(this.spec.buildingKinds??kinds).includes(a.kind)||b)return 'Choose an empty tile and a building';
+      const rarity=p.crates.shift();
+      this.buildings[t]={kind:a.kind,level:2**rarity,rarity,player:id,ready:0};
     }else{
       if(!b||b.player!==id)return 'Choose one of your buildings';
-      b.level+=2**p.crates.shift();
+      const rarity=p.crates.shift();
+      b.level+=2**rarity;
+      b.rarity=Math.max(b.rarity??0,rarity);
     }
     return '';
   }

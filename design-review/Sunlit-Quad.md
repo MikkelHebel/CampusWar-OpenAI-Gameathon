@@ -22,3 +22,21 @@ node design-review/tools/export-sunlit-manifest.mjs > /tmp/campuswar-sunlit-mani
 blender -b --factory-startup --python-exit-code 3 --python design-review/tools/render-sunlit.py -- /tmp/campuswar-sunlit-manifest.json /tmp/campuswar-sunlit-renders "$PWD/design-review/CampusWar-Sunlit.blend" "$PWD/design-review/sunlit-projection.js"
 python design-review/tools/package-sunlit.py /tmp/campuswar-sunlit-renders design-review/sunlit-art
 ```
+
+## Geographic live map
+
+The front page links to a 15,000-tile Sunlit Quad event. It uses the campus selection, crate progression, and scoring from the current game. The map has a separate saved board so the existing event can keep its territory and results.
+
+The live coastline and lakes use Natural Earth 1:50m country and lake vectors. The Albers equal-area projection keeps the continent and its islands in proportion. Greenland and other disconnected islands are scenery, so the 15,000 playable tiles form one connected mainland.
+
+The live board uses three buildable types, Factory, Hospital, and Missile Silo. Each has Common, Uncommon, Rare, Epic, and Legendary art. Upgrades retain the highest rarity used for that building.
+
+To regenerate the live assets, use the country and lake GeoJSON files from [Natural Earth Vector v5.1.2](https://github.com/nvkelso/natural-earth-vector/tree/v5.1.2/geojson).
+
+```sh
+python design-review/tools/build-sunlit-geography.py /tmp/ne_50m_admin_0_countries.geojson /tmp/ne_50m_lakes.geojson > design-review/sunlit-geography.json
+node design-review/tools/export-sunlit-manifest.mjs design-review/sunlit-geography.json > /tmp/sunlit-geographic.json
+blender -b --factory-startup --python-exit-code 3 --python design-review/tools/render-sunlit.py -- /tmp/sunlit-geographic.json /tmp/sunlit-geographic "$PWD/design-review/CampusWar-Sunlit-Geographic.blend" /tmp/sunlit-geographic-projection.js
+blender -b --factory-startup --python-exit-code 3 --python design-review/tools/render-sunlit-rarities.py -- /tmp/sunlit-rarities "$PWD/design-review/CampusWar-Building-Rarities.blend"
+python tools/export-live-sunlit.py /tmp/sunlit-geographic.json /tmp/sunlit-geographic-projection.js /tmp/sunlit-geographic public/sunlit-data sunlit-quad-v2 /tmp/sunlit-rarities design-review/sunlit-art
+```

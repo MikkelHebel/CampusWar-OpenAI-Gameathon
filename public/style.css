@@ -8,3 +8,9 @@ header{background:#14242c}.map-bar,.map-foot{background:#1a2e35}.viewport{backgr
 .sunlit-launch{display:flex;flex-direction:column;align-self:center;gap:.2rem;border:1px solid #987e4c;border-radius:.4rem;padding:.48rem .78rem;color:#ffdf91;text-decoration:none;font-weight:700;background:#394136}
 .sunlit-launch small{font-size:.7rem;font-weight:500;color:#efddad}
 .sunlit-launch:hover,.sunlit-launch:focus-visible{background:#494d35}
+
+.rarity-sprite,.blueprint>span.rarity-sprite{display:block;background-image:url('/sunlit-data/building-rarities.webp');background-size:300% 500%;width:76px;height:63px}
+.rarity-gallery{margin-top:1.1rem}
+.rarity-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem;margin-bottom:.8rem;border-top:1px solid var(--edge)}
+.rarity-row h3{grid-column:1/-1;font-size:.85rem;margin:.4rem 0;color:#f1cf87}
+.rarity-row figure{margin:0;display:flex;align-items:center;flex-direction:column;text-align:center;gap:.2rem;font-size:.69rem}
