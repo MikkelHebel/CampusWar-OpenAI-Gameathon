@@ -156,8 +156,6 @@ atlas=new Atlas($('atlas'),spec,new Uint8Array(terrain),image,tileClick);atlas.m
 $('zoomIn').onclick=()=>atlas.scale(1.4);$('zoomOut').onclick=()=>atlas.scale(1/1.4);$('fit').onclick=()=>atlas.fit();
 $('front').onclick=()=>atlas.focus(atlas.team);
 $('focus').onclick=()=>{atlas.focus(atlas.team);$('atlas').focus({preventScroll:true});};
-const odds=document.createElement('p');odds.textContent='Crate tiers: Common, Uncommon, Rare, Epic and Legendary. Rare or better: at least 20%. Legendary: at least 1%. Each tier doubles your build or upgrade strength.';$('guide').append(odds);
-const legend=document.createElement('p');legend.textContent='▣ Ready depot · ◷ Refilling · F Factory · M Silo · A Collector · + Hospital · G Gift';$('guide').append(legend);
 if(spec.buildingKinds){
  const gallery=document.createElement('section');gallery.className='rarity-gallery';gallery.id='rarities';
  const title=document.createElement('h2');title.textContent='Building rarities';gallery.append(title);
@@ -171,8 +169,7 @@ if(spec.buildingKinds){
   }
   gallery.append(row);
  }
- $('guide').append(gallery);
- legend.textContent='▣ Ready depot · ◷ Refilling. Gold monument markers are neutral. Red markers belong to rivals. Your campus’s markers clear on capture.';
+ $('guideModels').append(gallery);
 }
 if (isPractice) {
  const { GuestPractice } = await import('/practice/practice.js');

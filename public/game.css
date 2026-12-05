@@ -142,3 +142,15 @@ html:has(.match-page), .match-page { height: 100%; overflow: hidden; }
 @media (max-width: 800px) {
   .command-dock[data-campus] .command-identity { background-size: auto 100%; padding-left: 2rem; }
 }
+
+#guide { width: min(36rem, calc(100% - 1rem)); padding: clamp(.85rem, 3vw, 1.4rem); }
+.guide-tiles { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .65rem; list-style: none; padding: 0; margin: 1rem 0; clear: both; }
+.guide-tiles li { min-width: 0; background: #203439; border: 1px solid #48605d; border-radius: 6px; overflow: hidden; }
+.guide-art { aspect-ratio: 2; background-image: url('/field-guide.webp'); background-size: 200% 200%; image-rendering: pixelated; }
+.claim-art { background-position: left top; }
+.contest-art { background-position: right top; }
+.build-art { background-position: left bottom; }
+.landmark-art { background-position: right bottom; }
+.guide-tiles h3 { margin: .55rem .65rem .2rem; color: #ffe2a1; font: 750 .96rem/1.15 system-ui,sans-serif; }
+.guide-tiles p { margin: 0 .65rem .7rem; font-size: .8rem; line-height: 1.35; }
+.guide-reference summary { cursor: pointer; padding: .5rem 0; color: #d2ded3; font-size: .85rem; }
