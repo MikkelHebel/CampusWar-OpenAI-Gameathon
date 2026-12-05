@@ -1,8 +1,11 @@
 import { beginMatch } from './launch.js';
 import { setupMascotChooser, guestCampus, onboardingRequest, practiceCampus, queueFirstBriefing } from './tutorial.js';
+import { mountAudio } from './audio.js';
+import { playActionEffects, playEffect } from './effects.js';
 
 const byId = id => document.getElementById(id);
 const root = byId('lobby');
+const setMusicScene = mountAudio(byId('audio-controls'));
 const search = new URLSearchParams(location.search);
 const classic = search.get('world') === 'classic';
 const route = classic ? '/battle' : '/sunlit';
@@ -79,6 +82,7 @@ const selectedTeam = () => Number(form.querySelector('input:checked')?.value) ||
 function render() {
   const team = snapshot?.me?.team || snapshot?.campus || guestCampus();
   const closed = Boolean(snapshot?.closed);
+  setMusicScene(closed ? 'results' : 'lobby');
   const signedIn = Boolean(snapshot?.authenticated);
   const knownGuest = available && snapshot && !signedIn && !closed;
   const canEnter = available && signedIn && !closed && !busy;
@@ -203,6 +207,7 @@ async function join(team) {
   }
   if (!teams[result?.me?.team]) throw new Error('The match did not confirm your campus. Please retry.');
   snapshot = validate(result);
+  playActionEffects(result.cues);
 }
 
 async function runLobbyAction(label, action, { practice = false } = {}) {
@@ -220,6 +225,7 @@ async function runLobbyAction(label, action, { practice = false } = {}) {
   } catch (error) {
     failed = true;
     if (!root.isConnected) return;
+    playEffect('blocked');
     if (practice) {
       message('');
       throw error; // The mascot chooser displays the error and enables another attempt.
