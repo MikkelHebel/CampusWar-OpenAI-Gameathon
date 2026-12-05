@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Gameathon | Multiplayer lobby</title>
+  <title>Gameathon | One-shot battle</title>
   <link rel="stylesheet" href="/style.css">
   <script src="/client.js" defer></script>
   <script src="/match-client.js" defer></script>
@@ -22,15 +22,16 @@
   <main>
     <section class="hero" aria-labelledby="title">
       <div class="hero-content">
-        <h1 id="title">Multiplayer lobby</h1>
-        <p id="hero-description">Find a room, bring your teammates together, or start a clan.</p>
+        <h1 id="title">One-shot territory battle</h1>
+        <p id="hero-description">Queue once. Claim territory with your team before the round ends.</p>
       </div>
       <div class="grid-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
     </section>
     <section id="scheduled" class="directory scheduled" aria-labelledby="scheduled-title">
       <div class="toolbar">
-        <div><h2 id="scheduled-title">Next matches</h2><p class="muted">New matches start every minute with four bots.</p></div>
+        <div><h2 id="scheduled-title">Next round</h2><p class="muted">One quick match starts each minute. Bots fill open seats.</p></div>
         <strong id="queue-clock" class="match-clock" aria-label="Time until matches start">—</strong>
+        <button id="quick-play" class="primary" type="button" disabled>Play one round</button>
       </div>
       <div id="match-rooms" class="match-rooms"></div>
       <p id="queue-status" class="status" role="status">Loading scheduled matches…</p>
