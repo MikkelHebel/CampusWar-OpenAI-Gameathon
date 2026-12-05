@@ -4,3 +4,19 @@
 /* Sunlit Quad field palette and voxel building previews. */
 :root{--bg:#101b21;--panel:#16272e;--edge:#3a4f50;--gold:#f7d68a;--soft:#c2cfca;--text:#f4f2df}
 header{background:#14242c}.map-bar,.map-foot{background:#1a2e35}.viewport{background:#34788a}.map-controls button{background:#233b40}.brand img{image-rendering:pixelated}.campus{border-left:4px solid var(--gold)}.campus.blue{border-left-color:var(--blue)}.campus small{font:10px ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase}.campus>span:last-child{position:absolute;right:16px;top:40%;font-size:20px}.works .blueprint{display:flex;align-items:center;gap:12px;margin:14px 0 8px;border:1px solid var(--edge);background:#22383a;border-radius:5px;padding:7px}.blueprint>span{width:86px;height:72px;flex-shrink:0;background-image:url('/sunlit-buildings.webp');background-size:500% 100%;image-rendering:pixelated}.blueprint label{min-width:0;color:var(--soft);font-size:12px}.blueprint select{display:block;max-width:100%}.works button#place{background:#edcb83;color:#273020;font-weight:650}.works button:disabled{opacity:.5;cursor:default}.monument-list{display:grid;gap:4px}.monument-row{display:flex;width:100%;justify-content:space-between;align-items:center;text-align:left;gap:8px}.monument-owner{font-size:11px}.monument-guide summary{cursor:pointer}
+
+#enlist{width:min(28rem,92vw);box-sizing:border-box;margin:auto;text-align:center;background:#203336;border:2px solid #6e8274;box-shadow:0 6px 0 #111e21}
+#enlist h2{margin:0}
+#enlist p{color:var(--soft);margin:.6rem 0 1rem}
+.mascot-options{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mascot-options button{display:grid;justify-items:center;align-content:start;gap:4px;padding:10px 4px;border:1px solid #90774e;border-bottom-width:4px;border-radius:5px;background:#3e382b;color:var(--gold);font-size:1rem}
+.mascot-options button[data-team="2"]{background:#253c4a;border-color:#547d99;color:var(--blue)}
+.mascot-options img{width:88px;max-width:100%;image-rendering:pixelated}
+.mascot-options small{font:12px ui-monospace,monospace;color:var(--text)}
+#enlist .join-status:empty{display:none}
+#spectate{font:inherit;font-size:.88rem;color:var(--soft);padding:.7rem;margin-top:.35rem}
+#briefing{position:absolute;bottom:54px;left:50%;transform:translateX(-50%);width:min(365px,94%);display:flex;align-items:center;gap:8px;padding:10px;background:#203336;color:var(--text);border:2px solid #86957b;border-radius:5px;box-shadow:0 4px 0 #162525;box-sizing:border-box}
+#briefing img{width:48px;image-rendering:pixelated}
+#briefing strong{color:var(--gold)}
+#briefing p{margin:3px 0 0;font-size:14px;line-height:1.4}
+#dismissTip{align-self:flex-start;font-size:20px;background:none;border:none}

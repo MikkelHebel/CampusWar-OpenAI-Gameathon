@@ -1,10 +1,11 @@
+import {setupTutorial} from './tutorial.js';
 import {Atlas} from './atlas.js';
 import {modelNames} from './sunlit.js';
 import {setupMonumentGuide} from './monuments.js';
 const $=id=>document.getElementById(id);
 const names=['','Waterloo','Berkeley'],rarities=['Common','Uncommon','Rare','Epic','Legendary'];
 const kinds=modelNames;
-let atlas,refreshGuide,view,mode=null,seq=0,pending=null,working=false,lastTeam=0,lastTutorial=0;
+let atlas,refreshGuide,view,mode=null,seq=0,pending=null,working=false,lastTeam=0;
 const queue=[],session=crypto.randomUUID();
 const panel=document.createElement('section');panel.className='side-panel works';panel.hidden=true;
 panel.innerHTML='<h2>Progression</h2><p id="funds"></p><button id="recruit">Recruit 5 soldiers · 10 credits</button><p id="crate"></p><div class="blueprint"><span id="buildingModel" role="img" aria-label="Building model"></span><label>Building<select id="kind" aria-label="Building"></select></label></div> <button id="place">Build</button> <button id="upgrade">Upgrade</button><p id="function"></p><button id="fire">Launch silo</button><details><summary>Gift a teammate</summary><select id="recipient" aria-label="Recipient"></select><label> Credits <input id="credits" type="number" min="0" value="0"></label><label> Soldiers <input id="troops" type="number" min="0" value="0"></label><button id="send">Send gift</button></details><p id="feedback" role="status"></p>';
@@ -26,16 +27,8 @@ function tileClick(tile){
  const a=mode?{...mode,tile,kind:$('kind').value}:{type:'click',tile};mode=null;action(a);
 }
 const eventLabel=document.createElement('p');eventLabel.className='event-status';document.querySelector('.page-heading').after(eventLabel);
-for(let team=1;team<=2;team++){
- const b=document.createElement('button');b.className='campus '+(team===2?'blue':'');b.innerHTML='<small>'+(team===1?'Ontario':'California')+'</small><strong>'+names[team]+'</strong><span aria-hidden="true">→</span>';b.setAttribute('aria-label','Join '+names[team]);b.disabled=true;b.onclick=()=>action({type:'join',team});$('teams').append(b);
-}
+const {updateEnlistment,resetJoin}=setupTutorial($,team=>action({type:'join',team}));
 const sign=document.createElement('a');sign.href='/signin-with-chatgpt?return_to=%2F';sign.target='_top';sign.textContent='Sign in with ChatGPT to play';sign.hidden=true;$('choose').append(sign);
-const tutorial=document.createElement('div');tutorial.className='side-panel mascot';tutorial.hidden=true;tutorial.setAttribute('role','status');$('viewport').append(tutorial);
-function showTutorial(team){if(lastTutorial===team)return;lastTutorial=team;
- try{if(localStorage.getItem('campuswar-tutorial-'+team))return;localStorage.setItem('campuswar-tutorial-'+team,'1');}catch{}
- tutorial.hidden=false;tutorial.textContent=(team===1?'King Warrior':'Oski')+' says: Tap the border. Capture a crate. Place your building.';
- tutorial.onclick=()=>tutorial.hidden=true;setTimeout(()=>tutorial.hidden=true,8000);
-}
 function paint(m){
  view=m;atlas.state=Uint8Array.from(atob(m.state),c=>c.charCodeAt(0));atlas.team=m.me?.team||0;
  atlas.objects=[...m.depots.map(d=>({tile:d.tile,depot:true,ready:d.ready<=m.now,label:d.ready<=m.now?'▣':'◷',name:d.ready<=m.now?'Ready crate':'Crate refills in '+Math.ceil((d.ready-m.now)/1000)+'s'})),...m.buildings.map(b=>({tile:b.tile,kind:b.kind,label:{Factory:'F',Hospital:'+',Gift:'G','Auto Collect':'A','Missile Silo':'M'}[b.kind],name:b.kind+' · level '+b.level}))];
@@ -46,10 +39,10 @@ function paint(m){
  const winner=m.scores[1]===m.scores[2]?'Tie':names[m.scores[1]>m.scores[2]?1:2]+' wins';
  eventLabel.textContent=m.closed?'Final score · '+winner+' · Waterloo '+m.scores[1]+' — Berkeley '+m.scores[2]:'One live match · Ends Dec 5 at 10:00 p.m. Toronto time';
  sign.hidden=m.authenticated||m.closed;$('choose').hidden=!!m.me||m.closed;$('teams').hidden=!m.authenticated;
- for(const b of $('teams').children)b.disabled=m.closed||!m.authenticated;
+ updateEnlistment(m);
  $('joined').hidden=!m.me;panel.hidden=!m.me||m.closed;$('front').hidden=!m.me;
  if(m.me){
-  if(lastTeam!==m.me.team){lastTeam=m.me.team;atlas.focus(lastTeam);if(!m.closed)showTutorial(lastTeam);}
+  if(lastTeam!==m.me.team){lastTeam=m.me.team;atlas.focus(lastTeam);}
   $('teamTag').textContent='YOUR CAMPUS';$('teamTitle').textContent=names[m.me.team];
   $('funds').textContent=m.me.money+' credits · '+m.me.soldiers+' soldiers';
   const drops=m.me.crates;$('crate').textContent=drops.length?rarities[drops[0]]+' crate · '+drops.length+' available':'Capture a ▣ supply depot to earn a crate.';
@@ -64,8 +57,15 @@ async function refresh(){
  if(!pending&&queue.length)pending={session,seq:++seq,actions:queue.splice(0,100)};
  try{
   const response=await fetch('/api/live',pending?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(pending)}:{});
-  if(!response.ok){if(response.status<500)pending=null;throw Error('Connection interrupted');}
+  if(!response.ok){
+   if(response.status<500){
+    if(pending?.actions.some(a=>a.type==='join'))resetJoin('Could not join. Choose your mascot to try again.');
+    pending=null;
+   }
+   throw Error('Connection interrupted');
+  }
   const m=await response.json();if(pending&&!m.error&&pending.actions.some(a=>a.type!=='click'))note('Action applied.');
+  if(pending?.actions.some(a=>a.type==='join')&&!m.me)resetJoin(m.error||'Choose your mascot to try again.');
   pending=null;paint(m);
  }catch{$('connection').textContent='Reconnecting';}finally{working=false;}
  if(queue.length&&!pending)setTimeout(refresh,0);

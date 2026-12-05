@@ -20,5 +20,19 @@
 </div>
 <footer><span>© OpenFront and Contributors</span><div><a href="/licenses/MAP.md" target="_blank">Map credits</a><a href="/source.tar.gz" download>Source code <i data-icon="download"></i></a></div></footer>
 </main>
+<dialog id="enlist" aria-labelledby="enlistTitle">
+  <h2 id="enlistTitle">Choose your mascot</h2>
+  <p>Your pick is your campus for this match.</p>
+  <div class="mascot-options">
+    <button type="button" data-team="1"><img src="/goose.svg" alt=""><strong>Waterloo Goose</strong><small>Waterloo</small></button>
+    <button type="button" data-team="2"><img src="/bear.svg" alt=""><strong>Oski the Bear</strong><small>Berkeley</small></button>
+  </div>
+  <p class="join-status" role="status"></p>
+  <button id="spectate" type="button">Watch the map</button>
+</dialog>
+<div id="briefing" hidden>
+  <img alt="" id="guidePortrait"><div role="status"><strong id="guideName"></strong><p id="guideTip"></p></div>
+  <button type="button" id="dismissTip" aria-label="Dismiss mascot tip">×</button>
+</div>
 <dialog id="guide"><form method="dialog"><button aria-label="Close guide">×</button></form><div class="panel-title"><i data-icon="book"></i>Field guide</div><h2>Playing the map</h2><dl><dt>Claim land</dt><dd>Each click or tap claims one neutral tile touching your territory along an edge. Water and diagonal gaps block expansion.</dd><dt>Win a contested tile</dt><dd>Land three more clicks than the defenders to flip their tile. Defenders can click the same tile to push back. Losing the last adjacent foothold clears the attack.</dd><dt>Find the front</dt><dd>Drag to pan and scroll to zoom. Use the crosshair to jump to your border. With the map focused, use arrow keys to select a tile and Enter to click.</dd><dt>One shared world</dt><dd>Both campuses keep a permanent home tile. Everyone plays on the same map, and you can rejoin your campus at any time.</dd></dl></dialog>
 <script type="module" src="/app.js"></script></body></html>
