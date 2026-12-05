@@ -1,5 +1,4 @@
 import http from 'node:http';
-import {randomUUID} from 'node:crypto';
 import {WebSocket, WebSocketServer} from 'ws';
 
 function previewIdentity(request) {
@@ -8,11 +7,14 @@ function previewIdentity(request) {
 
 function workerRequest(request, url, id, body) {
   const headers = new Headers();
-  for (const key of ['origin', 'content-type', 'upgrade']) {
+  for (const key of ['origin', 'content-type', 'upgrade', 'cookie']) {
     if (request.headers[key]) headers.set(key, request.headers[key]);
   }
-  headers.set('oai-authenticated-user-id', id);
-  headers.set('oai-authenticated-user-full-name', 'Player ' + id.slice(0,4));
+  // Retain matches created by earlier versions of the local preview.
+  if (id) {
+    headers.set('oai-authenticated-user-id', id);
+    headers.set('oai-authenticated-user-full-name', 'Player ' + id.slice(0,4));
+  }
   return new Request(url, {method:request.method, headers, body});
 }
 
@@ -25,19 +27,8 @@ export function createPreviewServer({worker, connectMatchSocket, DB}) {
   const sockets = new WebSocketServer({noServer:true, maxPayload:32_000, perMessageDeflate:false});
   const server = http.createServer(async (request, response) => {
     try {
-      let id = previewIdentity(request);
-      if (!id) {
-        id = randomUUID();
-        response.setHeader('Set-Cookie', 'campus_preview=' + id + '; HttpOnly; SameSite=Lax; Path=/');
-      }
+      const id = previewIdentity(request);
       const url = new URL(request.url, 'http://' + request.headers.host);
-      // ChatGPT Sites handles login when hosted. Preview identities come from the local cookie.
-      if (request.method === 'GET' && url.pathname === '/signin-with-chatgpt') {
-        const returnTo = url.searchParams.get('return_to');
-        const destination = ['/clans', '/?world=classic'].includes(returnTo) ? returnTo : '/';
-        response.writeHead(303, {Location:destination}).end();
-        return;
-      }
       let body;
       if (request.method === 'POST') {
         const parts = [];
@@ -72,10 +63,6 @@ export function createPreviewServer({worker, connectMatchSocket, DB}) {
       return;
     }
     const id = previewIdentity(request);
-    if (!id) {
-      rejectUpgrade(networkSocket, 401);
-      return;
-    }
     sockets.handleUpgrade(request, networkSocket, head, socket => {
       socket.on('error', () => {});
       const fail = error => {

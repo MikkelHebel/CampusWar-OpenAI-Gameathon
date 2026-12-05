@@ -6,10 +6,8 @@ import { playActionEffects, playEffect } from './effects.js';
 const byId = id => document.getElementById(id);
 const root = byId('lobby');
 const setMusicScene = mountAudio(byId('audio-controls'));
-const search = new URLSearchParams(location.search);
-const classic = search.get('world') === 'classic';
-const route = classic ? '/battle' : '/sunlit';
-const endpoint = classic ? '/api/live' : '/api/sunlit';
+const route = '/sunlit';
+const endpoint = '/api/sunlit';
 const teams = { 1: 'Waterloo', 2: 'Berkeley' };
 const number = new Intl.NumberFormat('en-US');
 const eventTime = new Intl.DateTimeFormat('en-US', {
@@ -28,14 +26,7 @@ let available = false;
 let busy = false;
 let poll;
 
-if (classic) {
-  document.title = 'CampusWar · Classic battlefield lobby';
-  byId('game-sunlit').removeAttribute('aria-current');
-  byId('game-classic').setAttribute('aria-current', 'true');
-  byId('active-game').textContent = 'Classic battlefield';
-}
 watch.href = route;
-byId('sign-in').href = '/signin-with-chatgpt?return_to=' + encodeURIComponent(classic ? '/?world=classic' : '/');
 
 const welcomeKey = 'campuswar-welcome-v1';
 async function startPractice(choice,tutorial){
@@ -83,9 +74,7 @@ function render() {
   const team = snapshot?.me?.team || snapshot?.campus || guestCampus();
   const closed = Boolean(snapshot?.closed);
   setMusicScene(closed ? 'results' : 'lobby');
-  const signedIn = Boolean(snapshot?.authenticated);
-  const knownGuest = available && snapshot && !signedIn && !closed;
-  const canEnter = available && signedIn && !closed && !busy;
+  const canEnter = available && !closed && !busy;
   const watching = available && (!team || closed);
   const feedback = byId('feedback');
   const entryNote = byId('entry-note');
@@ -100,19 +89,16 @@ function render() {
   } else if (!available) {
     note = request ? 'Connecting to multiplayer…' : 'Multiplayer is unavailable.';
   } else {
-    note = knownGuest ? 'Sign in with ChatGPT to join a campus.' :
-      'Choose a campus to join this lobby.';
+    note = 'Choose a campus to join this lobby.';
   }
 
   if (entryNote.textContent !== note) entryNote.textContent = note;
-  form.hidden = !signedIn || closed || Boolean(snapshot?.me);
+  form.hidden = !available || closed || Boolean(snapshot?.me);
   campusChoices.hidden=Boolean(team);
   campusChoices.disabled = !canEnter || Boolean(team);
   joinButton.disabled = !canEnter || !!snapshot?.me || !(team || selectedTeam());
   enterButton.hidden = !snapshot?.me || closed;
   enterButton.disabled = !canEnter;
-  byId('sign-in').hidden = !knownGuest;
-  byId('sign-in').setAttribute('aria-disabled', String(busy));
   watch.hidden = !watching;
   watch.firstChild.textContent = closed ? 'View final board ' : 'Watch match ';
   watch.setAttribute('aria-disabled', String(busy));
@@ -122,7 +108,6 @@ function render() {
   feedback.closest('.entry-panel').setAttribute('aria-busy', String(busy));
 
   if (!snapshot) return;
-  byId(classic ? 'classic-tiles' : 'sunlit-tiles').textContent = number.format(snapshot.land) + ' playable tiles';
   byId('waterloo-score').textContent = number.format(snapshot.scores[1]);
   byId('berkeley-score').textContent = number.format(snapshot.scores[2]);
 
@@ -154,7 +139,7 @@ function validate(payload) {
       typeof payload.closed !== 'boolean' || !Number.isSafeInteger(payload.land) ||
       ![payload.players, payload.scores].every(values =>
         Number.isFinite(values?.[1]) && Number.isFinite(values?.[2])) ||
-      (!classic && typeof payload.edition !== 'string')) {
+      typeof payload.edition !== 'string') {
     throw new Error('The lobby returned an invalid snapshot.');
   }
   return payload;
@@ -262,9 +247,6 @@ watch.addEventListener('click', event => {
   if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
   enter();
-});
-byId('sign-in').addEventListener('click', event => {
-  if (busy) event.preventDefault();
 });
 byId('retry').addEventListener('click', () => void refresh());
 document.addEventListener('visibilitychange', () => {

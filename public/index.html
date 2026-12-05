@@ -14,17 +14,17 @@
     <div class="header-inner">
       <a class="brand" href="/" aria-label="CampusWar home"><img src="/campuswar-logo.png" width="1436" height="368" alt="CampusWar"></a>
       <nav class="top-nav" aria-label="CampusWar">
-        <a href="#field" aria-current="page">Lobby</a>
+        <a href="#lobby" aria-current="page">Lobby</a>
         <a href="/clans">Clans</a>
       </nav>
+        <div id="audio-controls" class="lobby-audio" role="group" aria-label="Audio settings"></div>
     </div>
   </header>
 
   <main id="lobby">
     <div class="lobby-heading">
-      <p class="event-name">Varsity League · Berkeley × Waterloo</p>
       <h1>Match lobby</h1>
-      <p class="lede">Choose a battlefield and join your campus in multiplayer.</p>
+      <p class="lede">Join your campus on the 15,000-tile North America map.</p>
     </div>
 
     <section class="standings-panel" aria-labelledby="standings-title">
@@ -36,32 +36,10 @@
     </section>
 
     <div class="lobby-grid">
-      <section id="field" class="game-list" aria-labelledby="games-title">
-        <h2 id="games-title">Field of play</h2>
-        <a id="game-sunlit" class="game-option" href="/" data-world="sunlit" aria-current="true">
-          <img src="/sunlit-data/sunlit-board.webp" alt="">
-          <span class="game-copy">
-            <strong>Sunlit Quad</strong>
-            <span id="sunlit-tiles">15,000 playable tiles</span>
-            <span class="game-description">Landmarks from Alaska to Panama</span>
-          </span>
-          <span class="game-arrow" aria-hidden="true">→</span>
-        </a>
-        <a id="game-classic" class="game-option" href="/?world=classic" data-world="classic">
-          <img src="/sunlit-board.webp" alt="">
-          <span class="game-copy">
-            <strong>Classic battlefield</strong>
-            <span id="classic-tiles">Original capture grid</span>
-            <span class="game-description">The original North America match</span>
-          </span>
-          <span class="game-arrow" aria-hidden="true">→</span>
-        </a>
-      </section>
 
       <section class="entry-panel" id="entry" aria-labelledby="active-game">
         <div class="entry-head">
-          <p class="section-label">Multiplayer lobby</p>
-          <h2 id="active-game">Sunlit Quad</h2>
+          <h2 id="active-game">Join the match</h2>
           <p id="entry-note" role="status">Connecting to the match…</p>
         </div>
         <div id="event-timing" class="event-timing" hidden>
@@ -87,7 +65,6 @@
         </form>
 
         <button id="enter" class="main-action" type="button" hidden>Enter game <span aria-hidden="true">→</span></button>
-        <a id="sign-in" class="main-action" href="/signin-with-chatgpt?return_to=%2F" target="_top" hidden>Sign in to join <span aria-hidden="true">→</span></a>
         <div class="entry-links">
           <a id="watch" class="watch-action" href="/sunlit" hidden>Watch match <span aria-hidden="true">↗</span></a>
           <button id="practiceGuest" class="watch-action" type="button">Play as Guest</button>
@@ -100,7 +77,6 @@
         <h2 id="controls-title">Match controls</h2>
         <p>Press <kbd>M</kbd>, right-click, or touch and hold the map to open match controls.</p>
         <p>Scroll or use the zoom buttons to zoom.</p>
-        <div id="audio-controls" class="lobby-audio" role="group" aria-label="Audio settings"></div>
       </section>
     </div>
   </main>

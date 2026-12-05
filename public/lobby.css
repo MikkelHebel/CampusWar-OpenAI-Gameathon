@@ -80,7 +80,7 @@ h1 {
 .lobby-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(325px, .85fr);
-  grid-template-areas: "games entry" "controls entry";
+  grid-template-areas: "entry controls";
   grid-template-rows: auto 1fr;
   align-items: start;
   gap: 16px;
@@ -272,7 +272,7 @@ fieldset:disabled .team-option { cursor: default; }
   .game-option img { width: 79px; height: 54px; }
 }
 @media(max-width: 711px) {
-  .lobby-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "games" "entry" "controls"; grid-template-rows: auto; gap: 13px; }
+  .lobby-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "entry" "controls"; grid-template-rows: auto; gap: 13px; }
   .lobby-heading { margin: 22px 0 17px; }
   .header-inner { min-height: 55px; flex-wrap: wrap; row-gap: 0; }
   .top-nav a, .top-nav button { min-height: 44px; }
@@ -337,4 +337,12 @@ dialog p { margin: .7rem 0 1.2rem; color: var(--muted); font-size: .95rem; line-
 #spectate { margin-top: .9rem; width: 100%; }
 @media (max-width: 690px) {
   .standings-panel { grid-template-columns: minmax(0, 1fr); gap: 9px; margin-bottom: 13px; }
+}
+
+.header-inner > .lobby-audio { margin: 0 0 0 auto; flex-wrap: nowrap; }
+@media(max-width: 711px) {
+  .header-inner:has(.lobby-audio) { display: grid; grid-template-columns: 1fr auto; gap: 0 .3rem; }
+  .header-inner:has(.lobby-audio) .brand img { width: min(35vw, 10rem); }
+  .header-inner > .lobby-audio { grid-area: 1 / 2; }
+  .header-inner:has(.lobby-audio) .top-nav { grid-column: 1 / -1; }
 }

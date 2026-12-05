@@ -53,7 +53,10 @@ test('the front page is a lobby and both match URLs open a dedicated battlefield
    assert.doesNotMatch(lobby,/id="tutorialTab"/);
    assert.doesNotMatch(lobby,/id="welcome(?:Tutorial)?"/);
    assert.match(lobby,/<dialog id="enlist"/);
-   assert.match(lobby,/id="standings-title">Territory standings[\s\S]*id="games-title">Field of play/);
+   assert.match(lobby,/id="standings-title">Territory standings/);
+   assert.doesNotMatch(lobby,/id="(?:games-title|welcomeLogin|sign-in|game-(?:sunlit|classic))"|world=classic|Players online|Varsity League/i);
+   const header=lobby.match(/<header\b[^>]*>[\s\S]*?<\/header>/)?.[0]??'';
+   assert.match(header,/<[^>]*\bid="audio-controls"[^>]*>/);
    assert.doesNotMatch(lobby,/id="(?:browseLobbies|entryLink|connection)"|<footer\b/);
    assert.match(lobby,/href="\/clans"/);
    assert.doesNotMatch(lobby,/Build fort/);
@@ -66,7 +69,8 @@ test('the front page is a lobby and both match URLs open a dedicated battlefield
    assert.match(match,/src="\/site-client.js"/);
    assert.match(match,/<aside id="command"/);
    assert.doesNotMatch(match,/id="(?:mapMenu|keyboardMenu|botCount)"/);
-   assert.match(match,/<dialog id="guide"[\s\S]*?id="audio-controls"/);
+   assert.match(match,/<div id="mapAudio">\s*<div id="audio-controls"/);
+   assert.equal(match.match(/id="audio-controls"/g)?.length,1);
    assert.doesNotMatch(match,/name="team"|src="\/lobby.js"/);
  }
  for(const asset of ['lobby.js','launch.js','lobby.css','site-client.js','game.css','tutorial.js','goose.svg','bear.svg','practice/practice.js']){
@@ -136,8 +140,8 @@ test('clans use the existing school rows, access policies, colors and profile na
    }),{DB});
    return { status:response.status, data:await response.json() };
  };
- assert.equal((await call('groups')).status,403);
- assert.equal((await call('profile')).data.authenticated,false);
+ assert.equal((await call('groups')).status,401);
+ assert.equal((await call('profile')).status,401);
  const schoolRows=(await call('groups','owner')).data.groups;
  assert.deepEqual(schoolRows.map(({name,color})=>[name,color]),[['Berkeley','#002676'],['Waterloo','#ffd54f']]);
 
@@ -161,6 +165,36 @@ test('clans use the existing school rows, access policies, colors and profile na
  assert.ok(memberView.members.some(member=>member.isYou&&member.display_name==='Campus Fox'));
  assert.equal((await call('groups','owner',{action:'leave',id})).status,200);
  assert.equal((await call('groups','visitor')).data.groups[0].isOwner,1);
+});
+
+test('a browser guest keeps their match, profile and clan on reload', async t => {
+ const DB=localDB();t.after(()=>DB.close());
+ t.mock.method(Date,'now',()=>deadline-60_000);
+ const origin='https://campus.test';
+ const fetchPage=(path, init)=>worker.fetch(new Request(origin+path,init),{DB});
+ const page=await fetchPage('/');
+ const cookie=page.headers.get('set-cookie').split(';')[0];
+ const call=(path,body,sessionCookie=cookie)=>fetchPage('/api/'+path,{
+   method:body?'POST':'GET',
+   headers:{cookie:sessionCookie,'content-type':'application/json'},
+   body:body&&JSON.stringify(body)
+ });
+ assert.equal((await fetchPage('/clans',{headers:{cookie}})).headers.get('set-cookie'),null);
+ assert.match((await fetchPage('/battle')).headers.get('set-cookie'),/^__Host-CampusWarGuest=/);
+ const move={session,seq:1,actions:[{type:'join',team:2}]};
+ for(const [path,body] of [['live',move],['profile',{name:'Guest Fox'}],['groups',{action:'join'}],['onboarding',{team:2}]]){
+   assert.equal((await call(path,body,'')).status,401);
+ }
+ assert.equal((await (await call('onboarding',{team:2})).json()).team,2);
+ assert.equal((await (await call('live',move)).json()).me.team,2);
+ assert.equal((await (await call('live/lobby')).json()).me.team,2);
+ const named=await (await call('profile',{name:'Guest Fox'})).json();
+ assert.equal(named.authenticated,false);assert.equal(named.name,'Guest Fox');
+ const clans=await (await call('groups')).json();
+ assert.equal((await call('groups',{action:'join',id:clans.groups[0].id})).status,200);
+ assert.ok((await (await call('groups')).json()).groups[0].members.some(member=>member.display_name==='Guest Fox'&&member.isYou));
+ const other=(await fetchPage('/')).headers.get('set-cookie').split(';')[0];
+ assert.equal((await (await call('live/lobby',null,other)).json()).me,null);
 });
 
 test('welcome is offered once per account and one campus applies across both maps', async t=>{

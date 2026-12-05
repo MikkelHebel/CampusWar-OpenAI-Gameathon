@@ -4,7 +4,7 @@
 
 A four-person team built CampusWar in a three-hour Gameathon window on its existing ChatGPT Site. It is a competitive, OpenFront-inspired territory game on a fine-grained North America map. The design emphasizes quick onboarding and rapid clicking, with 2D pixel art that looks like 3D voxels. [Gameathon](https://openai-gameathon.pages.dev/) · [OpenFrontIO](https://github.com/openfrontio/OpenFrontIO)
 
-Waterloo and Berkeley compete in the December 5, 2026 Gameathon. In the Varsity League lobby, select Sunlit Quad or the classic battlefield, choose a campus and join its lobby. Enter the match to open the fullscreen map. Shared matches use WebSockets. First-time players can take a mascot tutorial or start local bot practice. Open **Clans** in the lobby to join a school or custom clan with your signed-in account. Returning players can re-enter their campus’s match, and spectators can watch before joining or after the event closes at 10 p.m. America/Toronto (03:00 UTC on December 6).
+Waterloo and Berkeley compete in the December 5, 2026 Gameathon. Choose a campus in the lobby to join the shared 15,000-tile North America match. Enter the match to open the fullscreen map. Shared matches use WebSockets. First-time players can take a mascot tutorial or start local bot practice. Open **Clans** in the lobby to join a school or custom clan. Returning players can re-enter their campus’s match, and spectators can watch before joining or after the event closes at 10 p.m. America/Toronto (03:00 UTC on December 6).
 
 ## Run locally
 
@@ -13,7 +13,7 @@ Requires Node 22.13 or newer with built-in SQLite.
     npm ci
     npm run dev
 
-Open http://localhost:4173. For another port, run `npm run dev -- --port 4175`. The loopback preview serves the built Site worker and persists its single event in dist/preview.sqlite. Separate browser profiles receive separate preview identities. Hosted requests use the authenticated ChatGPT identity.
+Open http://localhost:4173. For another port, run `npm run dev -- --port 4175`. The loopback preview serves the built Site worker and persists its single event in dist/preview.sqlite. Each browser profile gets its own guest cookie for live matches, clans and usernames. Hosted players with an existing ChatGPT session keep their account identity.
 
 ## ChatGPT Site
 

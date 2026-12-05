@@ -8,18 +8,9 @@ import {mountAudio} from './audio.js';
 import {playEffect,playActionEffects,unlockEffects} from './effects.js';
 import {matchEffects} from './game-audio.js';
 const $=id=>document.getElementById(id);
-const sunlit=location.pathname==='/sunlit';
-const lobbyPath=sunlit?'/':'/?world=classic';
 const params = new URLSearchParams(location.search);
 let practiceTeam = Number(params.get('practice'));
 const isPractice = practiceTeam === 1 || practiceTeam === 2;
-if(!isPractice){
- const matchName=sunlit?'Sunlit Quad':'Campus event';
- $('matchTitle').textContent=matchName;
- $('matchTitle').hidden=false;
- document.title=matchName+' · CampusWar';
-}
-$('backLobby').href=$('chooseCampus').href=lobbyPath;
 const canvas=$('atlas');
 const setMusicScene=mountAudio($('audio-controls'));
 const confirmEffects=matchEffects(playActionEffects);
@@ -62,7 +53,7 @@ function displayMessage(text){
 }
 
 async function startBattle(){
-const dataPath=sunlit?'/sunlit-data/':'/';
+const dataPath='/sunlit-data/';
 const spec=await fetch(dataPath+'map.json').then(r=>r.json());
 const names=['','Waterloo','Berkeley'],rarities=['Common','Uncommon','Rare','Epic','Legendary'];
 const kinds=spec.buildingKinds??modelNames;
@@ -157,7 +148,7 @@ function refreshPanels(){
  const m=view;
  $('command').dataset.campus=names[atlas.team].toLowerCase();
  const winner=m.scores[1]===m.scores[2]?'Tie':names[m.scores[1]>m.scores[2]?1:2]+' wins';
- if(!isPractice)eventLabel.textContent=m.closed?'Final score · '+winner+' · Waterloo '+m.scores[1]+' — Berkeley '+m.scores[2]:(sunlit?'Sunlit Quad':'Campus event')+' · Ends Dec 5 at 10:00 p.m. Toronto time';
+ if(!isPractice)eventLabel.textContent=m.closed?'Final score · '+winner+' · Waterloo '+m.scores[1]+' — Berkeley '+m.scores[2]:'CampusWar · Ends Dec 5 at 10:00 p.m. Toronto time';
  $('spectator').hidden=!!m.me||m.closed;
  $('joined').hidden=!m.me;panel.hidden=!m.me||m.closed;$('front').hidden=!m.me;
  if(m.me){
@@ -216,7 +207,7 @@ if(isPractice){
  if(takeFirstBriefing(practiceTeam))setupMascotBriefing($)(practiceTeam);
  setInterval(()=>{if(!document.hidden)receive(practice.update());},1000);
 }else{
- const path=sunlit?'/api/sunlit/socket':'/api/live/socket';
+ const path='/api/sunlit/socket';
  matchSocket=new MatchSocket(path,spec.edition,receive,status=>{
   $('connection').textContent=status;
   document.body.classList.remove('connected');

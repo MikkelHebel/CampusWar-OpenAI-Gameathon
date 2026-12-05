@@ -1,4 +1,3 @@
-// Local-only anonymous sessions stand in for the identity set by ChatGPT Sites.
 import '../build.mjs';
 import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';

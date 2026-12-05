@@ -58,7 +58,7 @@ function directory() {
   const matches = state.groups.filter(group => (!category || category === group.category) &&
     [group.name, group.description].some(value => value.toLowerCase().includes(query)));
   $("#directory-count").textContent = state.loaded ? matches.length + " of " + state.groups.length + (state.groups.length === 1 ? " clan" : " clans") : "";
-  $("#new-group").disabled = !state.user?.authenticated || Boolean(membership());
+  $("#new-group").disabled = !state.user || Boolean(membership());
   const container = $("#groups");
   container.replaceChildren();
   if (!state.loaded) return;
@@ -178,7 +178,7 @@ async function requestJson(path, body) {
 }
 
 function updateProfile(profile) {
-  if (profile.authenticated && (state.user?.name !== profile.name || !state.user?.authenticated)) {
+  if (state.user?.name !== profile.name) {
     const username = actionButton(profile.name, () => {
       usernameForm.elements.username.value = state.user.name;
       $("#username-message").textContent = "";
@@ -188,15 +188,9 @@ function updateProfile(profile) {
     username.title = "Change username";
     username.className = "username-button";
     username.setAttribute("aria-label", "Change username: " + profile.name);
-    const signOut = element("a", "Sign out");
-    signOut.href = "/signout-with-chatgpt?return_to=%2Fclans";
-    signOut.target = "_top";
-    $("#account").replaceChildren(username, signOut);
-  } else if (!profile.authenticated) {
-    $("#account").replaceChildren();
+    $("#account").replaceChildren(username);
   }
-  $("#account-layout").hidden = !profile.authenticated;
-  $("#guest-clans").hidden = profile.authenticated;
+  $("#account-layout").hidden = false;
   state.user = profile;
   state.clockOffset = profile.now - Date.now();
   if (usernameDialog.open) updateRenameClock();
@@ -216,7 +210,7 @@ async function readProfile() {
   try {
     updateProfile(await requestJson("/api/profile"));
     $("#profile-status").textContent = "";
-    if (state.user.authenticated) await readClans();
+    await readClans();
   } catch (error) {
     $("#profile-status").textContent = error.message;
     $("#retry-profile").hidden = false;
@@ -224,7 +218,7 @@ async function readProfile() {
 }
 
 function readClans() {
-  if (!state.user?.authenticated) return;
+  if (!state.user) return;
   if (!groupsRequest) groupsRequest = refreshClans().finally(() => { groupsRequest = null; });
   return groupsRequest;
 }

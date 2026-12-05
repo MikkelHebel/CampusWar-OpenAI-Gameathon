@@ -5,6 +5,7 @@ import http from 'node:http';
 import WebSocket from 'ws';
 import {createPreviewServer} from '../tools/preview-server.js';
 import {streamConnection} from './transport.js';
+import worker from '../dist/server/index.js';
 
 const host = 'localhost:4173';
 const origin = 'http://' + host;
@@ -17,7 +18,8 @@ function setup() {
     DB,
     worker: {async fetch(request, env) {
       requests.push({request, env});
-      return Response.json({id:request.headers.get('oai-authenticated-user-id')});
+      if (new URL(request.url).pathname === '/') return worker.fetch(request, env);
+      return Response.json({id:request.headers.get('oai-authenticated-user-id'),cookie:request.headers.get('cookie')});
     }},
     connectMatchSocket(request, env, socket, sunlit) {
       connections.push({request, env, sunlit, open:socket.readyState === WebSocket.OPEN});
@@ -52,15 +54,13 @@ function upgrade(server, path, options = {}) {
 
 test('preview sockets share the browser session and database with HTTP for both maps', async () => {
   const {DB, connections, requests, server} = setup();
-  const signIn = await request(server, '/signin-with-chatgpt?return_to=%2F%3Fworld%3Dclassic');
-  assert.equal(signIn.status, 303);
-  assert.equal(signIn.headers.location, '/?world=classic');
-  assert.match(signIn.headers['set-cookie'][0], /HttpOnly; SameSite=Lax; Path=\//);
-  const cookie = signIn.headers['set-cookie'][0].split(';')[0];
+  const page = await request(server, '/');
+  assert.equal(page.status, 200);
+  assert.match(page.headers['set-cookie'][0], /; Secure; HttpOnly; SameSite=Lax/);
+  const cookie = page.headers['set-cookie'][0].split(';')[0];
   const response = await request(server, '/api/live', {'Cookie':cookie, 'oai-authenticated-user-id':'spoofed'});
-  const {id} = JSON.parse(response.body);
-  assert.equal(cookie, 'campus_preview=' + id);
-  assert.equal(requests[0].env.DB, DB);
+  assert.deepEqual(JSON.parse(response.body), {id:null,cookie});
+  assert.equal(requests.at(-1).env.DB, DB);
   assert.equal(response.headers['set-cookie'], undefined);
 
   for (const [path, sunlit] of [['/api/live/socket', false], ['/api/sunlit/socket?edition=15000', true]]) {
@@ -72,7 +72,8 @@ test('preview sockets share the browser session and database with HTTP for both 
       assert.equal(latest.open, true);
       assert.equal(latest.request.url, origin + path);
       assert.equal(latest.request.headers.get('origin'), origin);
-      assert.equal(latest.request.headers.get('oai-authenticated-user-id'), id);
+      assert.equal(latest.request.headers.get('oai-authenticated-user-id'), null);
+      assert.equal(latest.request.headers.get('cookie'), cookie);
       assert.equal(latest.env.DB, DB);
       client.send('move');
       const [echo] = await once(client, 'message');
@@ -83,14 +84,13 @@ test('preview sockets share the browser session and database with HTTP for both 
   }
 });
 
-test('preview rejects foreign origins and unauthenticated upgrades before opening a worker socket', async () => {
+test('preview rejects missing or foreign origins and unknown routes before opening a worker socket', async () => {
   const {connections, server} = setup();
-  const signIn = await request(server, '/signin-with-chatgpt');
-  const cookie = signIn.headers['set-cookie'][0].split(';')[0];
+  const page = await request(server, '/');
+  const cookie = page.headers['set-cookie'][0].split(';')[0];
   for (const [path, options, status] of [
     ['/api/live/socket', {origin:'https://example.invalid', headers:{Cookie:cookie}}, 403],
     ['/api/live/socket', {headers:{Cookie:cookie}}, 403],
-    ['/api/sunlit/socket', {origin}, 401],
     ['/api/live/other', {origin, headers:{Cookie:cookie}}, 404]
   ]) {
     const client = upgrade(server, path, options);
