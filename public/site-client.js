@@ -1,6 +1,5 @@
 import {Atlas} from './atlas.js';
 import {modelNames} from './sunlit.js';
-import {setupMonumentGuide} from './monuments.js';
 import {setupMascotBriefing} from './tutorial.js';
 const $=id=>document.getElementById(id);
 const sunlit=location.pathname==='/sunlit';
@@ -13,9 +12,7 @@ const matchName=(sunlit?'Sunlit Quad':'Campus event') + (isPractice ? ' practice
 $('matchTitle').textContent=matchName;
 document.title=matchName+' · CampusWar';
 $('backLobby').href=$('chooseCampus').href=lobbyPath;
-for(const [button,dialog] of [['landmarkMenu','landmarks'],['guideTab','guide']]){
- $(button).onclick=()=>$(dialog).showModal();
-}
+$('guideTab').onclick=()=>$('guide').showModal();
 function updateFullscreen(){
  const button=$('fullscreen');
  button.hidden=!document.fullscreenEnabled;
@@ -42,7 +39,7 @@ const dataPath=sunlit?'/sunlit-data/':'/';
 const spec=await fetch(dataPath+'map.json').then(r=>r.json());
 const names=['','Waterloo','Berkeley'],rarities=['Common','Uncommon','Rare','Epic','Legendary'];
 const kinds=spec.buildingKinds??modelNames;
-let atlas,refreshGuide,view,practice,mode=null,seq=0,pending=null,working=false,lastTutorial=0;
+let atlas,view,practice,mode=null,seq=0,pending=null,working=false,lastTutorial=0;
 const queue=[],session=crypto.randomUUID();
 const panel=$('progression');
 $('recruit').onclick=()=>action({type:'recruit'});
@@ -131,7 +128,7 @@ function paint(m){
   const prev=$('recipient').value;$('recipient').replaceChildren(...m.teammates.map(p=>new Option(p.name,p.id)));
   if(m.teammates.some(p=>p.id===prev))$('recipient').value=prev;
  }
- if(m.error)note(m.error);refreshGuide(atlas.state);atlas.queueDraw();
+ if(m.error)note(m.error);atlas.queueDraw();
 }
 async function refresh(){
  if (!atlas) return;
@@ -153,12 +150,6 @@ const terrain=await fetch(dataPath+'terrain.bin').then(r=>r.arrayBuffer());
 const image=new Image();image.src=dataPath+'sunlit-board.webp';await image.decode();
 const models=new Image();models.src=spec.buildingKinds?dataPath+'building-rarities.webp':'/sunlit-buildings.webp';await models.decode();
 atlas=new Atlas($('atlas'),spec,new Uint8Array(terrain),image,tileClick);atlas.models=models;
-refreshGuide=setupMonumentGuide(atlas,$('landmarkList'));
-const list=$('landmarkList').querySelector('details');
-list.open=true;list.querySelector('summary').hidden=true;
-$('landmarkList').addEventListener('click',e=>{
- if(e.target.closest('.monument-row')){$('landmarks').close();$('atlas').focus({preventScroll:true});}
-});
 $('zoomIn').onclick=()=>atlas.scale(1.4);$('zoomOut').onclick=()=>atlas.scale(1/1.4);$('fit').onclick=()=>atlas.fit();
 $('front').onclick=()=>atlas.focus(atlas.team);
 $('focus').onclick=()=>{atlas.focus(atlas.team);$('atlas').focus({preventScroll:true});};

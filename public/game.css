@@ -42,9 +42,6 @@ html:has(.match-page), .match-page { height: 100%; overflow: hidden; }
 .game-dialog .side-panel { border: 0; background: transparent; border-radius: 0; padding: 0; margin-top: 16px; }
 .game-dialog .works { border-top: 1px solid var(--edge); padding-top: 16px; }
 .game-dialog .works h2 { font-size: 18px; }
-.game-dialog .monument-list { margin-top: 10px; }
-.game-dialog .monument-row { min-height: 38px; margin: 0 !important; }
-.game-dialog .monument-owner { white-space: nowrap; }
 .game-dialog #focus { color: var(--gold); }
 .game-message { position: absolute; bottom: max(62px, calc(env(safe-area-inset-bottom) + 55px)); left: 50%; transform: translateX(-50%); padding: 10px 15px; width: max-content; max-width: calc(100% - 28px); font-size: 13px; text-align: center; }
 .mascot { border: 1px solid var(--hud-line); background: var(--hud); padding: 12px; }

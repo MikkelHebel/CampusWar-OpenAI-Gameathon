@@ -27,7 +27,6 @@
       </section>
     </div>
     <div class="match-actions hud" aria-label="Battle menus">
-      <button id="landmarkMenu" type="button" aria-haspopup="dialog">Landmarks</button>
       <button id="guideTab" type="button" aria-haspopup="dialog">Field guide</button>
     </div>
     <div class="map-position hud"><span id="scale">1.0×</span><span id="tileReadout"></span></div>
@@ -63,12 +62,6 @@
       <details><summary>Gift a teammate</summary><select id="recipient" aria-label="Recipient"></select><label>Credits <input id="credits" type="number" min="0" value="0"></label><label>Soldiers <input id="troops" type="number" min="0" value="0"></label><button id="send" type="button">Send gift</button></details>
     </section>
   </aside>
-  <dialog id="landmarks" class="game-dialog" aria-labelledby="landmarksTitle">
-    <form method="dialog"><button aria-label="Close landmarks">×</button></form>
-    <h2 id="landmarksTitle">Landmarks</h2>
-    <p>Choose a landmark to find its capture tile.</p>
-    <div id="landmarkList"></div>
-  </dialog>
   <dialog id="guide" class="game-dialog" aria-labelledby="guideTitle">
     <form method="dialog"><button aria-label="Close field guide">×</button></form>
     <h2 id="guideTitle">Field guide</h2>
