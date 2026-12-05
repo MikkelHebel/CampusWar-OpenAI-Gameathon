@@ -306,6 +306,9 @@ dialog h2 { font-size: 1.55rem; letter-spacing: -.035em; }
 dialog h2:focus { outline: 0; }
 dialog p { margin: .7rem 0 1.2rem; color: var(--muted); font-size: .95rem; line-height: 1.5; }
 .welcome-alternatives { display: flex; flex-wrap: wrap; justify-content: center; gap: .25rem 1rem; margin-top: .7rem; }
+.welcome-dismiss { position: absolute; top: .25rem; right: .25rem; margin: 0; }
+.welcome-dismiss button { min-width: 44px; min-height: 44px; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 1.45rem; cursor: pointer; }
+#welcome-title { padding-inline: 1rem; }
 .welcome-alternatives a, .welcome-alternatives button {
   display: inline-flex;
   align-items: center;
