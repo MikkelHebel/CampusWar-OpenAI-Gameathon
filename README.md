@@ -1,6 +1,10 @@
 # CampusWar
 
-One live Waterloo–Berkeley territory match for the December 5, 2026 Gameathon. The match closes at 10 p.m. America/Toronto (03:00 UTC on December 6). A signed-in player selects a campus once. Spectators can watch the same board before joining and after the event closes.
+[Open CampusWar on ChatGPT Sites](https://gameathon.mikkelhebelv2.chatgpt.site/)
+
+A four-person team built CampusWar in a three-hour Gameathon window on its existing ChatGPT Site. It is a competitive, OpenFront-inspired territory game on a fine-grained North America map. The design emphasizes quick onboarding and rapid clicking, with 2D pixel art that looks like 3D voxels. [Gameathon](https://openai-gameathon.pages.dev/) · [OpenFrontIO](https://github.com/openfrontio/OpenFrontIO)
+
+Waterloo and Berkeley share one live match for the December 5, 2026 Gameathon. The design targets up to 100 concurrent players. The lobby shows the current map, and a signed-in player selects a campus once. Spectators can watch before joining and after the match closes at 10 p.m. America/Toronto (03:00 UTC on December 6).
 
 ## Run locally
 
@@ -17,9 +21,27 @@ Build with `npm run build`. Apply the repository's Drizzle migrations to the Sit
 
 ## Play
 
-Click along a shared edge to capture land. Three net attacks flip an enemy tile. Capture a ready depot, or click a ready one on friendly land, to earn a crate and credits. Tier strengths are 1, 2, 4, 8 and 16. Use Build or Upgrade and choose any vacant land tile for construction, or select your existing building to upgrade. Factories produce soldiers for extra expansion, hospitals strengthen nearby defenses, silos disrupt distant enemy territory, collectors claim nearby refills and Gift stations transfer balances between teammates. A building needs friendly territory to operate. The first tutorial disappears after eight seconds.
+Click along a shared edge to capture land. Territory clicks have no cooldown, and three net attacks flip an enemy tile. Each campus mascot gives a short tutorial on joining for the first time. King Warrior introduces Waterloo and Oski introduces Berkeley. The brief called for a simple tutorial under ten seconds, and the in-game prompt disappears after eight seconds.
 
-Points come from land, monuments, and technology locations. Nearby places can share one grid tile. The campus rally bonus raises the trailing score to at least 90% of the leader's points. A trailing campus also refills collected depots sooner. Bots fill team vacancies while the match is watched. The final scoreboard can show a tie.
+### Crates and buildings
+
+Capture a ready supply depot, or click a ready one on friendly land, to earn a crate and credits. Crates respawn at fixed depots after a cooldown. The progression choice is to spend the reward on a new building or bank it for an upgrade. Use Build and choose any vacant land tile, or use Upgrade and select one of your buildings. A building needs friendly territory to operate.
+
+Crate tiers are Common, Uncommon, Rare, Epic, and Legendary. Each tier doubles the build or upgrade strength, giving strengths of 1, 2, 4, 8, and 16. The design brief called for showing conservative drop rates to players, with some actual rates higher than advertised. The in-game guide expresses the published rates as minimums.
+
+| Building | Effect |
+| --- | --- |
+| Factory | Produces soldiers. Your strongest active factory increases how many soldiers one click can spend on expansion. |
+| Missile Silo | Strikes distant enemy territory and clears nearby enemy tiles. |
+| Auto Collect | Automatically claims ready crates from nearby depots your campus controls. |
+| Hospital | Gives nearby defenders a 20% effective defense boost. |
+| Gift | Transfers credits and soldiers to a teammate. |
+
+### Scoring and team balance
+
+Teams earn points from land and bonus points for holding real-world objectives placed at their North American locations. Monuments include Niagara Falls, the CN Tower, and the Golden Gate Bridge. Technology locations include NVIDIA, Apple Park, and Velocity, a Waterloo startup hub. Nearby locations can share a grid tile. The final score determines the winner, and equal scores result in a tie.
+
+The design brief called for a quick catch-up mechanism, with the trailing team staying within roughly 10% of the leader's score, and for bots to fill vacancies when a campus is understaffed. It treated the balancing rules as behind-the-scenes mechanics. The campus rally bonus raises the trailing score to at least 90% of the leader's points, depots claimed by a sufficiently trailing campus refill sooner, and bots fill team vacancies while the match is watched.
 
 ## Sunlit Quad artwork
 
