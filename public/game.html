@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#182b2e">
+  <title>Battlefield · CampusWar</title>
+  <link rel="icon" href="/mark.svg">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/game.css">
+</head>
+<body class="match-page">
+  <main class="battlefield" id="viewport" aria-labelledby="matchTitle">
+    <canvas id="atlas" tabindex="0" aria-label="North America territory map. Drag to pan or scroll to zoom. Use arrow keys to select a tile and Enter to claim it."></canvas>
+    <div class="match-bar">
+      <div class="game-title hud">
+        <a class="hud-button" id="backLobby" href="/" aria-label="Back to lobby" title="Back to lobby">← <span>Lobby</span></a>
+        <div><h1 id="matchTitle">Sunlit Quad</h1><div class="game-status"><b class="dot"></b><span id="connection" role="status">Connecting</span><span id="online"></span></div></div>
+      </div>
+      <div class="game-scores hud" aria-label="Campus scores">
+        <div><span class="team-dot waterloo"></span>Waterloo <strong id="wCount">—</strong></div>
+        <div><span class="team-dot berkeley"></span>Berkeley <strong id="bCount">—</strong></div>
+      </div>
+    </div>
+    <div class="match-actions hud" aria-label="Battle menus">
+      <button id="landmarkMenu" type="button" aria-haspopup="dialog">Landmarks</button>
+      <button id="commandMenu" type="button" aria-haspopup="dialog">Command</button>
+      <button id="guideTab" type="button" aria-haspopup="dialog">Field guide</button>
+    </div>
+    <div class="map-position hud"><span id="scale">1.0×</span><span id="tileReadout"></span></div>
+    <div class="camera-actions hud" aria-label="Map controls">
+      <button id="zoomOut" type="button" title="Zoom out" aria-label="Zoom out">−</button>
+      <button id="zoomIn" type="button" title="Zoom in" aria-label="Zoom in">+</button>
+      <button id="fit" type="button" title="Show whole map" aria-label="Show whole map">⤢</button>
+      <button id="front" type="button" title="Find my front" aria-label="Find my front" hidden>◎</button>
+      <button id="fullscreen" type="button" title="Enter fullscreen" aria-label="Enter fullscreen" hidden>⛶</button>
+    </div>
+    <p id="gameMessage" role="status" class="game-message" hidden></p>
+  </main>
+  <dialog id="command" class="game-dialog" aria-labelledby="commandTitle">
+    <form method="dialog"><button aria-label="Close command post">×</button></form>
+    <h2 id="commandTitle">Command post</h2>
+    <p id="eventStatus"></p>
+    <section id="joined" hidden><h3 id="teamTitle"></h3><button id="focus" type="button" class="action">Find my front</button></section>
+    <p id="spectator" hidden>Watching the battlefield. <a id="chooseCampus" href="/">Choose a campus in the lobby</a></p>
+    <div id="progression"></div>
+  </dialog>
+  <dialog id="landmarks" class="game-dialog" aria-labelledby="landmarksTitle">
+    <form method="dialog"><button aria-label="Close landmarks">×</button></form>
+    <h2 id="landmarksTitle">Landmarks</h2>
+    <p>Choose a landmark to find its capture tile.</p>
+    <div id="landmarkList"></div>
+  </dialog>
+  <dialog id="guide" class="game-dialog" aria-labelledby="guideTitle">
+    <form method="dialog"><button aria-label="Close field guide">×</button></form>
+    <h2 id="guideTitle">Field guide</h2>
+    <dl>
+      <dt>Claim land</dt><dd>Click a neutral tile that shares an edge with your territory. Water and diagonal gaps block expansion.</dd>
+      <dt>Contest a tile</dt><dd>Land three more clicks than the defenders to flip their tile. Each campus keeps a permanent home tile.</dd>
+      <dt>Navigate the map</dt><dd>Drag to pan, scroll to zoom, or use the map buttons. With the map focused, use the arrow keys to select a tile and Enter to claim it.</dd>
+    </dl>
+    <p><a href="/licenses/MAP.md" target="_blank" rel="noopener">Map credits</a> · <a href="/source.tar.gz" download>Source code</a></p>
+  </dialog>
+  <script type="module" src="/site-client.js"></script>
+</body>
+</html>

@@ -4,13 +4,14 @@ const cachedTerrain=Uint8Array.from(atob(campusTerrain),c=>c.charCodeAt(0));
 const sunlitSpec=JSON.parse(siteAssets['sunlit-data/map.json']);
 const sunlitTerrain=Uint8Array.from(atob(siteAssets['sunlit-data/terrain.bin']),c=>c.charCodeAt(0));
 function reply(data,status=200){return Response.json(data,{status,headers:{'Cache-Control':'no-store'}});}
-async function live(request,env,sunlit=false){
+async function live(request,env,sunlit=false,lobby=false){
   const spec=sunlit?sunlitSpec:campusMap, terrain=sunlit?sunlitTerrain:cachedTerrain;
   const table=sunlit?"sunlit_world":"campus_event", key=sunlit?spec.edition:1;
   const uid=request.headers.get('oai-authenticated-user-id');
   const name=request.headers.get('oai-authenticated-user-full-name')||'Player';
   const id=uid?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(uid))),x=>x.toString(16).padStart(2,'0')).join(''):'';
   let cmd=null;
+  if(lobby&&request.method!=='GET')return reply({error:'Method unavailable'},405);
   if(request.method==='POST'){
     if(!id)return reply({error:'Sign in to join'},401);
     if(request.headers.get('Origin')&&request.headers.get('Origin')!==new URL(request.url).origin)return reply({error:'Invalid origin'},403);
@@ -36,8 +37,9 @@ async function live(request,env,sunlit=false){
         changed=true;
       }
     }
-    const saved=game.save();let revision=row?.revision??0;
+    let saved,revision=row?.revision??0;
     if(!row||changed){
+      saved=game.save();
       const json=JSON.stringify(saved);
       const result=row?await env.DB.prepare(`UPDATE ${table} SET state=?,revision=revision+1 WHERE id=? AND revision=? AND unixepoch()< ?`).bind(json,key,revision,deadline/1000).run()
         :await env.DB.prepare(`INSERT OR IGNORE INTO ${table}(id,revision,state) VALUES (?,1,?)`).bind(key,json).run();
@@ -45,8 +47,10 @@ async function live(request,env,sunlit=false){
       revision++;
     }
     const me=game.people[id];const players=game.online(now);
+    if(lobby)return reply({edition:spec.edition,closed,deadline,authenticated:!!uid,
+      me:me?{team:me.team}:null,land:game.world.land,players,scores:game.scores()});
     return reply({edition:spec.edition,revision,closed,deadline,now,authenticated:!!uid,error:closed&&cmd?'Match finished':lastError,
-      state:saved.board,land:game.world.land,counts:game.world.counts,scores:game.scores(),players,bots:closed?[0,0,0]:botCounts(players),
+      state:(saved??game.save()).board,land:game.world.land,counts:game.world.counts,scores:game.scores(),players,bots:closed?[0,0,0]:botCounts(players),
       depots:game.depots,buildings:Object.entries(game.buildings).map(([tile,b])=>({tile:+tile,kind:b.kind,level:b.level,rarity:b.rarity??0,ready:b.ready,mine:b.player===id})),
       me:me?{team:me.team,money:me.money,soldiers:me.soldiers,crates:me.crates}:null,
       teammates:me?Object.entries(game.people).filter(([key,p])=>key!==id&&p.team===me.team).map(([key,p])=>({id:key,name:p.name})):[]});
@@ -57,7 +61,10 @@ export default {async fetch(request,env){
   const path=new URL(request.url).pathname;
   if(path==='/api/live')return live(request,env);
   if(path==='/api/sunlit')return live(request,env,true);
-  const file=path==='/'||path==='/sunlit'?'index.html':path.slice(1);
+  if(path==='/api/live/lobby')return live(request,env,false,true);
+  if(path==='/api/sunlit/lobby')return live(request,env,true,true);
+  const file=path==='/'?'index.html':
+    path==='/sunlit'||path==='/battle'?'game.html':path.slice(1);
   const data=siteAssets[file];if(!Object.hasOwn(siteAssets,file))return new Response('Not found',{status:404});
   const ext=file.split('.').pop();const bytes=['webp','bin','gz'].includes(ext)?Uint8Array.from(atob(data),x=>x.charCodeAt(0)):data;
   return new Response(bytes,{headers:{'Content-Type':assetTypes[ext]||'text/plain','Cache-Control':'no-cache'}});

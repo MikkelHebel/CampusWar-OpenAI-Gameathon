@@ -24,27 +24,50 @@ test('Site persists one board across players and reloads, deduplicates retries, 
  const after=await req(env,'b',[{type:'click',tile:7075}],2);
  assert.equal(after.closed,true);assert.deepEqual(after.scores,build.scores);assert.equal(after.state,build.state);
  assert.equal((await req(env,'c',[{type:'join',team:1}])).me,null);
- const root=await worker.fetch(new Request('https://campus.test/'),env);
- assert.match(await root.text(),/src="\/site-client.js"/);
+ const finalLobby=await worker.fetch(new Request('https://campus.test/api/live/lobby'),env).then(r=>r.json());
+ assert.equal(finalLobby.closed,true);
+ assert.deepEqual(finalLobby.scores,after.scores);
 });
 
-test('front page launches a separate 15,000-tile Sunlit event', async t => {
+test('the front page is a lobby and both match URLs open a dedicated battlefield', async () => {
+ const page=path=>worker.fetch(new Request('https://campus.test'+path),{}).then(r=>r.text());
+ for(const path of ['/','/?world=classic','/index.html']){
+   const lobby=await page(path);
+   assert.match(lobby,/src="\/lobby.js"/);
+   assert.match(lobby,/name="team"/);
+   assert.doesNotMatch(lobby,/<canvas|src="\/site-client.js"/);
+ }
+ for(const path of ['/sunlit','/battle']){
+   const match=await page(path);
+   assert.match(match,/<canvas id="atlas"/);
+   assert.match(match,/href="\/game.css"/);
+   assert.match(match,/src="\/site-client.js"/);
+   assert.doesNotMatch(match,/name="team"|src="\/lobby.js"/);
+ }
+ for(const asset of ['lobby.js','launch.js','lobby.css','site-client.js','game.css']){
+   assert.equal((await worker.fetch(new Request('https://campus.test/'+asset),{})).status,200,asset);
+ }
+});
+
+test('joining from the Sunlit lobby resumes the same 15,000-tile match and campus', async t => {
  t.mock.method(Date,'now',()=>deadline-60000);
  const DB=localDB();t.after(()=>DB.close());const env={DB};
- const root=await worker.fetch(new Request('https://campus.test/'),env);
- assert.match(await root.text(),/href="\/sunlit">Start Sunlit Quad/);
- const page=await worker.fetch(new Request('https://campus.test/sunlit'),env);
- assert.equal(page.status,200);
  const url='https://campus.test/api/sunlit';
  const spec=await worker.fetch(new Request('https://campus.test/sunlit-data/map.json'),env).then(r=>r.json());
  const first=await worker.fetch(new Request(url),env).then(r=>r.json());
  assert.equal(first.land,15000);
  assert.equal(atob(first.state).length,spec.width*spec.height);
+ const lobby=await worker.fetch(new Request(url+'/lobby'),env).then(r=>r.json());
+ assert.equal(lobby.land,15000);assert.equal(lobby.authenticated,false);assert.equal(lobby.me,null);
+ assert.equal(lobby.edition,spec.edition);assert.equal(lobby.state,undefined);
  const body=JSON.stringify({edition:spec.edition,session,seq:1,actions:[{type:'join',team:1}]});
  const headers={'oai-authenticated-user-id':'sunlit-player','content-type':'application/json'};
  const joined=await worker.fetch(new Request(url,{method:'POST',headers,body}),env).then(r=>r.json());
  assert.equal(joined.me.team,1);
  assert.equal(joined.edition,spec.edition);
+ const resumed=await worker.fetch(new Request(url+'/lobby',{headers}),env).then(r=>r.json());
+ assert.deepEqual(resumed.me,{team:1});assert.equal(resumed.authenticated,true);
+ assert.equal((await worker.fetch(new Request(url+'/lobby',{method:'POST',headers,body}),env)).status,405);
  assert.equal((await req(env,'sunlit-player')).me,null);
 });
 

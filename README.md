@@ -4,7 +4,7 @@
 
 A four-person team built CampusWar in a three-hour Gameathon window on its existing ChatGPT Site. It is a competitive, OpenFront-inspired territory game on a fine-grained North America map. The design emphasizes quick onboarding and rapid clicking, with 2D pixel art that looks like 3D voxels. [Gameathon](https://openai-gameathon.pages.dev/) · [OpenFrontIO](https://github.com/openfrontio/OpenFrontIO)
 
-Waterloo and Berkeley share one live match for the December 5, 2026 Gameathon. The design targets up to 100 concurrent players. The lobby shows the current map, and a signed-in player selects a campus once. Spectators can watch before joining and after the match closes at 10 p.m. America/Toronto (03:00 UTC on December 6).
+Waterloo and Berkeley compete in the December 5, 2026 Gameathon. The front-page lobby opens Sunlit Quad, a 15,000-tile North America map. Choose a campus and select **Start game** to enter the fullscreen battlefield at `/sunlit`. Returning players can resume, and spectators can watch before joining or after the event closes at 10 p.m. America/Toronto (03:00 UTC on December 6). The classic event keeps its own lobby at `/?world=classic` and battlefield at `/battle`.
 
 ## Run locally
 
@@ -17,7 +17,7 @@ Open http://localhost:4173. For another port, run `npm run dev -- --port 4175`. 
 
 ## ChatGPT Site
 
-Build with `npm run build`. Apply the repository's Drizzle migrations to the Site's DB binding, including 0003_campus_event.sql, and publish dist/server/index.js through the existing Site deployment. The singleton D1 row stores the board, inventories, crate cooldowns, and buildings. Revision-checked writes and replay identifiers keep concurrent or retried batches from collecting a reward twice. The server enforces the cutoff and retains the final board.
+Build with `npm run build`. Apply the repository's Drizzle migrations to the Site's DB binding, including `0003_campus_event.sql` and `0005_sunlit_world.sql`, and publish `dist/server/index.js` through the existing Site deployment. Each event stores its board, inventories, crate cooldowns and buildings in D1. Revision-checked writes and replay identifiers keep concurrent or retried batches from collecting a reward twice. The server enforces the cutoff and retains the final board.
 
 ## Play
 
@@ -45,8 +45,8 @@ The design brief called for a quick catch-up mechanism, with the trailing team s
 
 ## Sunlit Quad artwork
 
-The live map uses the design branch’s Sunlit Quad terrain and voxel models. The map texture follows the production capture grid so existing territory and inventories load at their original positions. The landmark guide shows live ownership and focuses each objective. To regenerate the live artwork from the gallery assets, run `python3 tools/sunlit-board.py` and `python3 tools/make-monument-sprites.py` with Pillow and NumPy installed.
+Sunlit Quad opens with the full continent in view. Greenland is an ice-covered island beyond the playable mainland. The Landmarks menu lists 12 objectives with live ownership and takes the player to their capture tiles. **Find my front** zooms to the player's territory. The geographic artwork and its Blender generation steps are documented in [Sunlit Quad](design-review/Sunlit-Quad.md).
 
 ## Verification
 
-Run `npm test` for capture, progression, multiplayer, persistence and deadline tests. `npm run test:load` exercises the earlier WebSocket transport in src/server.js. It does not benchmark hosted D1 capacity. The game map uses OpenFront terrain; see licenses/MAP.md and the source download in the footer.
+Run `npm test` for capture, progression, multiplayer, persistence, lobby routing and deadline tests. `npm run test:load` exercises the earlier WebSocket transport in src/server.js. Map credits cover Natural Earth for Sunlit Quad and OpenFront for the classic battlefield. [Map credits](licenses/MAP.md)

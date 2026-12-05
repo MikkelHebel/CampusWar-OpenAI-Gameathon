@@ -1,24 +1,110 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#131b1d"><title>CampusWar · Battle map</title><link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/style.css"></head>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101b21">
+  <title>CampusWar · Sunlit Quad</title>
+  <link rel="icon" href="/mark.svg">
+  <link rel="stylesheet" href="/lobby.css">
+  <script type="module" src="/lobby.js"></script>
+</head>
 <body>
-<header><a class="brand" href="/"><img src="/mark.svg" alt="">Campus<span>War</span></a><nav aria-label="Main navigation"><button class="nav-current" id="battleTab"><i data-icon="map"></i>Battle map</button><button id="guideTab"><i data-icon="book"></i>Field guide</button></nav><div class="connection"><b class="dot"></b><span id="connection">Connecting</span></div></header>
-<main>
-<div class="page-heading"><div><div class="eyebrow"><span class="line"></span> TERRITORY CONTROL</div><h1>North America</h1></div><a id="sunlitLaunch" class="sunlit-launch" href="/sunlit">Start Sunlit Quad <small>15,000 playable tiles</small></a><div class="world-meta"><i data-icon="globe"></i><span>Shared world</span><span class="separator"></span><i data-icon="users"></i><span id="online">0 online</span></div></div>
-<div class="layout">
-<section class="map-panel" aria-label="Battle map">
-<div class="map-bar"><strong><i data-icon="layers"></i> Theater map</strong><div class="legend"><span><b class="key neutral"></b>Neutral</span><span><b class="key waterloo"></b>Waterloo</span><span><b class="key berkeley"></b>Berkeley</span></div></div>
-<div class="viewport" id="viewport"><canvas id="atlas" tabindex="0" aria-label="Interactive territory map. Choose a campus, then click adjacent land to expand. Arrow keys move the cursor, Enter claims a tile."></canvas><div class="compass" aria-hidden="true"><b>N</b><span>⌖</span></div><div class="map-controls"><button id="zoomIn" title="Zoom in" aria-label="Zoom in">+</button><button id="zoomOut" title="Zoom out" aria-label="Zoom out">−</button><button id="fit" title="Show whole map" aria-label="Show whole map"><i data-icon="fit"></i></button><button id="front" title="Go to your border" aria-label="Go to your border" hidden><i data-icon="target"></i></button></div><div class="map-scale" id="scale">1.0×</div></div>
-<div class="map-foot"><span><i data-icon="pan"></i>Drag to pan</span><span><i data-icon="zoom"></i>Scroll to zoom</span><span id="tileReadout">160 × 94 grid</span></div>
-</section>
-<aside>
-<section class="side-panel"><div class="panel-title"><i data-icon="flag"></i><span>Command post</span></div>
-<div id="choose"><h2>Choose a campus</h2><p>Pick your side to join the live map.</p><div id="teams"></div></div>
-<div id="joined" hidden><div class="team-tag" id="teamTag"></div><h2 id="teamTitle"></h2><p>Click along your border to claim land. Team up to push through contested tiles.</p><button class="action" id="focus">Find my front <i data-icon="target"></i></button></div>
-</section>
-<section class="side-panel control"><div class="panel-title"><i data-icon="chart"></i><span>Territory control</span></div><div class="score-line"><label><b class="key waterloo"></b>Waterloo</label><strong id="wCount">—</strong></div><div class="score-line"><label><b class="key berkeley"></b>Berkeley</label><strong id="bCount">—</strong></div><div class="meter"><b id="wm"></b><b id="bm"></b></div><small id="neutralCount">Loading territory…</small></section>
-</aside>
-</div>
-<footer><span>© OpenFront and Contributors</span><div><a href="/licenses/MAP.md" target="_blank">Map credits</a><a href="/source.tar.gz" download>Source code <i data-icon="download"></i></a></div></footer>
-</main>
-<dialog id="guide"><form method="dialog"><button aria-label="Close guide">×</button></form><div class="panel-title"><i data-icon="book"></i>Field guide</div><h2>Playing the map</h2><dl><dt>Claim land</dt><dd>Each click or tap claims one neutral tile touching your territory along an edge. Water and diagonal gaps block expansion.</dd><dt>Win a contested tile</dt><dd>Land three more clicks than the defenders to flip their tile. Defenders can click the same tile to push back. Losing the last adjacent foothold clears the attack.</dd><dt>Find the front</dt><dd>Drag to pan and scroll to zoom. Use the crosshair to jump to your border. With the map focused, use arrow keys to select a tile and Enter to click.</dd><dt>One shared world</dt><dd>Both campuses keep a permanent home tile. Everyone plays on the same map, and you can rejoin your campus at any time.</dd></dl></dialog>
-<script type="module" src="/app.js"></script></body></html>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/" aria-label="CampusWar home"><img src="/mark.svg" alt=""><span>Campus<b>War</b></span></a>
+      <span id="connection" class="connection" data-state="loading" role="status">Connecting</span>
+    </div>
+  </header>
+
+  <main id="lobby">
+    <div class="lobby-heading">
+      <div>
+        <p class="event-name">Match lobby <span aria-hidden="true">/</span> Berkeley × Waterloo</p>
+        <h1 id="world-title">Sunlit Quad</h1>
+        <p class="lede">Claim territory from Alaska to Panama in one shared match.</p>
+      </div>
+      <a id="other-world" class="world-link" href="/?world=classic">Classic battlefield <span aria-hidden="true">↗</span></a>
+    </div>
+
+    <div class="lobby-grid">
+      <section class="world-panel" aria-labelledby="preview-title">
+        <figure class="preview">
+          <div class="preview-art">
+            <img id="world-image" src="/sunlit-data/sunlit-board.webp" alt="Sunlit voxel relief of North America, from Alaska and Greenland to Panama">
+            <span id="preview-greenland" class="preview-region">Greenland</span>
+          </div>
+          <ul id="preview-landmarks" class="preview-landmarks" aria-label="Featured map landmarks">
+            <li class="preview-landmark bridge">
+              <img src="/sunlit-data/monument-golden-gate.webp" alt="">
+              <span>Golden Gate Bridge</span>
+            </li>
+            <li class="preview-landmark falls">
+              <img src="/sunlit-data/monument-niagara.webp" alt="">
+              <span>Niagara Falls</span>
+            </li>
+            <li class="preview-landmark statue">
+              <img src="/sunlit-data/monument-liberty.webp" alt="">
+              <span>Statue of Liberty</span>
+            </li>
+          </ul>
+          <figcaption class="preview-caption">
+            <div>
+              <h2 id="preview-title">North America</h2>
+              <p id="world-tiles">15,000 playable tiles</p>
+            </div>
+          </figcaption>
+        </figure>
+        <div class="world-stats">
+          <div><span>Players online</span><strong id="online">—</strong></div>
+          <div><span>Waterloo points</span><strong id="waterloo-score" class="waterloo-text">—</strong></div>
+          <div><span>Berkeley points</span><strong id="berkeley-score" class="berkeley-text">—</strong></div>
+        </div>
+      </section>
+
+      <section class="entry-panel" aria-labelledby="entry-title">
+        <div class="entry-head">
+          <h2 id="entry-title">Join the match</h2>
+          <p id="entry-note">Choose a campus to play on its side.</p>
+        </div>
+
+        <form id="entry-form">
+          <fieldset id="campuses" disabled>
+            <legend>Choose your campus</legend>
+            <label class="team-option waterloo">
+              <input type="radio" id="waterloo" name="team" value="1" required>
+              <span class="team-mark" aria-hidden="true">W</span>
+              <span><strong>Waterloo</strong><small>Ontario</small></span>
+            </label>
+            <label class="team-option berkeley">
+              <input type="radio" id="berkeley" name="team" value="2" required>
+              <span class="team-mark" aria-hidden="true">B</span>
+              <span><strong>Berkeley</strong><small>California</small></span>
+            </label>
+          </fieldset>
+          <button id="start" class="main-action" type="submit" disabled>Start game <span aria-hidden="true">→</span></button>
+        </form>
+
+        <a id="sign-in" class="main-action" href="/signin-with-chatgpt?return_to=%2F" target="_top" hidden>Sign in to play <span aria-hidden="true">→</span></a>
+        <a id="watch" class="watch-action" href="/sunlit" hidden>Watch match <span aria-hidden="true">↗</span></a>
+        <button id="retry" class="watch-action" type="button" hidden>Retry connection</button>
+        <p id="feedback" class="feedback" aria-live="polite"></p>
+
+        <div id="event-timing" class="event-timing" hidden>
+          <span id="deadline-label">Match ends</span>
+          <time id="deadline"></time>
+        </div>
+        <noscript><p class="feedback">Enable JavaScript to connect to CampusWar.</p></noscript>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <span id="map-credit">Sunlit geography from Natural Earth</span>
+    <nav aria-label="Credits and source code">
+      <a href="/licenses/MAP.md">Map credits</a>
+      <a href="/source.tar.gz" download>Source code</a>
+    </nav>
+  </footer>
+</body>
+</html>

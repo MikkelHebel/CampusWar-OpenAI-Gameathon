@@ -3,22 +3,45 @@ import {modelNames} from './sunlit.js';
 import {setupMonumentGuide} from './monuments.js';
 const $=id=>document.getElementById(id);
 const sunlit=location.pathname==='/sunlit';
+const lobbyPath=sunlit?'/':'/?world=classic';
+const matchName=sunlit?'Sunlit Quad':'Campus event';
+$('matchTitle').textContent=matchName;
+document.title=matchName+' · CampusWar';
+$('backLobby').href=$('chooseCampus').href=lobbyPath;
+for(const [button,dialog] of [['commandMenu','command'],['landmarkMenu','landmarks'],['guideTab','guide']]){
+ $(button).onclick=()=>$(dialog).showModal();
+}
+function updateFullscreen(){
+ const button=$('fullscreen');
+ button.hidden=!document.fullscreenEnabled;
+ const label=document.fullscreenElement?'Exit fullscreen':'Enter fullscreen';
+ button.title=label;button.setAttribute('aria-label',label);
+}
+$('fullscreen').onclick=async()=>{
+ try{
+  if(document.fullscreenElement)await document.exitFullscreen();
+  else await document.documentElement.requestFullscreen();
+ }catch{displayMessage('Fullscreen is unavailable in this browser view.');}
+};
+document.addEventListener('fullscreenchange',updateFullscreen);updateFullscreen();
+let messageTimer;
+function displayMessage(text){
+ clearTimeout(messageTimer);
+ const message=$('gameMessage');
+ message.textContent=text;message.hidden=false;
+ messageTimer=setTimeout(()=>{message.hidden=true;},6000);
+}
+
+async function startBattle(){
 const dataPath=sunlit?'/sunlit-data/':'/';
 const spec=await fetch(dataPath+'map.json').then(r=>r.json());
-if(sunlit){
-  document.querySelector('h1').textContent='Sunlit Quad';
-  document.title='Sunlit Quad · CampusWar';
-  $('sunlitLaunch').href='/';
-  $('sunlitLaunch').textContent='Back to event map';
-  $('choose').querySelector('p').textContent='Choose your campus to enter the 15,000-tile battlefield.';
-}
 const names=['','Waterloo','Berkeley'],rarities=['Common','Uncommon','Rare','Epic','Legendary'];
 const kinds=spec.buildingKinds??modelNames;
-let atlas,refreshGuide,view,mode=null,seq=0,pending=null,working=false,lastTeam=0,lastTutorial=0;
+let atlas,refreshGuide,view,mode=null,seq=0,pending=null,working=false,lastTutorial=0;
 const queue=[],session=crypto.randomUUID();
 const panel=document.createElement('section');panel.className='side-panel works';panel.hidden=true;
 panel.innerHTML='<h2>Progression</h2><p id="funds"></p><button id="recruit">Recruit 5 soldiers · 10 credits</button><p id="crate"></p><div class="blueprint"><span id="buildingModel" role="img" aria-label="Building model"></span><label>Building<select id="kind" aria-label="Building"></select></label></div> <button id="place">Build</button> <button id="upgrade">Upgrade</button><p id="function"></p><button id="fire">Launch silo</button><details><summary>Gift a teammate</summary><select id="recipient" aria-label="Recipient"></select><label> Credits <input id="credits" type="number" min="0" value="0"></label><label> Soldiers <input id="troops" type="number" min="0" value="0"></label><button id="send">Send gift</button></details><p id="feedback" role="status"></p>';
-document.querySelector('aside').append(panel);
+$('progression').append(panel);
 $('recruit').onclick=()=>action({type:'recruit'});
 const tips={Factory:'Each active factory produces one soldier per level per second. Your strongest active factory sets how many soldiers a click can spend.',Hospital:'Defenders within 2 + level tiles gain 20% effective defense while your campus controls the hospital.','Missile Silo':'Select your silo, then an enemy tile. Recharges in 30 seconds.','Auto Collect':'Collects ready crates from nearby depots your campus holds.',Gift:'Transfer up to 50 credits and soldiers per station level to a teammate.'};
 for(const k of kinds)$('kind').add(new Option(k,k));
@@ -35,8 +58,8 @@ if(spec.buildingKinds){
  panel.querySelector('details').hidden=true;
 }
 $('kind').onchange=buildingPreview;buildingPreview();
-function note(text){$('feedback').textContent=text;}
-function selectMode(type,msg){mode={type};note(msg);}
+function note(text){$('feedback').textContent=text;if(!$('command').open)displayMessage(text);}
+function selectMode(type,msg){mode={type};$('command').close();$('atlas').focus({preventScroll:true});note(msg);}
 $('place').onclick=()=>selectMode('build','Choose any empty land tile. Buildings operate on land your campus holds.');
 $('upgrade').onclick=()=>selectMode('upgrade','Click one of your buildings.');
 $('fire').onclick=()=>selectMode('silo','Click one of your missile silos.');
@@ -47,11 +70,7 @@ function tileClick(tile){
  if(mode?.type==='silo'){const b=view.buildings.find(b=>b.mine&&b.tile===tile&&b.kind==='Missile Silo');if(!b){note('Choose your missile silo.');return;}mode={type:'launch',from:tile};note('Click an enemy tile.');return;}
  const a=mode?{...mode,tile,kind:$('kind').value}:{type:'click',tile};mode=null;action(a);
 }
-const eventLabel=document.createElement('p');eventLabel.className='event-status';document.querySelector('.page-heading').after(eventLabel);
-for(let team=1;team<=2;team++){
- const b=document.createElement('button');b.className='campus '+(team===2?'blue':'');b.innerHTML='<small>'+(team===1?'Ontario':'California')+'</small><strong>'+names[team]+'</strong><span aria-hidden="true">→</span>';b.setAttribute('aria-label','Join '+names[team]);b.disabled=true;b.onclick=()=>action({type:'join',team});$('teams').append(b);
-}
-const sign=document.createElement('a');sign.href='/signin-with-chatgpt?return_to='+encodeURIComponent(location.pathname);sign.target='_top';sign.textContent='Sign in with ChatGPT to play';sign.hidden=true;$('choose').append(sign);
+const eventLabel=$('eventStatus');
 const tutorial=document.createElement('div');tutorial.className='side-panel mascot';tutorial.hidden=true;tutorial.setAttribute('role','status');$('viewport').append(tutorial);
 function showTutorial(team){if(lastTutorial===team)return;lastTutorial=team;
  try{if(localStorage.getItem('campuswar-tutorial-'+team))return;localStorage.setItem('campuswar-tutorial-'+team,'1');}catch{}
@@ -63,16 +82,13 @@ function paint(m){
  atlas.objects=[...m.depots.map(d=>({tile:d.tile,depot:true,ready:d.ready<=m.now,label:d.ready<=m.now?'▣':'◷',name:d.ready<=m.now?'Ready crate':'Crate refills in '+Math.ceil((d.ready-m.now)/1000)+'s'})),...m.buildings.map(b=>({tile:b.tile,kind:b.kind,rarity:b.rarity,label:{Factory:'F',Hospital:'+',Gift:'G','Auto Collect':'A','Missile Silo':'M'}[b.kind],name:b.kind+' · level '+b.level}))];
  $('online').textContent=(m.players[1]+m.players[2])+' online · '+(m.bots[1]+m.bots[2])+' bots';$('connection').textContent=m.closed?'Final':'Live';document.body.classList.add('connected');
  $('wCount').textContent=m.scores[1]+' pts';$('bCount').textContent=m.scores[2]+' pts';
- $('wm').style.width=(m.counts[1]/m.land*100)+'%';$('bm').style.width=(m.counts[2]/m.land*100)+'%';
- $('neutralCount').textContent='Land + landmarks + campus rally bonus';
  const winner=m.scores[1]===m.scores[2]?'Tie':names[m.scores[1]>m.scores[2]?1:2]+' wins';
  eventLabel.textContent=m.closed?'Final score · '+winner+' · Waterloo '+m.scores[1]+' — Berkeley '+m.scores[2]:(sunlit?'Sunlit Quad':'Campus event')+' · Ends Dec 5 at 10:00 p.m. Toronto time';
- sign.hidden=m.authenticated||m.closed;$('choose').hidden=!!m.me||m.closed;$('teams').hidden=!m.authenticated;
- for(const b of $('teams').children)b.disabled=m.closed||!m.authenticated;
+ $('spectator').hidden=!!m.me||m.closed;
  $('joined').hidden=!m.me;panel.hidden=!m.me||m.closed;$('front').hidden=!m.me;
  if(m.me){
-  if(lastTeam!==m.me.team){lastTeam=m.me.team;atlas.focus(lastTeam);if(!m.closed)showTutorial(lastTeam);}
-  $('teamTag').textContent='YOUR CAMPUS';$('teamTitle').textContent=names[m.me.team];
+  if(!m.closed)showTutorial(m.me.team);
+  $('teamTitle').textContent='Your campus · '+names[m.me.team];
   $('funds').textContent=m.me.money+' credits · '+m.me.soldiers+' soldiers';
   const drops=m.me.crates;buildingPreview();$('crate').textContent=drops.length?rarities[drops[0]]+' crate · '+drops.length+' available':'Capture a ▣ supply depot to earn a crate.';
   $('place').disabled=$('upgrade').disabled=!drops.length;
@@ -92,13 +108,19 @@ async function refresh(){
  }catch{$('connection').textContent='Reconnecting';}finally{working=false;}
  if(queue.length&&!pending)setTimeout(refresh,0);
 }
-$('fit').textContent='⤢';$('front').textContent='◎';
 const terrain=await fetch(dataPath+'terrain.bin').then(r=>r.arrayBuffer());
 const image=new Image();image.src=dataPath+'sunlit-board.webp';await image.decode();
 const models=new Image();models.src=spec.buildingKinds?dataPath+'building-rarities.webp':'/sunlit-buildings.webp';await models.decode();
-atlas=new Atlas($('atlas'),spec,new Uint8Array(terrain),image,tileClick);atlas.models=models;refreshGuide=setupMonumentGuide(atlas,document.querySelector('aside'));
-$('zoomIn').onclick=()=>atlas.scale(1.4);$('zoomOut').onclick=()=>atlas.scale(1/1.4);$('fit').onclick=$('battleTab').onclick=()=>atlas.fit();$('front').onclick=$('focus').onclick=()=>atlas.focus(atlas.team);
-$('guideTab').onclick=()=>$('guide').showModal();
+atlas=new Atlas($('atlas'),spec,new Uint8Array(terrain),image,tileClick);atlas.models=models;
+refreshGuide=setupMonumentGuide(atlas,$('landmarkList'));
+const list=$('landmarkList').querySelector('details');
+list.open=true;list.querySelector('summary').hidden=true;
+$('landmarkList').addEventListener('click',e=>{
+ if(e.target.closest('.monument-row')){$('landmarks').close();$('atlas').focus({preventScroll:true});}
+});
+$('zoomIn').onclick=()=>atlas.scale(1.4);$('zoomOut').onclick=()=>atlas.scale(1/1.4);$('fit').onclick=()=>atlas.fit();
+$('front').onclick=()=>atlas.focus(atlas.team);
+$('focus').onclick=()=>{$('command').close();atlas.focus(atlas.team);$('atlas').focus({preventScroll:true});};
 const odds=document.createElement('p');odds.textContent='Crate tiers: Common, Uncommon, Rare, Epic and Legendary. Rare or better: at least 20%. Legendary: at least 1%. Each tier doubles your build or upgrade strength.';$('guide').append(odds);
 const legend=document.createElement('p');legend.textContent='▣ Ready depot · ◷ Refilling · F Factory · M Silo · A Collector · + Hospital · G Gift';$('guide').append(legend);
 if(spec.buildingKinds){
@@ -117,4 +139,10 @@ if(spec.buildingKinds){
  $('guide').append(gallery);
  legend.textContent='▣ Ready depot · ◷ Refilling. Gold monument markers are neutral. Red markers belong to rivals. Your campus’s markers clear on capture.';
 }
-await refresh();setInterval(()=>{if(!view?.closed)void refresh();},700);
+await refresh();setInterval(()=>{if(!view?.closed&&!document.hidden)void refresh();},700);
+}
+startBattle().catch(error=>{
+ $('connection').textContent='Map unavailable';
+ displayMessage('Could not load the map. Reload to reconnect.');
+ console.error(error);
+});

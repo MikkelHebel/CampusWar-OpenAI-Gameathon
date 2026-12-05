@@ -11,7 +11,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const spec = JSON.parse(readFileSync(resolve(root,'public/map.json')));
 const terrain = readFileSync(resolve(root,'public/terrain.bin'));
 const types = {'.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.json':'application/json', '.webp':'image/webp', '.txt':'text/plain', '.md':'text/plain', '.svg':'image/svg+xml'};
-const publicFiles = new Set(['index.html','style.css','app.js','atlas.js','map.json','relief.webp','terrain.bin','mark.svg','sunlit.js','monuments.js','monument-toronto.webp','monument-golden-gate.webp','monument-niagara.webp','monument-campus-hall.webp','monument-san-francisco.webp']);
+const publicFiles = new Set(['arena.html','style.css','app.js','atlas.js','map.json','relief.webp','terrain.bin','mark.svg','sunlit.js','monuments.js','monument-toronto.webp','monument-golden-gate.webp','monument-niagara.webp','monument-campus-hall.webp','monument-san-francisco.webp']);
 
 function serve(req, res) {
   const path = req.url.split('?')[0];
@@ -25,7 +25,7 @@ function serve(req, res) {
     tar.on('error',()=>res.destroy());
     return;
   }
-  const name = path === '/' ? 'index.html' : path.slice(1);
+  const name = path === '/' || path === '/index.html' ? 'arena.html' : path.slice(1);
   const allowedLicense = ['LICENSE','licenses/MAP.md','licenses/OpenFront-credits.md','licenses/OpenFront-assets.txt'].includes(name);
   if (!allowedLicense && (!publicFiles.has(name) || basename(name) !== name)) { res.writeHead(404).end(); return; }
   const file = createReadStream(resolve(root,allowedLicense ? '' : 'public',name));

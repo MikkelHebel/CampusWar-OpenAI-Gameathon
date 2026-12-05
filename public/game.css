@@ -1,0 +1,52 @@
+html:has(.match-page), .match-page { height: 100%; overflow: hidden; }
+.match-page { --hud: #182e32f7; --hud-line: #536b67; min-height: 0; }
+.battlefield { position: fixed; inset: 0; width: 100%; max-width: none; padding: 0; margin: 0; overflow: hidden; background: #34788a; }
+#atlas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+#atlas:focus-visible { outline-offset: -3px; }
+.hud, .game-message { border: 1px solid var(--hud-line); border-radius: 8px; color: #f5f1dc; background: var(--hud); box-shadow: 0 3px 10px #13292c26; }
+.match-bar { position: absolute; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); display: flex; justify-content: space-between; align-items: start; gap: 8px; pointer-events: none; }
+.match-bar > * { pointer-events: auto; }
+.game-title { display: flex; align-items: center; gap: 12px; padding: 6px 14px 6px 5px; }
+.game-title h1 { margin: 0; font: 650 19px/1.13 Georgia, serif; letter-spacing: -.4px; }
+.game-status { display: flex; align-items: center; gap: 6px; color: #c2d5c9; font-size: 10px; line-height: 1.45; }
+.game-scores { display: flex; gap: 16px; padding: 12px; font-size: 12px; }
+.game-scores div { display: flex; align-items: center; gap: 5px; }
+.game-scores strong { font-variant-numeric: tabular-nums; }
+.team-dot { width: 7px; height: 7px; border-radius: 2px; }
+.match-actions, .camera-actions { display: flex; align-items: center; padding: 3px; position: absolute; }
+.match-actions { top: max(70px, calc(env(safe-area-inset-top) + 58px)); left: max(12px, env(safe-area-inset-left)); }
+.camera-actions { right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); }
+.map-position { position: absolute; bottom: max(12px, env(safe-area-inset-bottom)); left: max(12px, env(safe-area-inset-left)); max-width: calc(100% - 260px); padding: 7px 10px; font: 11px/1.4 ui-monospace, monospace; display: flex; gap: 10px; color: #d4dfd4; pointer-events: none; }
+#scale { color: var(--gold); }
+.match-page .hud-button, .hud button { background: transparent; text-decoration: none; border: 0; border-radius: 5px; font: 600 12px/1.2 system-ui, sans-serif; color: inherit; padding: 9px 12px; }
+.match-page .hud-button { background: #ffffff0b; padding: 12px 9px; }
+.hud button:hover, .hud-button:hover { background: #415851; }
+.camera-actions button { width: 39px; min-height: 38px; padding: 0; font-size: 21px; }
+.game-dialog { width: min(430px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 36px); padding: 22px; overscroll-behavior: contain; background: #172b30; }
+.game-dialog > h2 { font: 650 27px/1.15 Georgia, serif; margin: 0 0 12px; }
+.game-dialog h3 { margin: 15px 0 6px; }
+.game-dialog p { color: var(--soft); line-height: 1.5; font-size: 13px; margin: 10px 0; }
+.game-dialog button, .game-dialog select, .game-dialog input { font-size: 14px; }
+.game-dialog form[method=dialog] button { font-size: 24px; width: 38px; height: 38px; }
+.game-dialog .side-panel { border: 0; background: transparent; border-radius: 0; padding: 0; margin-top: 16px; }
+.game-dialog .works { border-top: 1px solid var(--edge); padding-top: 16px; }
+.game-dialog .works h2 { font-size: 18px; }
+.game-dialog .monument-list { margin-top: 10px; }
+.game-dialog .monument-row { min-height: 38px; margin: 0 !important; }
+.game-dialog .monument-owner { white-space: nowrap; }
+.game-dialog #focus { color: var(--gold); }
+.game-message { position: absolute; bottom: max(62px, calc(env(safe-area-inset-bottom) + 55px)); left: 50%; transform: translateX(-50%); padding: 10px 15px; width: max-content; max-width: calc(100% - 28px); font-size: 13px; text-align: center; }
+.mascot { border: 1px solid var(--hud-line); background: var(--hud); padding: 12px; }
+@media (max-width: 650px) {
+  .match-bar { top: max(6px, env(safe-area-inset-top)); left: max(6px, env(safe-area-inset-left)); right: max(6px, env(safe-area-inset-right)); }
+  .game-title { gap: 6px; padding-right: 8px; }
+  .game-title h1 { font-size: 16px; }
+  #online { display: none; }
+  .game-scores { flex-direction: column; gap: 3px; padding: 6px 8px; font-size: 10px; }
+  .match-actions { top: max(59px, calc(env(safe-area-inset-top) + 53px)); left: max(6px, env(safe-area-inset-left)); }
+  .match-actions button { min-height: 34px; padding: 6px 8px; }
+  .camera-actions { right: max(6px, env(safe-area-inset-right)); bottom: max(6px, env(safe-area-inset-bottom)); }
+  .camera-actions button { width: 36px; }
+  .map-position { left: max(6px, env(safe-area-inset-left)); bottom: max(6px, env(safe-area-inset-bottom)); max-width: calc(100% - 202px); flex-direction: column; gap: 0; }
+  #tileReadout { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
