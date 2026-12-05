@@ -190,3 +190,7 @@ input[type="color"] { width: 5rem; height: 2.35rem; cursor: pointer; padding: .2
   font-weight: 700;
   text-decoration: none;
 }
+
+.sunlit-feature { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .65rem; margin: 0 0 .9rem; padding: .9rem 1.1rem; border: 1px solid #83794d; border-radius: .65rem; background: #28392c; }
+.sunlit-feature p { margin: .2rem 0 0; color: #dedabf; }
+.sunlit-feature a { display: inline-block; margin: 0; color: #182108; }

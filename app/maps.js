@@ -36,14 +36,14 @@ function containsPoint(polygon, x, y) {
   return inside;
 }
 
-function gridNeighbors(index) {
-  const x = index % boardWidth;
-  const y = Math.floor(index / boardWidth);
+function gridNeighbors(index, width = boardWidth, height = boardHeight) {
+  const x = index % width;
+  const y = Math.floor(index / width);
   return [
     x > 0 ? index - 1 : -1,
-    x < boardWidth - 1 ? index + 1 : -1,
-    y > 0 ? index - boardWidth : -1,
-    y < boardHeight - 1 ? index + boardWidth : -1
+    x < width - 1 ? index + 1 : -1,
+    y > 0 ? index - width : -1,
+    y < height - 1 ? index + width : -1
   ].filter(i => i >= 0);
 }
 

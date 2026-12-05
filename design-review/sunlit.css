@@ -1,0 +1,42 @@
+:root { --bg: #101b21; --panel: #16272e; --line: #3a4f50; --lime: #f7d68a; --muted: #c2cfca; }
+.sunlit-hero { display: grid; grid-template-columns: .72fr 1.28fr; align-items: center; gap: clamp(18px, 3vw, 56px); padding: 49px 0 42px; }
+.sunlit-overview h1 { margin-bottom: 18px; }
+.sunlit-lede { max-width: 380px; font-size: 18px; line-height: 1.55; color: var(--muted); }
+.sunlit-hero-art { margin: 0; overflow: hidden; position: relative; border: 1px solid #60807d; border-radius: 9px; background: #387891; }
+.sunlit-hero-art img { width: 100%; display: block; }
+.sunlit-hero-art figcaption { position: absolute; bottom: 12px; left: 14px; color: #fff0ca; background: #203634; font-size: 12px; padding: 5px 8px; border-radius: 4px; }
+.sunlit-toolbar, .sunlit-legend { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.sunlit-toolbar { justify-content: space-between; }
+.sunlit-editions, .sunlit-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.sunlit-toolbar button, .jump-button { border: 1px solid var(--line); background: #203239; color: var(--ink); border-radius: 5px; padding: 7px 10px; font-size: 13px; font-weight: 700; }
+.sunlit-toolbar button[aria-pressed=true] { color: var(--lime); border-color: #eabd69; }
+.sunlit-toolbar button:disabled { opacity: .5; cursor: default; }
+.sunlit-toolbar .sunlit-run { background: #edcb83; color: #273020; border-color: #edcb83; }
+.sunlit-toolbar .sunlit-run[aria-pressed=true] { background: #263631; }
+.sunlit-map-frame { background: #386f84; position: relative; overflow: hidden; }
+#atlas { display: block; width: 100%; height: clamp(420px, 70vh, 760px); touch-action: none; cursor: grab; }
+#atlas.dragging { cursor: grabbing; }
+#atlas:focus-visible { outline-offset: -3px; }
+.sunlit-map-status { position: absolute; top: 10px; left: 11px; right: 11px; display: flex; justify-content: space-between; pointer-events: none; }
+.sunlit-map-status span { color: #fff2d3; background: #1b3339; border: 1px solid #9eb6ad75; border-radius: 4px; font-size: 12px; font-weight: 750; padding: 5px 8px; }
+.sunlit-legend { padding-block: 9px; gap: 16px; color: var(--muted); font-size: 12px; }
+.sunlit-legend span { display: inline-flex; gap: 8px; align-items: center; }
+.sunlit-legend i { display: inline-grid; place-items: center; width: 10px; height: 10px; font-style: normal; }
+.legend-neutral { transform: rotate(45deg); border: 1px solid #362a24; background: #ffd47e; }
+.legend-rival { color: #fff0d8; background: #9c414c; border: 1px solid #fbb7a0; border-radius: 3px; font-size: 11px; line-height: 8px; }
+.map-instructions { color: var(--muted); font-size: 14px; line-height: 1.45; margin: 12px 0 0; }
+.region-group:not(:last-child) { margin-bottom: 24px; }
+.region-group > h3 { margin-bottom: 9px; font-size: 17px; color: var(--muted); }
+.sunlit-masthead nav { flex-wrap: wrap; justify-content: flex-end; column-gap: 13px; row-gap: 5px; }
+.landmark-grid .ownership { display: inline-block; margin-bottom: 6px; color: var(--lime); font-size: 12px; font-weight: 700; }
+.landmark-grid .ownership[data-owner=rival] { color: #ffc4af; }
+.landmark-grid .ownership[data-owner=team] { color: #cbedac; }
+.landmark-grid .jump-button { display: block; width: fit-content; margin-top: 9px; }
+.landmark-grid .jump-button:hover { border-color: var(--lime); }
+@media (max-width: 700px) {
+  .sunlit-hero { grid-template-columns: 1fr; padding-top: 30px; }
+  .sunlit-lede { font-size: 16px; }
+  .sunlit-toolbar button { font-size: 12px; }
+  #atlas { height: 56vh; min-height: 390px; }
+}
+.sunlit-lab [hidden] { display: none; }

@@ -1,18 +1,21 @@
-const worldMap = gameMaps["north-america"];
+const classicWorld = { table: "live_world", key: 1, scoreKey: "live", map: gameMaps["north-america"] };
+const featuredWorld = { table: "sunlit_world", key: "sunlit-quad-v1", scoreKey: "sunlit-quad-v1", map: sunlitMap };
 const tickInterval = 4000;
 const presenceInterval = 15_000;
 const inactivityLimit = 10 * 60_000;
 const scoreInterval = 10 * 60_000;
 const humanColorCount = playerColors.length - botNames.length;
 
-function startingWorld(now) {
+function startingWorld(now, { map }) {
   const players = botNames.map((name, index) => ({
     name, team: "bot:" + index, color: playerColors[humanColorCount + index], bot: true
   }));
-  const board = Array(boardWidth * boardHeight).fill(null);
-  for (const cell of worldMap.cells) board[cell] = [0, 0, 0];
+  const width = map.width ?? boardWidth;
+  const height = map.height ?? boardHeight;
+  const board = Array(width * height).fill(null);
+  for (const cell of map.cells) board[cell] = [0, 0, 0];
   const state = {
-    board, players, tick: Math.floor(now / tickInterval),
+    width, height, board, players, tick: Math.floor(now / tickInterval),
     scoredAt: Math.floor(now / scoreInterval) * scoreInterval, winnerClan: null
   };
   players.forEach((_, index) => spawnTerritory(state, index + 1));
@@ -82,31 +85,31 @@ function joinWorld(state, user, clan, seat, now) {
   return index + 1;
 }
 
-async function worldRow(db, now) {
-  const query = db.prepare("SELECT revision, state FROM live_world WHERE id = 1");
+async function worldRow(db, now, world) {
+  const query = db.prepare(`SELECT revision, state FROM ${world.table} WHERE id = ?`).bind(world.key);
   const row = await query.first();
   if (row) return row;
-  const start = startingWorld(now);
-  await db.prepare("INSERT OR IGNORE INTO live_world (id, state, scored_at) VALUES (1, ?, ?)")
-    .bind(JSON.stringify(start), start.scoredAt).run();
+  const start = startingWorld(now, world);
+  await db.prepare(`INSERT OR IGNORE INTO ${world.table} (id, state, scored_at) VALUES (?, ?, ?)`)
+    .bind(world.key, JSON.stringify(start), start.scoredAt).run();
   return query.first();
 }
 
-async function saveWorld(db, row, state, previousScore) {
-  const update = db.prepare(`UPDATE live_world SET revision = revision + 1, state = ?,
-    scored_at = ?, winner_clan_id = ? WHERE id = 1 AND revision = ?`)
-    .bind(JSON.stringify(state), state.scoredAt, state.winnerClan, row.revision);
+async function saveWorld(db, row, state, previousScore, world) {
+  const update = db.prepare(`UPDATE ${world.table} SET revision = revision + 1, state = ?,
+    scored_at = ?, winner_clan_id = ? WHERE id = ? AND revision = ?`)
+    .bind(JSON.stringify(state), state.scoredAt, state.winnerClan, world.key, row.revision);
   if (previousScore === state.scoredAt || !state.winnerClan) return (await update.run()).meta.changes;
   const [result] = await db.batch([
     update,
     db.prepare(`INSERT OR IGNORE INTO clan_match_wins (map_id, starts_at, clan_id)
-      SELECT 'live', scored_at, winner_clan_id FROM live_world
-      WHERE id = 1 AND scored_at = ? AND winner_clan_id IS NOT NULL`).bind(state.scoredAt)
+      SELECT ?, scored_at, winner_clan_id FROM ${world.table}
+      WHERE id = ? AND scored_at = ? AND winner_clan_id IS NOT NULL`).bind(world.scoreKey, world.key, state.scoredAt)
   ]);
   return result.meta.changes;
 }
 
-async function worldView(db, state, user, seat, now, revision) {
+async function worldView(db, state, user, seat, now, revision, world) {
   const ids = state.players.filter(player => player && !player.bot).map(player => player.id);
   const { results } = ids.length ? await db.prepare(`SELECT user_id, username FROM player_profiles
     WHERE user_id IN (SELECT value FROM json_each(?))`).bind(JSON.stringify(ids)).all() : { results: [] };
@@ -126,17 +129,20 @@ async function worldView(db, state, user, seat, now, revision) {
   }
 
   return json({
-    width: boardWidth, height: boardHeight, board: state.board, players, seat, now, revision,
+    width: state.width ?? boardWidth, height: state.height ?? boardHeight, board: state.board, players, seat, now, revision, edition: world.key,
     nextScoreAt: (Math.floor(now / scoreInterval) + 1) * scoreInterval,
     hasLand: state.board.some(tile => tile?.[0] === seat && seat > 0)
   });
 }
 
-async function liveWorld(db, user, action) {
+async function liveWorld(db, user, action, world = classicWorld) {
+  if (world === featuredWorld && action && action.edition !== world.key) {
+    return json({ error: "The Sunlit Quad map changed. Reload the page to enter it." }, 409);
+  }
   const now = Date.now();
   const clan = action?.action === "join" ? await playerClan(db, user) : null;
   for (let attempt = 0; attempt < 4; attempt++) {
-    const row = await worldRow(db, now);
+    const row = await worldRow(db, now, world);
     const state = JSON.parse(row.state);
     const previousScore = state.scoredAt;
     let dirty = advanceWorld(state, now);
@@ -170,8 +176,8 @@ async function liveWorld(db, user, action) {
       dirty = true;
     }
 
-    if (dirty && !await saveWorld(db, row, state, previousScore)) continue;
-    return worldView(db, state, user, seat, now, row.revision + Number(dirty));
+    if (dirty && !await saveWorld(db, row, state, previousScore, world)) continue;
+    return worldView(db, state, user, seat, now, row.revision + Number(dirty), world);
   }
   return json({ error: "The battlefield changed. Try again." }, 409);
 }

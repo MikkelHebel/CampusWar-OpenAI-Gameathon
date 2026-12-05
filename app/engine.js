@@ -13,7 +13,7 @@ function spawnTerritory(state, seat, allowBotLand = false) {
     }
   }
   for (let i = 0; i < occupied.length; i++) {
-    for (const next of gridNeighbors(occupied[i])) {
+    for (const next of gridNeighbors(occupied[i], state.width, state.height)) {
       if (!state.board[next] || distance[next] !== Infinity) continue;
       distance[next] = distance[occupied[i]] + 1;
       occupied.push(next);
@@ -26,13 +26,13 @@ function spawnTerritory(state, seat, allowBotLand = false) {
     if (!tile) continue;
     const [owner, troops] = tile;
     if (owner && (!allowBotLand || !state.players[owner - 1]?.bot)) continue;
-    const neighbors = gridNeighbors(cell).filter(next => state.board[next]).length;
+    const neighbors = gridNeighbors(cell, state.width, state.height).filter(next => state.board[next]).length;
     const score = owner ? -10 - troops + neighbors : Math.min(30, distance[cell]) * 4 + neighbors;
     if (score > best) { best = score; target = cell; }
   }
   if (target < 0) return false;
   state.board[target] = [seat, 20, 0];
-  const flank = gridNeighbors(target).find(next => state.board[next]?.[0] === 0);
+  const flank = gridNeighbors(target, state.width, state.height).find(next => state.board[next]?.[0] === 0);
   if (flank !== undefined) state.board[flank] = [seat, 6, 0];
   return true;
 }
@@ -45,7 +45,7 @@ function canReach(state, seat, source, target) {
   const queue = [source];
   const visited = new Set(queue);
   for (let cursor = 0; cursor < queue.length; cursor++) {
-    for (const neighbor of gridNeighbors(queue[cursor])) {
+    for (const neighbor of gridNeighbors(queue[cursor], state.width, state.height)) {
       const tile = state.board[neighbor];
       if (!tile || visited.has(neighbor)) continue;
       if (neighbor === target) return true;
@@ -104,7 +104,7 @@ function botTurn(state, seat) {
   let best = null;
   for (const [cell, tile] of state.board.entries()) {
     if (!tile || tile[0] !== seat || tile[1] < 4) continue;
-    for (const target of gridNeighbors(cell)) {
+    for (const target of gridNeighbors(cell, state.width, state.height)) {
       const other = state.board[target];
       if (!other || allied(state, seat, other[0])) continue;
       const strength = Math.floor(tile[1] / 2);
