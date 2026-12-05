@@ -58,15 +58,10 @@ button:hover:not(:disabled) { border-color: var(--accent); }
 button:disabled { cursor: default; opacity: .55; }
 button.primary { background: var(--accent); border-color: var(--accent); color: #162309; white-space: nowrap; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.status:empty, #form-message:empty, #join-message:empty { display: none; }
+.status:empty, #form-message:empty, #join-message:empty, #color-message:empty { display: none; }
 .status { padding: .75rem 0; }
 .row { justify-content: space-between; border-top: 1px solid var(--edge); padding: .85rem 0; }
 .row:last-child { padding-bottom: .1rem; }
-.row.school { border: 1px solid var(--school-gold); border-radius: .5rem; background: var(--school-bg); padding: .85rem; margin: .55rem 0; }
-.school h3, .school .badge { color: var(--school-gold); }
-.school .row-actions button { border-color: var(--school-gold); color: var(--school-gold); background: var(--school-bg); }
-.school-waterloo { --school-gold: #ffd54f; --school-bg: #000000; }
-.school-berkeley { --school-gold: #fdb515; --school-bg: #002676; }
 .row-copy { min-width: 0; overflow-wrap: anywhere; }
 .row-copy .muted, .side .muted { margin-top: .25rem; }
 .badge { display: inline-block; margin-top: .35rem; color: #d7e8d0; font-size: .82rem; }
@@ -82,7 +77,7 @@ dialog label[hidden] { display: none; }
 .invite-controls { display: flex; flex-wrap: wrap; gap: .35rem; }
 .invite-code { margin-top: .75rem; display: grid; gap: .35rem; }
 .invite-code input { width: 100%; }
-#form-message, #join-message { color: #ffbdac; }
+#form-message, #join-message, #color-message { color: #ffbdac; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 720px) {
   .bar-inner, main { width: calc(100% - 1.5rem); }
@@ -102,20 +97,50 @@ dialog label[hidden] { display: none; }
 .scheduled[hidden] { display: none; }
 .match-clock { color: var(--accent); font-size: 1.55rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .match-rooms, .clan-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
-.match-room, .row.clan-card { align-items: stretch; padding: .95rem; border: 1px solid var(--edge); border-radius: .55rem; }
+.match-room { align-items: stretch; padding: .95rem; border: 1px solid var(--edge); border-radius: .55rem; }
 .match-room { display: flex; gap: .6rem; justify-content: space-between; align-items: center; background: #101a1d; }
 .match-room .muted { margin-top: .25rem; }
 .match-tickets { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .65rem; }
-.clan-card { flex-direction: column; background: #1e2b30; gap: .8rem; position: relative; }
-.row.clan-card.school { margin: 0; border-color: var(--school-gold); background: linear-gradient(155deg, var(--school-bg), #182125); }
-.clan-card h3 { font-size: 1.23rem; }
 .card-tags { display: flex; gap: .3rem; flex-wrap: wrap; margin-top: .25rem; }
 .clan-card .card-tags .badge { border: 1px solid currentColor; border-radius: 99px; padding: .15rem .45rem; font-size: .75rem; }
 .clan-card .card-tags .access { border-color: #89999a; color: #dce6e3; }
+.clan-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  background: #172126;
+  border: 1px solid var(--edge);
+  border-radius: .65rem;
+}
+.clan-banner {
+  display: flex;
+  position: relative;
+  isolation: isolate;
+  align-items: end;
+  min-height: 5.1rem;
+  overflow: hidden;
+  padding: .9rem;
+  background: var(--clan-color);
+  color: var(--clan-ink);
+}
+.clan-banner::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 73%;
+  clip-path: polygon(35% 0, 100% 0, 100% 100%, 0 100%);
+  background: repeating-linear-gradient(113deg,
+    var(--clan-secondary, color-mix(in srgb, var(--clan-color), #11191d 48%)) 0 19px,
+    transparent 19px 26px);
+  opacity: .90;
+}
+.clan-banner h3 { max-width: 72%; overflow-wrap: anywhere; font-size: 1.25rem; letter-spacing: -.03em; }
+.clan-body { display: grid; flex: 1; align-content: space-between; gap: .9rem; padding: .85rem; }
+input[type="color"] { width: 5rem; height: 2.35rem; cursor: pointer; padding: .25rem; }
 .clan-card .row-actions { grid-template-columns: 1fr auto; align-items: center; justify-items: start; }
 .clan-card .row-actions button, .clan-card .row-actions > .badge { grid-column: 1 / -1; }
 .win-total { color: var(--accent); font-size: .91rem; font-weight: 750; }
-.school .win-total { color: var(--school-gold); }
 #battle { width: min(78rem, calc(100% - 1.5rem)); max-height: calc(100vh - 1.5rem); }
 .battle-top { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 1rem; margin-bottom: .8rem; }
 .battle-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(11rem, 15rem); gap: .85rem; }
