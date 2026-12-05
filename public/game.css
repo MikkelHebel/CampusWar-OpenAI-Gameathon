@@ -41,7 +41,7 @@ html:has(.match-page), .match-page { height: 100%; overflow: hidden; }
   .match-bar { top: max(6px, env(safe-area-inset-top)); left: max(6px, env(safe-area-inset-left)); right: max(6px, env(safe-area-inset-right)); }
   .game-title { gap: 6px; padding-right: 8px; }
   .game-title h1 { font-size: 16px; }
-  #online { display: none; }
+  #botCount { display: none; }
   .game-scores { flex-direction: column; gap: 3px; padding: 6px 8px; font-size: 10px; }
   .match-actions { top: max(59px, calc(env(safe-area-inset-top) + 53px)); left: max(6px, env(safe-area-inset-left)); }
   .match-actions button { min-height: 34px; padding: 6px 8px; }
@@ -63,24 +63,28 @@ html:has(.match-page), .match-page { height: 100%; overflow: hidden; }
 #briefing p { margin-top: .2rem; font-size: .875rem; line-height: 1.4; }
 #dismissTip { align-self: flex-start; background: transparent; border: 0; font-size: 1.25rem; }
 
-.command-screen {
-  position: fixed; inset: 0; overflow: auto; overscroll-behavior: contain;
-  background: #111629; color: var(--ink); font-family: system-ui, sans-serif;
+.match-page {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  height: 100dvh;
 }
-.command-screen .site-header { display: block; height: auto; padding: 0; }
-.command-screen .top-nav { height: auto; flex-wrap: wrap; }
-.command-screen .command-body { width: min(82rem, calc(100% - 3.5rem)); margin: 0 auto; }
-.command-screen .brand .school-mark { font-weight: 900; }
-.command-screen .works { display: block; background: var(--panel); padding: clamp(1rem, 3vw, 2rem); }
-.command-screen .works > * { max-width: 44rem; }
-.command-screen .works p { color: var(--muted); margin: .75rem 0; }
-.command-screen .works .blueprint { background: #222e50; border-color: var(--edge); }
-.command-screen .works :is(button,select,input) { background: #263456; border-color: var(--edge); color: var(--ink); font: inherit; }
-.command-screen .works #place { background: var(--sun); color: #171f39; font-weight: 800; }
-.command-screen .works button:disabled { opacity: .5; }
-.command-screen #focus { margin-left: auto; color: var(--sun); }
-.command-screen #commandTitle:focus { outline: none; }
-@media (max-width: 690px) {
-  .command-screen .command-body { width: calc(100% - 1.5rem); }
-  .command-screen .top-nav :is(a,button) { padding-inline: .55rem; }
+.match-page .battlefield { position: relative; inset: auto; min-width: 0; min-height: 0; }
+.command-dock {
+  width: clamp(17rem, 26vw, 23rem); min-height: 0; overflow-y: auto;
+  display: block; padding: 1rem; overscroll-behavior: contain;
+  border-left: 1px solid #455478; border-top: 3px solid #e9ab36;
+  background: #1b2441; color: #f6f1e4; font-family: system-ui, sans-serif;
+}
+.command-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.command-heading h2 { font-weight: 850; letter-spacing: -.035em; }
+.command-heading button { background: transparent; color: inherit; border: 0; min-width: 36px; min-height: 36px; font-size: 1.4rem; }
+.command-dock #eventStatus, .command-dock p { color: #bbc5dd; font-size: .85rem; line-height: 1.5; margin: .65rem 0; }
+.command-dock #joined { margin-block: 1rem; }
+.command-dock .works { border: 0; border-top: 1px solid #455478; border-radius: 0; padding: 1rem 0 0; background: transparent; }
+.command-dock .works h2 { font-size: 1.1rem; }
+.command-dock .works .blueprint, .command-dock :is(button.action,select,input), .command-dock .works button { background: #263456; border-color: #455478; }
+.command-dock #focus { margin-top: .5rem; color: #f3c768; }
+.command-dock .works #place { background: #f3c768; color: #171f39; font-weight: 800; }
+@media (max-width: 700px) {
+  .match-page { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+  .command-dock { width: 100%; max-height: min(39dvh, 20rem); border-left: 0; padding: .6rem 1rem max(.8rem, env(safe-area-inset-bottom)); }
 }

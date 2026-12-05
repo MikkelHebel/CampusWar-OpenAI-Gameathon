@@ -7,7 +7,6 @@
   <title>Battlefield · CampusWar</title>
   <link rel="icon" href="/mark.svg">
   <link rel="stylesheet" href="/style.css">
-  <link rel="stylesheet" href="/lobby.css" id="commandTheme" media="not all">
   <link rel="stylesheet" href="/game.css">
 </head>
 <body class="match-page">
@@ -16,7 +15,7 @@
     <div class="match-bar">
       <div class="game-title hud">
         <a class="hud-button" id="backLobby" href="/" aria-label="Back to lobby" title="Back to lobby">← <span>Lobby</span></a>
-        <div><h1 id="matchTitle">Sunlit Quad</h1><div class="game-status"><b class="dot"></b><span id="connection" role="status">Connecting</span><span id="online"></span></div></div>
+        <div><h1 id="matchTitle">Sunlit Quad</h1><div class="game-status"><b class="dot"></b><span id="connection" role="status">Connecting</span><span id="botCount"></span></div></div>
       </div>
       <div class="game-scores hud" aria-label="Campus scores">
         <div><span class="team-dot waterloo"></span>Waterloo <strong id="wCount">—</strong></div>
@@ -25,7 +24,7 @@
     </div>
     <div class="match-actions hud" aria-label="Battle menus">
       <button id="landmarkMenu" type="button" aria-haspopup="dialog">Landmarks</button>
-      <button id="commandMenu" type="button" aria-controls="command">Command post</button>
+      <button id="commandMenu" type="button" aria-controls="command" aria-expanded="true">Command post</button>
       <button id="guideTab" type="button" aria-haspopup="dialog">Field guide</button>
     </div>
     <div class="map-position hud"><span id="scale">1.0×</span><span id="tileReadout"></span></div>
@@ -43,29 +42,13 @@
     </div>
     <p id="gameMessage" role="status" class="game-message" hidden></p>
   </main>
-  <section id="command" class="command-screen" aria-labelledby="commandTitle" hidden>
-    <header class="site-header">
-      <div class="header-inner">
-        <a class="brand" id="commandHome" href="/" aria-label="CampusWar home"><span class="school-mark" aria-hidden="true">C</span>CampusWar</a>
-        <nav class="top-nav" aria-label="CampusWar">
-          <button type="button" id="returnBattle">Battle</button>
-          <a href="#command" aria-current="page">Command post</a>
-          <a href="/clans">Clans</a>
-          <a id="commandTutorial" href="/?tutorial=1">Tutorial</a>
-        </nav>
-      </div>
-    </header>
-    <div class="command-body">
-      <div class="lobby-heading">
-        <div><h1 id="commandTitle" tabindex="-1">Command post</h1><p id="eventStatus" class="lede"></p></div>
-      </div>
-      <div class="lobby-grid">
-        <section id="joined" class="standings-panel" hidden><h2 id="teamTitle"></h2><button id="focus" type="button" class="watch-action">Find my front →</button></section>
-        <p id="spectator" class="standings-panel" hidden>Watching the battlefield. <a id="chooseCampus" href="/">Choose a campus in the lobby</a></p>
-        <div id="progression"></div>
-      </div>
-    </div>
-  </section>
+  <aside id="command" class="command-dock" aria-labelledby="commandTitle">
+    <div class="command-heading"><h2 id="commandTitle">Command post</h2><button id="hideCommand" type="button" aria-label="Collapse command post">×</button></div>
+    <p id="eventStatus"></p>
+    <section id="joined" hidden><h3 id="teamTitle"></h3><button id="focus" type="button" class="action">Find my front →</button></section>
+    <p id="spectator" hidden>Watching the battlefield. <a id="chooseCampus" href="/">Choose a campus in the lobby</a></p>
+    <div id="progression"></div>
+  </aside>
   <dialog id="landmarks" class="game-dialog" aria-labelledby="landmarksTitle">
     <form method="dialog"><button aria-label="Close landmarks">×</button></form>
     <h2 id="landmarksTitle">Landmarks</h2>

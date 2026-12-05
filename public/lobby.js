@@ -37,7 +37,6 @@ if (classic) {
   byId('world-tiles').textContent = 'Playable tiles loading';
 }
 watch.href = route;
-byId('commandLink').href = route + '#command';
 byId('welcomeLogin').href = byId('sign-in').href = '/signin-with-chatgpt?return_to=' + encodeURIComponent(classic ? '/?world=classic' : '/');
 
 const welcome = byId('welcome');
@@ -124,7 +123,6 @@ function render() {
 
   if (!snapshot) return;
   byId('world-tiles').textContent = number.format(snapshot.land) + ' playable tiles';
-  byId('online').textContent = number.format(snapshot.players[1] + snapshot.players[2]);
   byId('waterloo-score').textContent = number.format(snapshot.scores[1]);
   byId('berkeley-score').textContent = number.format(snapshot.scores[2]);
 

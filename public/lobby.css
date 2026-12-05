@@ -248,7 +248,7 @@ h1 {
 }
 .preview-landmark.statue img { width: 27px; height: 35px; }
 .preview-landmark.statue::after { bottom: 9px; left: -14px; width: 16px; transform: rotate(-19deg); }
-.world-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: #24304e; border-radius: .35rem; }
+.world-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); background: #24304e; border-radius: .35rem; }
 .world-stats div { padding: 13px 17px 15px; }
 .world-stats div + div { border-left: 1px solid var(--edge); }
 .world-stats span { display: block; color: var(--muted); font-size: 12px; line-height: 1.35; }
