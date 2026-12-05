@@ -19,7 +19,7 @@ button { cursor: pointer; font: inherit; }
 .wordmark, .masthead nav a, .cta { text-decoration: none; }
 .wordmark { font-weight: 850; letter-spacing: .09em; font-size: 14px; }
 .wordmark span { color: var(--muted); font-weight: 600; margin-left: 15px; }
-.masthead nav { display: flex; gap: 24px; color: var(--muted); font-size: 13px; }
+.masthead nav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 24px; color: var(--muted); font-size: 13px; }
 .masthead nav a:hover, footer a:hover { color: var(--lime); }
 .hero { display: grid; grid-template-columns: .82fr 1.18fr; align-items: center; gap: clamp(24px, 4vw, 80px); padding: 65px 0 57px; }
 .eyebrow { margin: 0 0 13px; color: var(--lime); font-size: 11px; letter-spacing: .17em; font-weight: 800; }

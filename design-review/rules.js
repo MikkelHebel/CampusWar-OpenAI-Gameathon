@@ -1,6 +1,5 @@
 // Local design sandbox. Rules snapshot from app/maps.js and app/engine.js.
-window.rules = (() => {
-const continental = window.continentalMap;
+window.createReviewRules = function createReviewRules(continental) {
 const boardWidth = continental?.width ?? 32;
 const boardHeight = continental?.height ?? 20;
 
@@ -50,7 +49,8 @@ function gridNeighbors(index) {
   ].filter(i => i >= 0);
 }
 
-function compileMap({ name, coast, water }) {
+function compileMap({ name, coast, water, cells }) {
+  if (cells) return { name, cells };
   const candidates = new Set();
   for (let i = 0; i < boardWidth * boardHeight; i++) {
     const x = i % boardWidth + 0.5;
@@ -224,4 +224,5 @@ function advanceRound(state, elapsed) {
 }
 
 return { boardWidth, boardHeight, gameMaps, gridNeighbors, roundBoard, canReach, allied, deployTroops, buildFort, territoryScores, advanceRound, matchDuration };
-})();
+};
+window.rules = window.createReviewRules(window.continentalMap);

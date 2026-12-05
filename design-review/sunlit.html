@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CampusWar — Sunlit Quad</title>
+<link rel="stylesheet" href="review.css">
+<link rel="stylesheet" href="sunlit.css">
+<script src="rules.js" defer></script>
+<script src="sunlit-design.js" defer></script>
+<script src="sunlit-10000.js" defer></script>
+<script src="sunlit-15000.js" defer></script>
+<script src="sunlit-20000.js" defer></script>
+<script src="sunlit-projection.js" defer></script>
+<script src="sunlit.js" defer></script>
+</head>
+<body>
+<header class="masthead sunlit-masthead">
+  <a href="#top" class="wordmark">CampusWar <span>SUNLIT QUAD</span></a>
+  <nav aria-label="Design review"><a href="voxel.html">Voxel gallery</a><a href="#playtest">Playtest</a><a href="#monuments">Monuments</a><a href="#cities">Cities</a><a href="#buildings">Buildings</a></nav>
+</header>
+<main id="top">
+<section class="sunlit-hero">
+  <div class="sunlit-overview">
+    <p class="eyebrow">BERKELEY × WATERLOO</p>
+    <h1>Sunlit Quad</h1>
+    <p class="sunlit-lede">Claim territory across North America, from Denali to the Panama Canal. Get closer to see the skylines, forests and monuments that mark each region.</p>
+    <a class="cta" href="#playtest">Play the map <span aria-hidden="true">↘</span></a>
+  </div>
+  <figure class="sunlit-hero-art">
+    <img src="sunlit-art/overview.webp" alt="Sunlit voxel relief map of North America with city skylines and layered coastal cliffs">
+    <figcaption>North America</figcaption>
+  </figure>
+</section>
+<section id="playtest" class="section">
+  <div class="section-head"><p class="eyebrow">PLAYTEST</p><h2>Pick your map size</h2></div>
+  <div class="lab sunlit-lab">
+    <div class="sunlit-toolbar">
+      <div class="sunlit-editions" id="editions" role="group" aria-label="Playable tile count"></div>
+      <div class="sunlit-controls">
+        <button type="button" id="fit">Fit map</button>
+        <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+        <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+        <button type="button" id="reset">Reset</button>
+        <button type="button" id="clock" class="sunlit-run" aria-pressed="false">Run clock</button>
+      </div>
+    </div>
+    <div class="sunlit-map-frame">
+      <canvas id="atlas" tabindex="0" aria-label="North America territory board. Drag to pan. Use arrow keys to move and Enter to select or deploy."></canvas>
+      <div class="sunlit-map-status"><span id="map-status"></span><span id="map-time" aria-label="Time remaining"></span></div>
+    </div>
+    <div class="sunlit-legend" aria-label="Monument marker legend">
+      <span><i class="legend-neutral" aria-hidden="true"></i> Neutral monument</span>
+      <span><i class="legend-rival" aria-hidden="true">×</i> Rival monument</span>
+      <span>Markers clear on team capture</span>
+    </div>
+    <div class="board-meta"><div><p id="selection" class="selection"></p><p id="message" role="status"></p></div><button type="button" id="fort" disabled>Build fort <small>10 troops</small></button></div>
+  </div>
+  <p class="map-instructions">Drag to pan and scroll over the map to zoom. Select one of your gold tiles, then a highlighted tile to send troops. Your starting tile can reach the Golden Gate Bridge.</p>
+</section>
+<section id="monuments" class="section landmarks">
+  <div class="section-head"><p class="eyebrow">CAPTURE OBJECTIVES</p><h2>Monuments across the continent</h2></div>
+  <div id="monument-grid"></div>
+</section>
+<section id="cities" class="section landmarks">
+  <div class="section-head"><p class="eyebrow">CITY SKYLINES</p><h2>Find the major cities at a glance</h2></div>
+  <div id="city-grid" class="landmark-grid"></div>
+</section>
+<section id="buildings" class="section landmarks">
+  <div class="section-head"><p class="eyebrow">MODULAR VOXEL KIT</p><h2>Buildings for towns and outposts</h2></div>
+  <div id="building-grid" class="landmark-grid"></div>
+</section>
+</main>
+<footer><span>CampusWar · Sunlit Quad</span><a href="CampusWar-Sunlit.blend">Blender project ↗</a></footer>
+</body>
+</html>
