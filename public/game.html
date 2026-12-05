@@ -24,7 +24,6 @@
     </div>
     <div class="match-actions hud" aria-label="Battle menus">
       <button id="landmarkMenu" type="button" aria-haspopup="dialog">Landmarks</button>
-      <button id="commandMenu" type="button" aria-controls="command" aria-expanded="true">Command post</button>
       <button id="guideTab" type="button" aria-haspopup="dialog">Field guide</button>
     </div>
     <div class="map-position hud"><span id="scale">1.0×</span><span id="tileReadout"></span></div>
@@ -43,11 +42,22 @@
     <p id="gameMessage" role="status" class="game-message" hidden></p>
   </main>
   <aside id="command" class="command-dock" aria-labelledby="commandTitle">
-    <div class="command-heading"><h2 id="commandTitle">Command post</h2><button id="hideCommand" type="button" aria-label="Collapse command post">×</button></div>
-    <p id="eventStatus"></p>
-    <section id="joined" hidden><h3 id="teamTitle"></h3><button id="focus" type="button" class="action">Find my front →</button></section>
-    <p id="spectator" hidden>Watching the battlefield. <a id="chooseCampus" href="/">Choose a campus in the lobby</a></p>
-    <div id="progression"></div>
+    <div class="command-identity">
+      <h2 id="commandTitle">Command post</h2>
+      <div id="joined" hidden><span id="teamTitle"></span> <button id="focus" type="button">Find my front</button></div>
+      <p id="spectator" hidden>Watching · <a id="chooseCampus" href="/">Choose a campus</a></p>
+    </div>
+    <section id="progression" aria-label="Campus resources and buildings" hidden>
+      <div class="command-unit">
+        <p id="funds"></p>
+        <button id="recruit" type="button">Recruit 5 · 10 credits</button>
+      </div>
+      <div class="command-construction">
+        <div class="blueprint"><span id="buildingModel" role="img" aria-label="Building model"></span><label><small id="crate"></small><select id="kind" aria-label="Building"></select></label></div>
+        <div class="command-actions"><button id="place" type="button">Build</button><button id="upgrade" type="button">Upgrade</button><button id="fire" type="button">Launch silo</button></div>
+      </div>
+      <details><summary>Gift a teammate</summary><select id="recipient" aria-label="Recipient"></select><label>Credits <input id="credits" type="number" min="0" value="0"></label><label>Soldiers <input id="troops" type="number" min="0" value="0"></label><button id="send" type="button">Send gift</button></details>
+    </section>
   </aside>
   <dialog id="landmarks" class="game-dialog" aria-labelledby="landmarksTitle">
     <form method="dialog"><button aria-label="Close landmarks">×</button></form>
@@ -58,6 +68,7 @@
   <dialog id="guide" class="game-dialog" aria-labelledby="guideTitle">
     <form method="dialog"><button aria-label="Close field guide">×</button></form>
     <h2 id="guideTitle">Field guide</h2>
+    <p id="eventStatus"></p>
     <dl>
       <dt>Claim land</dt><dd>Click a neutral tile that shares an edge with your territory. Water and diagonal gaps block expansion.</dd>
       <dt>Contest a tile</dt><dd>Land three more clicks than the defenders to flip their tile. Each campus keeps a permanent home tile.</dd>

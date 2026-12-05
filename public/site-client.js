@@ -13,15 +13,6 @@ const matchName=(sunlit?'Sunlit Quad':'Campus event') + (isPractice ? ' practice
 $('matchTitle').textContent=matchName;
 document.title=matchName+' · CampusWar';
 $('backLobby').href=$('chooseCampus').href=lobbyPath;
-function setCommandOpen(open){
- $('command').hidden=!open;
- $('commandMenu').setAttribute('aria-expanded',String(open));
-}
-$('commandMenu').onclick=()=>setCommandOpen($('command').hidden);
-$('hideCommand').onclick=()=>{
- setCommandOpen(false);
- $('commandMenu').focus();
-};
 for(const [button,dialog] of [['landmarkMenu','landmarks'],['guideTab','guide']]){
  $(button).onclick=()=>$(dialog).showModal();
 }
@@ -53,9 +44,7 @@ const names=['','Waterloo','Berkeley'],rarities=['Common','Uncommon','Rare','Epi
 const kinds=spec.buildingKinds??modelNames;
 let atlas,refreshGuide,view,practice,mode=null,seq=0,pending=null,working=false,lastTutorial=0;
 const queue=[],session=crypto.randomUUID();
-const panel=document.createElement('section');panel.className='side-panel works';panel.hidden=true;
-panel.innerHTML='<h2>Progression</h2><p id="funds"></p><button id="recruit">Recruit 5 soldiers · 10 credits</button><p id="crate"></p><div class="blueprint"><span id="buildingModel" role="img" aria-label="Building model"></span><label>Building<select id="kind" aria-label="Building"></select></label></div> <button id="place">Build</button> <button id="upgrade">Upgrade</button><p id="function"></p><button id="fire">Launch silo</button><details><summary>Gift a teammate</summary><select id="recipient" aria-label="Recipient"></select><label> Credits <input id="credits" type="number" min="0" value="0"></label><label> Soldiers <input id="troops" type="number" min="0" value="0"></label><button id="send">Send gift</button></details><p id="feedback" role="status"></p>';
-$('progression').append(panel);
+const panel=$('progression');
 $('recruit').onclick=()=>action({type:'recruit'});
 const tips={Factory:'Each active factory produces one soldier per level per second. Your strongest active factory sets how many soldiers a click can spend.',Hospital:'Defenders within 2 + level tiles gain 20% effective defense while your campus controls the hospital.','Missile Silo':'Select your silo, then an enemy tile. Recharges in 30 seconds.','Auto Collect':'Collects ready crates from nearby depots your campus holds.',Gift:'Transfer up to 50 credits and soldiers per station level to a teammate.'};
 for(const k of kinds)$('kind').add(new Option(k,k));
@@ -65,7 +54,7 @@ function buildingPreview(){
  icon.style.backgroundPositionX=(100*kinds.indexOf(kind)/(kinds.length-1))+'%';
  icon.style.backgroundPositionY=(tier*25)+'%';
  icon.setAttribute('aria-label',rarities[tier]+' '+kind);
- $('function').textContent=tips[kind];
+ $('kind').title=tips[kind];
 }
 if(spec.buildingKinds){
  $('buildingModel').classList.add('rarity-sprite');
@@ -73,8 +62,8 @@ if(spec.buildingKinds){
 }
 if (isPractice) panel.querySelector('details').hidden = true;
 $('kind').onchange=buildingPreview;buildingPreview();
-function note(text){$('feedback').textContent=text;if($('command').hidden)displayMessage(text);}
-function selectMode(type,msg){mode={type};$('atlas').focus({preventScroll:true});note(msg);displayMessage(msg);}
+function note(text){displayMessage(text);}
+function selectMode(type,msg){mode={type};$('atlas').focus({preventScroll:true});note(msg);}
 $('place').onclick=()=>selectMode('build','Choose any empty land tile. Buildings operate on land your campus holds.');
 $('upgrade').onclick=()=>selectMode('upgrade','Click one of your buildings.');
 $('fire').onclick=()=>selectMode('silo','Click one of your missile silos.');
@@ -115,9 +104,9 @@ function paint(m){
  $('joined').hidden=!m.me;panel.hidden=!m.me||m.closed;$('front').hidden=!m.me;
  if(m.me){
   if(!m.closed)showTutorial(m.me.team);
-  $('teamTitle').textContent='Your campus · '+names[m.me.team];
+  $('teamTitle').textContent=names[m.me.team];
   $('funds').textContent=m.me.money+' credits · '+m.me.soldiers+' soldiers';
-  const drops=m.me.crates;buildingPreview();$('crate').textContent=drops.length?rarities[drops[0]]+' crate · '+drops.length+' available':'Capture a ▣ supply depot to earn a crate.';
+  const drops=m.me.crates;buildingPreview();$('crate').textContent=drops.length?rarities[drops[0]]+' crate · '+drops.length+' available':'Capture a depot for a crate';
   $('place').disabled=$('upgrade').disabled=!drops.length;
   const prev=$('recipient').value;$('recipient').replaceChildren(...m.teammates.map(p=>new Option(p.name,p.id)));
   if(m.teammates.some(p=>p.id===prev))$('recipient').value=prev;
