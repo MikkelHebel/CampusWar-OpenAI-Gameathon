@@ -32,8 +32,12 @@ homes = [tile(1644,748), tile(872,862)]
 for t in homes:
     if not playable.flat[t]:
         raise ValueError(f'Home {t} is not on land')
+# Markers use the nearest claimable tile at this continental scale.
+sites = [('CN Tower', 5240, 12), ('Golden Gate Bridge', 7073, 12),
+         ('Niagara Falls', 5401, 12), ('Apple Park', 7234, 8),
+         ('NVIDIA', 7234, 8), ('Velocity · Waterloo startups', 5239, 8)]
 spec = dict(width=w, height=h, homes=homes,
-            landmarks=[dict(name='CN Tower',tile=tile(1657,748)),dict(name='Golden Gate Bridge',tile=tile(854,861))])
+            landmarks=[dict(name=name,tile=t,points=v) for name,t,v in sites])
 (out/'map.json').write_text(json.dumps(spec,indent=2)+'\n')
 
 # A cartographic relief layer retains the detail of the full-resolution crop.

@@ -1,21 +1,26 @@
 # CampusWar
 
-One live browser territory game shared by Waterloo and Berkeley players. Requires Node 22 or newer.
+One live Waterloo–Berkeley territory match for the December 5, 2026 Gameathon. The match closes at 10 p.m. America/Toronto (03:00 UTC on December 6). A signed-in player selects a campus once. Spectators can watch the same board before joining and after the event closes.
+
+## Run locally
+
+Requires Node 22.13 or newer with built-in SQLite.
 
     npm ci
     npm run dev
 
-Open http://localhost:4173 or use the host computer's LAN address from another device. The server listens on all interfaces by default. Set HOST or PORT to change the listener. A public deployment needs one running instance behind an HTTPS reverse proxy that forwards WebSocket upgrades on /live. All players must reach the same instance.
+Open http://localhost:4173. For another port, run `npm run dev -- --port 4175`. The loopback preview serves the built Site worker and persists its single event in dist/preview.sqlite. Separate browser profiles receive separate preview identities. Hosted requests use the authenticated ChatGPT identity.
 
-Choose a campus. Click a neutral tile along a shared edge to claim it. Three net attacking clicks capture enemy land. A defending click cancels one point. Water blocks travel and both home tiles are permanent. Drag to pan, scroll to zoom, or use the map controls. The map also supports arrow keys and Enter.
+## ChatGPT Site
 
-World state lives in server memory. Browser refreshes and reconnects receive the current snapshot. Restarting the server resets the world. The player's browser remembers its team.
+Build with `npm run build`. Apply the repository's Drizzle migrations to the Site's DB binding, including 0003_campus_event.sql, and publish dist/server/index.js through the existing Site deployment. The singleton D1 row stores the board, inventories, crate cooldowns, and buildings. Revision-checked writes and replay identifiers keep concurrent or retried batches from collecting a reward twice. The server enforces the cutoff and retains the final board.
 
-    npm test
-    npm run test:load
+## Play
 
-The load test starts its own temporary arena. The playable map, server and tests run without external services. To regenerate terrain and relief, check out the upstream revision in licenses/MAP.md, install Python with Pillow and NumPy, and run tools/crop_map.py with that checkout path. The generated files are included.
+Click along a shared edge to capture land. Three net attacks flip an enemy tile. Capture a ready depot, or click a ready one on friendly land, to earn a crate and credits. Tier strengths are 1, 2, 4, 8 and 16. Use Build or Upgrade and choose any vacant land tile for construction, or select your existing building to upgrade. Factories produce soldiers for extra expansion, hospitals strengthen nearby defenses, silos disrupt distant enemy territory, collectors claim nearby refills and Gift stations transfer balances between teammates. A building needs friendly territory to operate. The first tutorial disappears after eight seconds.
 
-The source download in the footer packages this running version. See LICENSE and licenses/MAP.md.
+Points come from land, monuments, and technology locations. Nearby places can share one grid tile. The campus rally bonus raises the trailing score to at least 90% of the leader's points. A trailing campus also refills collected depots sooner. Bots fill team vacancies while the match is watched. The final scoreboard can show a tie.
 
-With the lobby or game open, each campus starts with three bots. Each bot attempts one legal capture or defense per second. Human arrivals replace bots, and up to three bots can fill the smaller team as attendance changes. The lobby reports bots separately. Bot activity pauses while nobody is connected.
+## Verification
+
+Run `npm test` for capture, progression, multiplayer, persistence and deadline tests. `npm run test:load` exercises the earlier WebSocket transport in src/server.js. It does not benchmark hosted D1 capacity. The game map uses OpenFront terrain; see licenses/MAP.md and the source download in the footer.

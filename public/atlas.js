@@ -31,6 +31,8 @@ export class Atlas {
     const el=document.querySelector('#tileReadout');
     if (tile<0) {el.textContent=this.spec.width+' × '+this.spec.height+' grid';return;}
     const v=this.state[tile];
+    const objects=[...(this.objects??[]),...this.spec.landmarks].filter(o=>o.tile===tile);
+    if(objects.length){el.textContent=objects.map(o=>o.name+(o.points?' +'+o.points+' pts':'')).join(' / ');return;}
     const kind=this.spec.homes.includes(tile)?'Campus base':!this.land(tile)?'Impassable':(teamNames[v&3]||'Neutral land');
     el.textContent=kind+' · '+(tile%this.spec.width)+', '+Math.floor(tile/this.spec.width)+(v>>2?' · '+(v>>2)+'/3':'');
   }
@@ -107,11 +109,18 @@ export class Atlas {
       g.fillStyle='#19272bea';g.beginPath();g.roundRect(labelX,labelY,tw,23,4);g.fill();
       g.fillStyle=colors[i+1];g.fillText(name,x,labelY+16);
     });
-    this.spec.landmarks.forEach(({name,tile},i)=>{
+    const labels=new Map();
+    for(const l of this.spec.landmarks){const row=labels.get(l.tile)||[];row.push(l.name);labels.set(l.tile,row);}
+    for(const [tile,names] of labels){
       const x=(tile%w+.5)*s,y=(Math.floor(tile/w)+.5)*s;
-      g.beginPath();g.moveTo(x,y-3);g.lineTo(x+3,y);g.lineTo(x,y+3);g.lineTo(x-3,y);g.closePath();g.fillStyle='#eef0d2';g.strokeStyle='#45544a';g.lineWidth=1;g.fill();g.stroke();
-      g.font='italic 11px Georgia';g.textAlign=i?'right':'left';g.lineWidth=3;g.strokeStyle='#203336e0';g.strokeText(name,x+(i?-4:4),y+15);g.fillStyle='#e8e2c9';g.fillText(name,x+(i?-4:4),y+15);
-    });
+      g.fillStyle='#fff4bf';g.fillRect(x-2,y-2,4,4);
+      if(this.zoom>=2){g.font='italic 10px Georgia';g.textAlign='left';g.strokeStyle='#203336';g.lineWidth=2;
+        g.strokeText(names.join(' / '),x+4,y+13);g.fillText(names.join(' / '),x+4,y+13);}
+    }
+    for(const o of this.objects??[]){
+      const x=(o.tile%w+.5)*s,y=(Math.floor(o.tile/w)+.5)*s;
+      g.fillStyle='#233236';g.fillRect(x-5,y-6,11,12);g.fillStyle='#ffe8a6';g.textAlign='center';g.font='bold 11px monospace';g.fillText(o.label,x,y+4);
+    }
     if(this.cursor>=0){g.strokeStyle='#faf8e4';g.lineWidth=1.5;g.strokeRect((this.cursor%w)*s+.5,Math.floor(this.cursor/w)*s+.5,s-1,s-1);}
     g.restore();document.querySelector('#scale').textContent=this.zoom.toFixed(1)+'×';
     this.report(this.cursor);
