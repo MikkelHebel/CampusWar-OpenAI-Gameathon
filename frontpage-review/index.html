@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CampusWar — Front page review</title>
+  <!-- REVIEW_STYLE -->
+</head>
+<body>
+  <header class="review-header">
+    <div class="header-content">
+      <a class="brand" href="#"><span aria-hidden="true">C</span> CampusWar</a>
+      <p>Front page review</p>
+      <button id="show-compare" type="button">Compare two <span aria-hidden="true">↗</span></button>
+    </div>
+  </header>
+
+  <main>
+    <section id="gallery" class="page" aria-labelledby="gallery-title">
+      <div class="intro">
+        <div>
+          <h1 id="gallery-title">Choose the next<br>front page<span>.</span></h1>
+          <p>Five redesigns and the current CampusWar homepage. Open any design to play the same North America battlefield.</p>
+        </div>
+        <p class="preview-note"><span aria-hidden="true"></span> Local playtest with four bots</p>
+      </div>
+      <div id="cards" class="cards"></div>
+    </section>
+
+    <section id="playtest" class="playtest" aria-label="Playable front page previews" hidden>
+      <div class="preview-toolbar page">
+        <div class="preview-heading">
+          <a class="back" href="#"><span aria-hidden="true">←</span> All designs</a>
+          <h1 id="preview-title"></h1>
+          <p id="preview-description"></p>
+        </div>
+        <div class="preview-actions">
+          <button type="button" id="toggle-bots" aria-pressed="false">Run bots</button>
+          <button type="button" id="reset-match">Reset match</button>
+        </div>
+      </div>
+      <nav class="design-picker page" id="design-picker" aria-label="Switch front page"></nav>
+      <div id="frames" class="frames"></div>
+    </section>
+  </main>
+  <!-- REVIEW_SCRIPTS -->
+</body>
+</html>
