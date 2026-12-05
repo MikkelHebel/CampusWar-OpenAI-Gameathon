@@ -62,3 +62,25 @@ html:has(.match-page), .match-page { height: 100%; overflow: hidden; }
 #briefing strong { color: var(--gold); }
 #briefing p { margin-top: .2rem; font-size: .875rem; line-height: 1.4; }
 #dismissTip { align-self: flex-start; background: transparent; border: 0; font-size: 1.25rem; }
+
+.command-screen {
+  position: fixed; inset: 0; overflow: auto; overscroll-behavior: contain;
+  background: #111629; color: var(--ink); font-family: system-ui, sans-serif;
+}
+.command-screen .site-header { display: block; height: auto; padding: 0; }
+.command-screen .top-nav { height: auto; flex-wrap: wrap; }
+.command-screen .command-body { width: min(82rem, calc(100% - 3.5rem)); margin: 0 auto; }
+.command-screen .brand .school-mark { font-weight: 900; }
+.command-screen .works { display: block; background: var(--panel); padding: clamp(1rem, 3vw, 2rem); }
+.command-screen .works > * { max-width: 44rem; }
+.command-screen .works p { color: var(--muted); margin: .75rem 0; }
+.command-screen .works .blueprint { background: #222e50; border-color: var(--edge); }
+.command-screen .works :is(button,select,input) { background: #263456; border-color: var(--edge); color: var(--ink); font: inherit; }
+.command-screen .works #place { background: var(--sun); color: #171f39; font-weight: 800; }
+.command-screen .works button:disabled { opacity: .5; }
+.command-screen #focus { margin-left: auto; color: var(--sun); }
+.command-screen #commandTitle:focus { outline: none; }
+@media (max-width: 690px) {
+  .command-screen .command-body { width: calc(100% - 1.5rem); }
+  .command-screen .top-nav :is(a,button) { padding-inline: .55rem; }
+}

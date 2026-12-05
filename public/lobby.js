@@ -37,6 +37,7 @@ if (classic) {
   byId('world-tiles').textContent = 'Playable tiles loading';
 }
 watch.href = route;
+byId('commandLink').href = route + '#command';
 byId('welcomeLogin').href = byId('sign-in').href = '/signin-with-chatgpt?return_to=' + encodeURIComponent(classic ? '/?world=classic' : '/');
 
 const welcome = byId('welcome');
