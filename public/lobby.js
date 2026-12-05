@@ -1,4 +1,5 @@
 import { beginMatch } from './launch.js';
+import { setupMascotChooser } from './tutorial.js';
 
 const byId = id => document.getElementById(id);
 const root = byId('lobby');
@@ -36,7 +37,36 @@ if (classic) {
   byId('world-tiles').textContent = 'Playable tiles loading';
 }
 watch.href = route;
-byId('sign-in').href = '/signin-with-chatgpt?return_to=' + encodeURIComponent(classic ? '/?world=classic' : '/');
+byId('welcomeLogin').href = byId('sign-in').href = '/signin-with-chatgpt?return_to=' + encodeURIComponent(classic ? '/?world=classic' : '/');
+
+const welcome = byId('welcome');
+const welcomeKey = 'campuswar-entry-seen';
+const chooseMascot = setupMascotChooser(byId('enlist'), async (team, tutorial) => {
+  const search = new URLSearchParams({ practice: String(team) });
+  if (tutorial) search.set('tutorial', '1');
+  await enter({ path: route + '?' + search, practice: true });
+});
+
+function rememberWelcome() {
+  try { sessionStorage.setItem(welcomeKey, '1'); } catch {}
+}
+function hasSeenWelcome() {
+  try { return sessionStorage.getItem(welcomeKey) === '1'; } catch { return false; }
+}
+function openMascots(tutorial) {
+  if (launching) return;
+  rememberWelcome();
+  if (welcome.open) welcome.close();
+  chooseMascot(tutorial);
+}
+
+welcome.addEventListener('close', rememberWelcome);
+byId('welcomeLogin').addEventListener('click', rememberWelcome);
+byId('welcomeGuest').addEventListener('click', () => openMascots(false));
+byId('practiceGuest').addEventListener('click', () => openMascots(false));
+byId('welcomeTutorial').addEventListener('click', () => openMascots(true));
+byId('tutorialTab').addEventListener('click', () => openMascots(true));
+if (!hasSeenWelcome()) welcome.showModal();
 
 const selectedTeam = () => Number(form.querySelector('input:checked')?.value) || 0;
 
@@ -168,8 +198,8 @@ async function join(team) {
   snapshot = validate(result);
 }
 
-async function enter(authorize) {
-  if (launching || !available) return;
+async function enter({ path = route, authorize, practice = false } = {}) {
+  if (launching || (!practice && !available)) return;
   launching = true;
   const activeRequest = request;
   request = null;
@@ -178,10 +208,11 @@ async function enter(authorize) {
   render();
   let failed = false;
   try {
-    await beginMatch(route, authorize);
+    await beginMatch(path, authorize);
   } catch (error) {
     failed = true;
     if (!root.isConnected) return;
+    if (practice) throw error;
     message(error instanceof Error ? error.message : 'The battlefield did not open. Try again.');
   } finally {
     launching = false;
@@ -197,7 +228,7 @@ form.addEventListener('submit', event => {
   event.preventDefault();
   if (start.disabled) return;
   const team = selectedTeam();
-  void enter(snapshot.me ? undefined : () => join(team));
+  void enter({ authorize: snapshot.me ? undefined : () => join(team) });
 });
 
 watch.addEventListener('click', event => {

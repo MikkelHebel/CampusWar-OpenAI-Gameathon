@@ -49,11 +49,10 @@ async function live(request,env,sunlit=false,lobby=false){
     const me=game.people[id];const players=game.online(now);
     if(lobby)return reply({edition:spec.edition,closed,deadline,authenticated:!!uid,
       me:me?{team:me.team}:null,land:game.world.land,players,scores:game.scores()});
-    return reply({edition:spec.edition,revision,closed,deadline,now,authenticated:!!uid,error:closed&&cmd?'Match finished':lastError,
-      state:(saved??game.save()).board,land:game.world.land,counts:game.world.counts,scores:game.scores(),players,bots:closed?[0,0,0]:botCounts(players),
-      depots:game.depots,buildings:Object.entries(game.buildings).map(([tile,b])=>({tile:+tile,kind:b.kind,level:b.level,rarity:b.rarity??0,ready:b.ready,mine:b.player===id})),
-      me:me?{team:me.team,money:me.money,soldiers:me.soldiers,crates:me.crates}:null,
-      teammates:me?Object.entries(game.people).filter(([key,p])=>key!==id&&p.team===me.team).map(([key,p])=>({id:key,name:p.name})):[]});
+    return reply({
+      ...eventView(game, (saved??game.save()).board, id, now),
+      revision, authenticated: !!uid, error: closed && cmd ? 'Match finished' : lastError
+    });
   }
   return reply({error:'World busy; retry this batch'},503);
 }

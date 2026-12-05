@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101b21">
+  <meta name="theme-color" content="#171f39">
   <title>CampusWar · Sunlit Quad</title>
   <link rel="icon" href="/mark.svg">
   <link rel="stylesheet" href="/lobby.css">
@@ -12,7 +12,11 @@
 <body>
   <header class="site-header">
     <div class="header-inner">
-      <a class="brand" href="/" aria-label="CampusWar home"><img src="/mark.svg" alt=""><span>Campus<b>War</b></span></a>
+      <a class="brand" href="/" aria-label="CampusWar home"><span class="school-mark" aria-hidden="true">C</span>CampusWar</a>
+      <nav class="top-nav" aria-label="CampusWar">
+        <a href="#field" aria-current="page">Battle</a>
+        <button id="tutorialTab" type="button" aria-haspopup="dialog">Tutorial</button>
+      </nav>
       <span id="connection" class="connection" data-state="loading" role="status">Connecting</span>
     </div>
   </header>
@@ -20,15 +24,22 @@
   <main id="lobby">
     <div class="lobby-heading">
       <div>
-        <p class="event-name">Match lobby <span aria-hidden="true">/</span> Berkeley × Waterloo</p>
-        <h1 id="world-title">Sunlit Quad</h1>
-        <p class="lede">Claim territory from Alaska to Panama in one shared match.</p>
+        <p class="event-name">Campus territory league</p>
+        <h1>North America front</h1>
+        <p class="lede"><span id="world-title">Sunlit Quad</span> · Berkeley × Waterloo</p>
       </div>
-      <a id="other-world" class="world-link" href="/?world=classic">Classic battlefield <span aria-hidden="true">↗</span></a>
+      <div class="heading-actions">
+        <a id="other-world" class="world-link" href="/?world=classic">Classic battlefield <span aria-hidden="true">↗</span></a>
+        <a id="entryLink" class="main-action" href="#entry">Match entry</a>
+      </div>
     </div>
 
     <div class="lobby-grid">
-      <section class="world-panel" aria-labelledby="preview-title">
+      <section class="world-panel" id="field" aria-labelledby="field-title">
+        <div class="field-heading">
+          <h2 id="field-title">Field of play</h2>
+          <p id="world-tiles">15,000 playable tiles</p>
+        </div>
         <figure class="preview">
           <div class="preview-art">
             <img id="world-image" src="/sunlit-data/sunlit-board.webp" alt="Sunlit voxel relief of North America, from Alaska and Greenland to Panama">
@@ -51,10 +62,13 @@
           <figcaption class="preview-caption">
             <div>
               <h2 id="preview-title">North America</h2>
-              <p id="world-tiles">15,000 playable tiles</p>
             </div>
           </figcaption>
         </figure>
+      </section>
+
+      <section class="standings-panel" aria-labelledby="standings-title">
+        <h2 id="standings-title">Territory standings</h2>
         <div class="world-stats">
           <div><span>Players online</span><strong id="online">—</strong></div>
           <div><span>Waterloo points</span><strong id="waterloo-score" class="waterloo-text">—</strong></div>
@@ -62,7 +76,7 @@
         </div>
       </section>
 
-      <section class="entry-panel" aria-labelledby="entry-title">
+      <section class="entry-panel" id="entry" tabindex="-1" aria-labelledby="entry-title">
         <div class="entry-head">
           <h2 id="entry-title">Join the match</h2>
           <p id="entry-note">Choose a campus to play on its side.</p>
@@ -86,7 +100,10 @@
         </form>
 
         <a id="sign-in" class="main-action" href="/signin-with-chatgpt?return_to=%2F" target="_top" hidden>Sign in to play <span aria-hidden="true">→</span></a>
-        <a id="watch" class="watch-action" href="/sunlit" hidden>Watch match <span aria-hidden="true">↗</span></a>
+        <div class="entry-links">
+          <a id="watch" class="watch-action" href="/sunlit" hidden>Watch match <span aria-hidden="true">↗</span></a>
+          <button id="practiceGuest" class="watch-action" type="button">Play as Guest</button>
+        </div>
         <button id="retry" class="watch-action" type="button" hidden>Retry connection</button>
         <p id="feedback" class="feedback" aria-live="polite"></p>
 
@@ -106,5 +123,31 @@
       <a href="/source.tar.gz" download>Source code</a>
     </nav>
   </footer>
+  <dialog id="welcome" aria-labelledby="welcome-title" aria-describedby="welcome-help" closedby="any">
+    <h2 id="welcome-title" tabindex="-1" autofocus>Welcome to CampusWar</h2>
+    <p id="welcome-help">Log in for the shared campus event, or play a practice match as a guest.</p>
+    <div class="welcome-actions">
+      <a id="welcomeLogin" class="dialog-action" href="/signin-with-chatgpt?return_to=%2F" target="_top">Login with ChatGPT</a>
+      <button id="welcomeGuest" class="main-action" type="button">Play as Guest</button>
+      <button id="welcomeTutorial" class="dialog-action" type="button">Tutorial</button>
+    </div>
+  </dialog>
+
+  <dialog id="enlist" aria-labelledby="enlistTitle" aria-describedby="enlist-help" closedby="any">
+    <h2 id="enlistTitle" tabindex="-1" autofocus>Choose your mascot</h2>
+    <p id="enlist-help">Pick a campus guide for a short guest practice walkthrough.</p>
+    <div class="mascot-options">
+      <button type="button" data-team="1">
+        <img src="/goose.svg" alt="" width="88" height="77">
+        <strong>Waterloo Goose</strong><small>Waterloo</small>
+      </button>
+      <button type="button" data-team="2">
+        <img src="/bear.svg" alt="" width="88" height="77">
+        <strong>Oski the Bear</strong><small>Berkeley</small>
+      </button>
+    </div>
+    <p class="join-status" role="status"></p>
+    <button class="dialog-action" id="spectate" type="button">Back to lobby</button>
+  </dialog>
 </body>
 </html>

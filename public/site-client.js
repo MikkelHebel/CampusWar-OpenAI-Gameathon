@@ -1,10 +1,15 @@
 import {Atlas} from './atlas.js';
 import {modelNames} from './sunlit.js';
 import {setupMonumentGuide} from './monuments.js';
+import {setupMascotBriefing} from './tutorial.js';
 const $=id=>document.getElementById(id);
 const sunlit=location.pathname==='/sunlit';
 const lobbyPath=sunlit?'/':'/?world=classic';
-const matchName=sunlit?'Sunlit Quad':'Campus event';
+const params = new URLSearchParams(location.search);
+const practiceTeam = Number(params.get('practice'));
+const isPractice = practiceTeam === 1 || practiceTeam === 2;
+const tutorialPractice = isPractice && params.get('tutorial') === '1';
+const matchName=(sunlit?'Sunlit Quad':'Campus event') + (isPractice ? ' practice' : '');
 $('matchTitle').textContent=matchName;
 document.title=matchName+' · CampusWar';
 $('backLobby').href=$('chooseCampus').href=lobbyPath;
@@ -37,7 +42,7 @@ const dataPath=sunlit?'/sunlit-data/':'/';
 const spec=await fetch(dataPath+'map.json').then(r=>r.json());
 const names=['','Waterloo','Berkeley'],rarities=['Common','Uncommon','Rare','Epic','Legendary'];
 const kinds=spec.buildingKinds??modelNames;
-let atlas,refreshGuide,view,mode=null,seq=0,pending=null,working=false,lastTutorial=0;
+let atlas,refreshGuide,view,practice,mode=null,seq=0,pending=null,working=false,lastTutorial=0;
 const queue=[],session=crypto.randomUUID();
 const panel=document.createElement('section');panel.className='side-panel works';panel.hidden=true;
 panel.innerHTML='<h2>Progression</h2><p id="funds"></p><button id="recruit">Recruit 5 soldiers · 10 credits</button><p id="crate"></p><div class="blueprint"><span id="buildingModel" role="img" aria-label="Building model"></span><label>Building<select id="kind" aria-label="Building"></select></label></div> <button id="place">Build</button> <button id="upgrade">Upgrade</button><p id="function"></p><button id="fire">Launch silo</button><details><summary>Gift a teammate</summary><select id="recipient" aria-label="Recipient"></select><label> Credits <input id="credits" type="number" min="0" value="0"></label><label> Soldiers <input id="troops" type="number" min="0" value="0"></label><button id="send">Send gift</button></details><p id="feedback" role="status"></p>';
@@ -57,6 +62,7 @@ if(spec.buildingKinds){
  $('buildingModel').classList.add('rarity-sprite');
  panel.querySelector('details').hidden=true;
 }
+if (isPractice) panel.querySelector('details').hidden = true;
 $('kind').onchange=buildingPreview;buildingPreview();
 function note(text){$('feedback').textContent=text;if(!$('command').open)displayMessage(text);}
 function selectMode(type,msg){mode={type};$('command').close();$('atlas').focus({preventScroll:true});note(msg);}
@@ -71,19 +77,31 @@ function tileClick(tile){
  const a=mode?{...mode,tile,kind:$('kind').value}:{type:'click',tile};mode=null;action(a);
 }
 const eventLabel=$('eventStatus');
-const tutorial=document.createElement('div');tutorial.className='side-panel mascot';tutorial.hidden=true;tutorial.setAttribute('role','status');$('viewport').append(tutorial);
-function showTutorial(team){if(lastTutorial===team)return;lastTutorial=team;
- try{if(localStorage.getItem('campuswar-tutorial-'+team))return;localStorage.setItem('campuswar-tutorial-'+team,'1');}catch{}
- tutorial.hidden=false;tutorial.textContent=(team===1?'King Warrior':'Oski')+' says: Tap the border. Capture a crate. Place your building.';
- tutorial.onclick=()=>tutorial.hidden=true;setTimeout(()=>tutorial.hidden=true,8000);
+const showBriefing = setupMascotBriefing($);
+function showTutorial(team) {
+ if (lastTutorial === team) return;
+ lastTutorial = team;
+ if (isPractice && !tutorialPractice) return;
+ if (!isPractice) {
+  try {
+   const key = 'campuswar-tutorial-' + team;
+   if (localStorage.getItem(key)) return;
+   localStorage.setItem(key, '1');
+  } catch {}
+ }
+ showBriefing(team);
 }
 function paint(m){
  view=m;atlas.state=Uint8Array.from(atob(m.state),c=>c.charCodeAt(0));atlas.team=m.me?.team||0;
  atlas.objects=[...m.depots.map(d=>({tile:d.tile,depot:true,ready:d.ready<=m.now,label:d.ready<=m.now?'▣':'◷',name:d.ready<=m.now?'Ready crate':'Crate refills in '+Math.ceil((d.ready-m.now)/1000)+'s'})),...m.buildings.map(b=>({tile:b.tile,kind:b.kind,rarity:b.rarity,label:{Factory:'F',Hospital:'+',Gift:'G','Auto Collect':'A','Missile Silo':'M'}[b.kind],name:b.kind+' · level '+b.level}))];
- $('online').textContent=(m.players[1]+m.players[2])+' online · '+(m.bots[1]+m.bots[2])+' bots';$('connection').textContent=m.closed?'Final':'Live';document.body.classList.add('connected');
+ const bots = m.bots[1] + m.bots[2];
+ $('online').textContent = (isPractice ? '' : (m.players[1]+m.players[2]) + ' online · ') + bots + ' bots';
+ $('connection').textContent = isPractice ? 'Guest practice' : m.closed ? 'Final' : 'Live';
+ document.body.classList.add('connected');
  $('wCount').textContent=m.scores[1]+' pts';$('bCount').textContent=m.scores[2]+' pts';
  const winner=m.scores[1]===m.scores[2]?'Tie':names[m.scores[1]>m.scores[2]?1:2]+' wins';
  eventLabel.textContent=m.closed?'Final score · '+winner+' · Waterloo '+m.scores[1]+' — Berkeley '+m.scores[2]:(sunlit?'Sunlit Quad':'Campus event')+' · Ends Dec 5 at 10:00 p.m. Toronto time';
+ if (isPractice) eventLabel.textContent = 'Guest practice · Played in this tab';
  $('spectator').hidden=!!m.me||m.closed;
  $('joined').hidden=!m.me;panel.hidden=!m.me||m.closed;$('front').hidden=!m.me;
  if(m.me){
@@ -98,7 +116,12 @@ function paint(m){
  if(m.error)note(m.error);refreshGuide(atlas.state);atlas.queueDraw();
 }
 async function refresh(){
- if(working||!atlas)return;working=true;
+ if (!atlas) return;
+ if (practice) {
+  paint(practice.update(queue.splice(0)));
+  return;
+ }
+ if(working)return;working=true;
  if(!pending&&queue.length)pending={session,seq:++seq,edition:spec.edition,actions:queue.splice(0,100)};
  try{
   const response=await fetch(sunlit?'/api/sunlit':'/api/live',pending?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(pending)}:{});
@@ -139,7 +162,14 @@ if(spec.buildingKinds){
  $('guide').append(gallery);
  legend.textContent='▣ Ready depot · ◷ Refilling. Gold monument markers are neutral. Red markers belong to rivals. Your campus’s markers clear on capture.';
 }
-await refresh();setInterval(()=>{if(!view?.closed&&!document.hidden)void refresh();},700);
+if (isPractice) {
+ const { GuestPractice } = await import('/practice/practice.js');
+ practice = new GuestPractice(spec, new Uint8Array(terrain));
+ queue.push({ type: 'join', team: practiceTeam });
+}
+await refresh();
+if (isPractice) atlas.focus(practiceTeam);
+setInterval(()=>{if(!view?.closed&&!document.hidden)void refresh();},700);
 }
 startBattle().catch(error=>{
  $('connection').textContent='Map unavailable';

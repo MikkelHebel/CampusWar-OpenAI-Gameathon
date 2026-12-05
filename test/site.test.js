@@ -35,6 +35,9 @@ test('the front page is a lobby and both match URLs open a dedicated battlefield
    const lobby=await page(path);
    assert.match(lobby,/src="\/lobby.js"/);
    assert.match(lobby,/name="team"/);
+   assert.match(lobby,/id="tutorialTab"/);
+   assert.match(lobby,/id="welcomeGuest"/);
+   assert.doesNotMatch(lobby,/Build fort/);
    assert.doesNotMatch(lobby,/<canvas|src="\/site-client.js"/);
  }
  for(const path of ['/sunlit','/battle']){
@@ -44,7 +47,7 @@ test('the front page is a lobby and both match URLs open a dedicated battlefield
    assert.match(match,/src="\/site-client.js"/);
    assert.doesNotMatch(match,/name="team"|src="\/lobby.js"/);
  }
- for(const asset of ['lobby.js','launch.js','lobby.css','site-client.js','game.css']){
+ for(const asset of ['lobby.js','launch.js','lobby.css','site-client.js','game.css','tutorial.js','goose.svg','bear.svg','practice/practice.js']){
    assert.equal((await worker.fetch(new Request('https://campus.test/'+asset),{})).status,200,asset);
  }
 });
