@@ -52,7 +52,9 @@ test('the front page is a lobby and both match URLs open a dedicated battlefield
    assert.match(lobby,/name="team"/);
    assert.match(lobby,/id="tutorialTab"/);
    assert.match(lobby,/href="\/clans"/);
-   assert.match(lobby,/id="welcomeGuest"/);
+   assert.match(lobby,/id="welcomeGuest"[^>]*>Play as Guest<\/button>/);
+   assert.match(lobby,/id="standings-title">Territory standings[\s\S]*id="games-title">Field of play/);
+   assert.doesNotMatch(lobby,/id="(?:browseLobbies|entryLink|connection)"|<footer\b/);
    assert.doesNotMatch(lobby,/Build fort/);
    assert.doesNotMatch(lobby,/<canvas|src="\/site-client.js"/);
  }
