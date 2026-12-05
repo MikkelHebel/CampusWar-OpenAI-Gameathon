@@ -17,10 +17,14 @@
         <a class="hud-button" id="backLobby" href="/" aria-label="Back to lobby" title="Back to lobby">← <span>Lobby</span></a>
         <div><h1 id="matchTitle">Sunlit Quad</h1><div class="game-status"><b class="dot"></b><span id="connection" role="status">Connecting</span><span id="botCount"></span></div></div>
       </div>
-      <div class="game-scores hud" aria-label="Campus scores">
-        <div><span class="team-dot waterloo"></span>Waterloo <strong id="wCount">—</strong></div>
-        <div><span class="team-dot berkeley"></span>Berkeley <strong id="bCount">—</strong></div>
-      </div>
+      <section class="game-scores hud" aria-label="Campus scores">
+        <div class="score-side score-waterloo"><span>Waterloo</span><strong id="wCount">—</strong></div>
+        <div class="mascot-duel" aria-hidden="true">
+          <img id="gooseRival" src="/goose.svg" alt=""><img id="bearRival" src="/bear.svg" alt="">
+        </div>
+        <div class="score-side score-berkeley"><span>Berkeley</span><strong id="bCount">—</strong></div>
+        <div class="score-balance" aria-hidden="true"><i id="scoreShare"></i></div>
+      </section>
     </div>
     <div class="match-actions hud" aria-label="Battle menus">
       <button id="landmarkMenu" type="button" aria-haspopup="dialog">Landmarks</button>

@@ -89,14 +89,34 @@ function showTutorial(team) {
  }
  showBriefing(team);
 }
+const pointFormat=new Intl.NumberFormat('en-US');
+function paintScores(scores,previous){
+ const total=scores[1]+scores[2];
+ $('scoreShare').style.width=(total?100*scores[1]/total:50)+'%';
+ for(const [team,countId,spriteId,direction] of [[1,'wCount','gooseRival',1],[2,'bCount','bearRival',-1]]){
+  if(previous&&scores[team]===previous[team])continue;
+  const score=$(countId);
+  score.textContent=pointFormat.format(scores[team]);
+  score.setAttribute('aria-label',names[team]+', '+score.textContent+' points');
+  if(!previous||scores[team]<=previous[team]||window.matchMedia('(prefers-reduced-motion: reduce)').matches)continue;
+  const sprite=$(spriteId);
+  if(!sprite.animate||sprite.getAnimations().length)continue;
+  sprite.animate([
+   {transform:'none'},
+   {transform:'translate('+direction*6+'px, -4px) rotate('+direction*7+'deg)',offset:.4},
+   {transform:'none'}
+  ],{duration:360,easing:'ease-out'});
+ }
+}
 function paint(m){
+ paintScores(m.scores,view?.scores);
  view=m;atlas.state=Uint8Array.from(atob(m.state),c=>c.charCodeAt(0));atlas.team=m.me?.team||0;
  atlas.objects=[...m.depots.map(d=>({tile:d.tile,depot:true,ready:d.ready<=m.now,label:d.ready<=m.now?'▣':'◷',name:d.ready<=m.now?'Ready crate':'Crate refills in '+Math.ceil((d.ready-m.now)/1000)+'s'})),...m.buildings.map(b=>({tile:b.tile,kind:b.kind,rarity:b.rarity,label:{Factory:'F',Hospital:'+',Gift:'G','Auto Collect':'A','Missile Silo':'M'}[b.kind],name:b.kind+' · level '+b.level}))];
  const bots = m.bots[1] + m.bots[2];
  $('botCount').textContent = bots + ' bots';
  $('connection').textContent = isPractice ? 'Guest practice' : m.closed ? 'Final' : 'Live';
  document.body.classList.add('connected');
- $('wCount').textContent=m.scores[1]+' pts';$('bCount').textContent=m.scores[2]+' pts';
+ $('command').dataset.campus=names[atlas.team].toLowerCase();
  const winner=m.scores[1]===m.scores[2]?'Tie':names[m.scores[1]>m.scores[2]?1:2]+' wins';
  eventLabel.textContent=m.closed?'Final score · '+winner+' · Waterloo '+m.scores[1]+' — Berkeley '+m.scores[2]:(sunlit?'Sunlit Quad':'Campus event')+' · Ends Dec 5 at 10:00 p.m. Toronto time';
  if (isPractice) eventLabel.textContent = 'Guest practice · Played in this tab';
