@@ -1,6 +1,20 @@
 {
-  "name": "campuswar", "version": "0.1.0", "private": true, "type": "module",
-  "license": "AGPL-3.0-only", "engines": { "node": ">=22" },
-  "scripts": { "dev": "node src/server.js", "start": "node src/server.js", "test": "node --test test/*.test.js", "test:load": "node test/load.js" },
-  "dependencies": { "ws": "8.21.0" }
+  "name": "campuswar",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "node tools/preview.js",
+    "start": "node tools/preview.js",
+    "test": "node build.mjs && node --test test/*.test.js",
+    "test:load": "node test/load.js",
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "ws": "8.21.0"
+  }
 }

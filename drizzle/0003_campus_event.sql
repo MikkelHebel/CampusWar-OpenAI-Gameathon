@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS campus_event (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  revision INTEGER NOT NULL,
+  state TEXT NOT NULL
+);
