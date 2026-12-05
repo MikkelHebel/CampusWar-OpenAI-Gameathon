@@ -4,7 +4,7 @@
 
 A four-person team built CampusWar in a three-hour Gameathon window on its existing ChatGPT Site. It is a competitive, OpenFront-inspired territory game on a fine-grained North America map. The design emphasizes quick onboarding and rapid clicking, with 2D pixel art that looks like 3D voxels. [Gameathon](https://openai-gameathon.pages.dev/) · [OpenFrontIO](https://github.com/openfrontio/OpenFrontIO)
 
-Waterloo and Berkeley compete in the December 5, 2026 Gameathon. In the Varsity League lobby, select Sunlit Quad or the classic battlefield, choose a campus and join its lobby. Enter the match to open the fullscreen map. Shared matches use WebSockets. The lobby also offers local bot practice and a mascot tutorial. Returning players can re-enter their campus’s match, and spectators can watch before joining or after the event closes at 10 p.m. America/Toronto (03:00 UTC on December 6).
+Waterloo and Berkeley compete in the December 5, 2026 Gameathon. In the Varsity League lobby, select Sunlit Quad or the classic battlefield, choose a campus and join its lobby. Enter the match to open the fullscreen map. Shared matches use WebSockets. First-time players can take a mascot tutorial or start local bot practice. Open **Clans** in the lobby to join a school or custom clan with your signed-in account. Returning players can re-enter their campus’s match, and spectators can watch before joining or after the event closes at 10 p.m. America/Toronto (03:00 UTC on December 6).
 
 ## Run locally
 
@@ -17,7 +17,7 @@ Open http://localhost:4173. For another port, run `npm run dev -- --port 4175`. 
 
 ## ChatGPT Site
 
-Build with `npm run build`. Apply the repository's Drizzle migrations to the Site's DB binding, including `0003_campus_event.sql` and `0005_sunlit_world.sql`, and publish `dist/server/index.js` through the existing Site deployment. Each event stores its board, inventories, crate cooldowns and buildings in D1. Revision-checked writes and replay identifiers keep concurrent or retried batches from collecting a reward twice. The server enforces the cutoff and retains the final board.
+Build with `npm run build`. Apply the repository's Drizzle migrations to the Site's DB binding, including `0003_campus_event.sql`, `0005_sunlit_world.sql` and `0006_player_profiles.sql`, and publish `dist/server/index.js` through the existing Site deployment. Each event stores its board, inventories, crate cooldowns and buildings in D1. Revision-checked writes and replay identifiers keep concurrent or retried batches from collecting a reward twice. The server enforces the cutoff and retains the final board.
 
 ## Play
 

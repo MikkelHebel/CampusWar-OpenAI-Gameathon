@@ -84,6 +84,7 @@ function connectionGroup(env,match){
 }
 
 function boardDelta(previous,next){
+  if(next.revision>previous.revision+1)return null;
   if(previous.board===next.board)return [];
   if(next.revision!==previous.revision+1)return null;
   const comparisons=next.comparisons??=new WeakMap();
@@ -109,7 +110,8 @@ function sendMatchFrame(peer,result,ack,error=''){
     return false;
   }
   const previous=peer.previous;
-  const tiles=previous&&result.revision>=previous.revision?boardDelta(previous,result):null;
+  const version=result.version;
+  const tiles=previous&&version.revision>=previous.revision?boardDelta(previous,version):null;
   const {state,...view}=matchView(result,peer.id);
   const frame=tiles?{...view,type:'delta',baseRevision:previous.revision,tiles,error,ack}:
     {...view,type:'snapshot',state,error,ack};
@@ -118,7 +120,7 @@ function sendMatchFrame(peer,result,ack,error=''){
     // connection's baseline intact and its own heartbeat will catch it up.
     return false;
   }
-  peer.previous=result;
+  peer.previous=version;
   return true;
 }
 
@@ -126,9 +128,10 @@ function publishMatch(env,match,result,origin,ack){
   const group=connectionGroup(env,match);
   const previous=group.latest;
   const newer=!previous||result.revision>previous.revision;
+  result.version=previous?.revision===result.revision?previous.version:{revision:result.revision,board:result.board};
   if(newer||(result.revision===previous.revision&&result.now>=previous.now))group.latest=result;
   const latest=group.latest;
-  if(origin)sendMatchFrame(origin,latest,ack,result.error);
+  if(origin&&sendMatchFrame(origin,latest,ack,result.error))group.peers.add(origin);
   if(newer){
     for(const peer of group.peers){
       if(peer!==origin)sendMatchFrame(peer,latest);
@@ -139,13 +142,12 @@ function publishMatch(env,match,result,origin,ack){
 export function authorizeMatchSocket(request){
   if(request.method!=='GET')return reply({error:'Method unavailable'},405);
   if(crossOrigin(request))return reply({error:'Invalid origin'},403);
-  if(!request.headers.get('oai-authenticated-user-id'))return reply({error:'Sign in to join'},401);
   return null;
 }
 
 // Accepts an already-open server socket from WebSocketPair or the local shim.
 export function connectMatchSocket(request,env,socket,sunlit=false){
-  if(authorizeMatchSocket(request)){socket.close(1008,'Match authentication required');return Promise.resolve();}
+  if(authorizeMatchSocket(request)){socket.close(1008,'Match socket request rejected');return Promise.resolve();}
   const match=matchFor(sunlit),group=connectionGroup(env,match);
   const identity=liveIdentity(request);
   const peer={socket,id:'',previous:null};
@@ -176,12 +178,15 @@ export function connectMatchSocket(request,env,socket,sunlit=false){
   socket.addEventListener('error',remove);
   socket.addEventListener('message',({data})=>{
     const parsed=parseMatchMessage(data,match);
-    enqueue(()=>parsed.error?fail(parsed.status,parsed.error,parsed.ack):update(parsed.cmd,parsed.ack),parsed.ack);
+    enqueue(()=>{
+      if(parsed.error)return fail(parsed.status,parsed.error,parsed.ack);
+      if(parsed.cmd&&!peer.id)return fail(401,'Sign in to join',parsed.ack);
+      return update(parsed.cmd,parsed.ack);
+    },parsed.ack);
   });
   return enqueue(async()=>{
     peer.id=(await identity).id;
     await update();
-    if(!ended&&peer.previous)group.peers.add(peer);
   });
 }
 
@@ -208,8 +213,27 @@ async function live(request,env,sunlit=false,lobby=false){
   return reply({...matchView(result,identity.id),error:result.error});
 }
 
+async function clanAccount(request, url, db) {
+  const signedIn = request.headers.get('oai-authenticated-user-id');
+  try {
+    const user = signedIn ? await identity(request) : null;
+    if (url.pathname === '/api/groups') return await handleClans(request, url, db, user);
+    if (request.method === 'GET') {
+      if (user) return reply(await readProfile(db, user));
+      return reply({ authenticated: false, name: null, nextChangeAt: 0, now: Date.now() });
+    }
+    if (!user) return reply({ error: 'Sign in with ChatGPT to change your username.' }, 403);
+    const body = await postBody(request, url);
+    return body instanceof Response ? body : await renamePlayer(db, user, body.name);
+  } catch (error) {
+    console.error(error);
+    return reply({ error: 'Clan services are temporarily unavailable. Try again shortly.' }, 503);
+  }
+}
+
 export default {async fetch(request,env,ctx){
-  const path=new URL(request.url).pathname;
+  const url=new URL(request.url),path=url.pathname;
+  if(path==='/api/groups'||path==='/api/profile')return clanAccount(request,url,env.DB);
   if(path==='/api/live/socket'||path==='/api/sunlit/socket'){
     const denial=authorizeMatchSocket(request); if(denial)return denial;
     if(request.headers.get('Upgrade')?.toLowerCase()!=='websocket')
@@ -226,7 +250,7 @@ export default {async fetch(request,env,ctx){
   if(path==='/api/live/lobby')return live(request,env,false,true);
   if(path==='/api/sunlit/lobby')return live(request,env,true,true);
   const file=path==='/'?'index.html':
-    path==='/sunlit'||path==='/battle'?'game.html':path.slice(1);
+    path==='/sunlit'||path==='/battle'?'game.html':path==='/clans'?'clans.html':path.slice(1);
   const data=siteAssets[file];if(!Object.hasOwn(siteAssets,file))return new Response('Not found',{status:404});
   const ext=file.split('.').pop();const bytes=['webp','bin','gz'].includes(ext)?Uint8Array.from(atob(data),x=>x.charCodeAt(0)):data;
   return new Response(bytes,{headers:{'Content-Type':assetTypes[ext]||'text/plain','Cache-Control':'no-cache'}});

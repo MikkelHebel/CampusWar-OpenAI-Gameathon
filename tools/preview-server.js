@@ -33,7 +33,8 @@ export function createPreviewServer({worker, connectMatchSocket, DB}) {
       const url = new URL(request.url, 'http://' + request.headers.host);
       // ChatGPT Sites handles login when hosted. Preview identities come from the local cookie.
       if (request.method === 'GET' && url.pathname === '/signin-with-chatgpt') {
-        const destination = url.searchParams.get('return_to') === '/?world=classic' ? '/?world=classic' : '/';
+        const returnTo = url.searchParams.get('return_to');
+        const destination = ['/clans', '/?world=classic'].includes(returnTo) ? returnTo : '/';
         response.writeHead(303, {Location:destination}).end();
         return;
       }

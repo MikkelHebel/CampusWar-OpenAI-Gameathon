@@ -15,9 +15,9 @@
       <a class="brand" href="/" aria-label="CampusWar home"><span class="school-mark" aria-hidden="true">C</span>CampusWar</a>
       <nav class="top-nav" aria-label="CampusWar">
         <a href="#field" aria-current="page">Lobby</a>
+        <a href="/clans">Clans</a>
         <button id="tutorialTab" type="button" aria-haspopup="dialog">Tutorial</button>
       </nav>
-      <span id="connection" class="connection" data-state="loading" role="status">Connecting</span>
     </div>
   </header>
 
@@ -55,7 +55,7 @@
         <div class="entry-head">
           <p class="section-label">Multiplayer lobby</p>
           <h2 id="active-game">Sunlit Quad</h2>
-          <p id="entry-note">Connecting to the match…</p>
+          <p id="entry-note" role="status">Connecting to the match…</p>
         </div>
         <div id="event-timing" class="event-timing" hidden>
           <span id="deadline-label">Match ends</span>
@@ -102,20 +102,13 @@
     </div>
   </main>
 
-  <footer class="site-footer">
-    <span id="map-credit">Sunlit geography from Natural Earth</span>
-    <nav aria-label="Credits and source code">
-      <a href="/licenses/MAP.md">Map credits</a>
-      <a href="/source.tar.gz" download>Source code</a>
-    </nav>
-  </footer>
   <dialog id="welcome" aria-labelledby="welcome-title" aria-describedby="welcome-help" closedby="any">
-    <h2 id="welcome-title" tabindex="-1" autofocus>Welcome to CampusWar</h2>
-    <p id="welcome-help">Join Waterloo or Berkeley in multiplayer, or play locally against bots as a guest.</p>
-    <div class="welcome-actions">
-      <a id="welcomeLogin" class="dialog-action" href="/signin-with-chatgpt?return_to=%2F" target="_top">Sign in with ChatGPT</a>
-      <button id="welcomeGuest" class="main-action" type="button">Guest bot practice</button>
-      <button id="welcomeTutorial" class="dialog-action" type="button">Tutorial</button>
+    <h2 id="welcome-title" tabindex="-1" autofocus>Learn to play CampusWar</h2>
+    <p id="welcome-help">Choose a campus mascot to guide you through your first practice match.</p>
+    <button id="welcomeTutorial" class="main-action" type="button">Tutorial</button>
+    <div class="welcome-alternatives">
+      <button id="welcomeGuest" type="button">Local bot practice</button>
+      <a id="welcomeLogin" href="/signin-with-chatgpt?return_to=%2F" target="_top">Sign in with ChatGPT</a>
     </div>
     <button id="browseLobbies" class="watch-action" type="button">Browse lobbies →</button>
   </dialog>
