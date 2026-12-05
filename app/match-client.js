@@ -29,6 +29,10 @@ function rooms() {
   if (key === matchmaking.renderingKey) return;
   matchmaking.renderingKey = key;
   $("#match-rooms").replaceChildren();
+  const quick = $("#quick-play");
+  const queuedNow = schedule.tickets.some(ticket => ticket.startsAt === schedule.startsAt);
+  quick.textContent = queuedNow ? "Leave the queue" : "Play one round";
+  quick.disabled = !queuedNow && !schedule.rooms.some(room => room.count < schedule.capacity);
   for (const room of schedule.rooms) {
     const card = element("article", "", "match-room");
     const copy = element("div");
@@ -50,6 +54,16 @@ function rooms() {
   });
   $("#match-tickets").replaceChildren(...tickets);
 }
+
+$("#quick-play").addEventListener("click", async () => {
+  const schedule = matchmaking.schedule;
+  if (!schedule) { await readSchedule(); return; }
+  const queued = schedule.tickets.find(ticket => ticket.startsAt === schedule.startsAt);
+  if (queued) { await queueFor(queued.mapId, queued.startsAt, true); return; }
+  const room = schedule.rooms.find(candidate => candidate.count < schedule.capacity);
+  if (!room) { $("#queue-status").textContent = "The next round is full. Try again shortly."; return; }
+  await queueFor(room.mapId, schedule.startsAt, false);
+});
 
 async function readSchedule() {
   if (matchmaking.fetching || $("#scheduled").hidden) return;
