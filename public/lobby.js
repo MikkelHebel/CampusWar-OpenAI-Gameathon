@@ -72,10 +72,6 @@ byId('welcomeGuest').addEventListener('click', () => openMascots(false));
 byId('practiceGuest').addEventListener('click', () => openMascots(false));
 byId('welcomeTutorial').addEventListener('click', () => openMascots(true));
 byId('tutorialTab').addEventListener('click', () => openMascots(true));
-byId('browseLobbies').addEventListener('click', () => {
-  welcome.close();
-  document.querySelector('.game-option[aria-current]').focus();
-});
 
 // Preserve the earlier session-only preference and honor the tutorial link from Clans.
 if (hasSeenWelcome()) rememberWelcome();

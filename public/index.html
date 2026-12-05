@@ -28,9 +28,18 @@
       <p class="lede">Choose a battlefield and join your campus in multiplayer.</p>
     </div>
 
+    <section class="standings-panel" aria-labelledby="standings-title">
+      <h2 id="standings-title">Territory standings</h2>
+      <div class="world-stats">
+        <div><span>Players online</span><strong id="online">—</strong></div>
+        <div><span>Waterloo points</span><strong id="waterloo-score" class="waterloo-text">—</strong></div>
+        <div><span>Berkeley points</span><strong id="berkeley-score" class="berkeley-text">—</strong></div>
+      </div>
+    </section>
+
     <div class="lobby-grid">
       <section id="field" class="game-list" aria-labelledby="games-title">
-        <h2 id="games-title">Battlefields</h2>
+        <h2 id="games-title">Field of play</h2>
         <a id="game-sunlit" class="game-option" href="/" data-world="sunlit" aria-current="true">
           <img src="/sunlit-data/sunlit-board.webp" alt="">
           <span class="game-copy">
@@ -61,11 +70,6 @@
           <span id="deadline-label">Match ends</span>
           <time id="deadline"></time>
         </div>
-        <div class="world-stats">
-          <div><span>Players online</span><strong id="online">—</strong></div>
-          <div><span>Waterloo points</span><strong id="waterloo-score" class="waterloo-text">—</strong></div>
-          <div><span>Berkeley points</span><strong id="berkeley-score" class="berkeley-text">—</strong></div>
-        </div>
 
         <form id="entry-form" hidden>
           <fieldset id="campuses" disabled>
@@ -88,7 +92,7 @@
         <a id="sign-in" class="main-action" href="/signin-with-chatgpt?return_to=%2F" target="_top" hidden>Sign in to join <span aria-hidden="true">→</span></a>
         <div class="entry-links">
           <a id="watch" class="watch-action" href="/sunlit" hidden>Watch match <span aria-hidden="true">↗</span></a>
-          <button id="practiceGuest" class="watch-action" type="button">Local bot practice</button>
+          <button id="practiceGuest" class="watch-action" type="button">Play as Guest</button>
         </div>
         <button id="retry" class="watch-action" type="button" hidden>Retry connection</button>
         <p id="feedback" class="feedback" aria-live="polite"></p>
@@ -108,10 +112,9 @@
     <p id="welcome-help">Choose a campus mascot to guide you through your first practice match.</p>
     <button id="welcomeTutorial" class="main-action" type="button">Tutorial</button>
     <div class="welcome-alternatives">
-      <button id="welcomeGuest" type="button">Local bot practice</button>
+      <button id="welcomeGuest" type="button">Play as Guest</button>
       <a id="welcomeLogin" href="/signin-with-chatgpt?return_to=%2F" target="_top">Sign in with ChatGPT</a>
     </div>
-    <button id="browseLobbies" class="watch-action" type="button">Browse lobbies →</button>
   </dialog>
 
   <dialog id="enlist" aria-labelledby="enlistTitle" aria-describedby="enlist-help" closedby="any">
