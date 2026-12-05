@@ -13,7 +13,7 @@ Requires Node 22.13 or newer with built-in SQLite.
     npm ci
     npm run dev
 
-Open http://localhost:4173. For another port, run `npm run dev -- --port 4175`. The loopback preview serves the built Site worker and persists its single event in dist/preview.sqlite. Separate browser profiles receive separate preview identities. Hosted requests use the authenticated ChatGPT identity.
+Open http://localhost:4173. For another port, run `npm run dev -- --port 4175`. The loopback preview serves the built Site worker and persists its single event in dist/preview.sqlite. Each browser profile gets its own guest cookie for live matches, clans and usernames. Hosted players with an existing ChatGPT session keep their account identity.
 
 ## ChatGPT Site
 

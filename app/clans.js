@@ -146,7 +146,6 @@ async function postBody(request, url) {
 }
 
 async function handleClans(request, url, db, user) {
-  if (!user?.authenticated) return json({ error: "Sign in with ChatGPT to manage clans." }, 403);
   if (request.method === "GET") return await list(db, user);
   const body = await postBody(request, url);
   if (body instanceof Response) return body;

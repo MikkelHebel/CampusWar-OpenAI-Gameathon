@@ -9,16 +9,11 @@ import {mountAudio} from './audio.js';
 import {playEffect,playActionEffects,unlockEffects} from './effects.js';
 import {matchEffects} from './game-audio.js';
 const $=id=>document.getElementById(id);
-const sunlit=location.pathname==='/sunlit';
-const lobbyPath=sunlit?'/':'/?world=classic';
 const params = new URLSearchParams(location.search);
 const practiceTeam = Number(params.get('practice'));
 const isPractice = practiceTeam === 1 || practiceTeam === 2;
 const tutorialPractice = isPractice && params.get('tutorial') === '1';
-const matchName=(sunlit?'Sunlit Quad':'Campus event') + (isPractice ? ' practice' : '');
-$('matchTitle').textContent=matchName;
-document.title=matchName+' · CampusWar';
-$('backLobby').href=$('chooseCampus').href=lobbyPath;
+if(isPractice)document.title='CampusWar · Guest practice';
 const canvas=$('atlas'), mapMenu=$('mapMenu');
 const setMusicScene=mountAudio($('audio-controls'));
 const confirmEffects=matchEffects(playActionEffects);
@@ -80,7 +75,7 @@ function displayMessage(text){
 }
 
 async function startBattle(){
-const dataPath=sunlit?'/sunlit-data/':'/';
+const dataPath='/sunlit-data/';
 const spec=await fetch(dataPath+'map.json').then(r=>r.json());
 const names=['','Waterloo','Berkeley'],rarities=['Common','Uncommon','Rare','Epic','Legendary'];
 const kinds=spec.buildingKinds??modelNames;
@@ -156,10 +151,10 @@ refreshPanels=()=>{
  const m=view;
  if($('landmarks').open){refreshGuide(atlas.state);return;}
  const bots = m.bots[1] + m.bots[2];
- $('online').textContent = (isPractice ? '' : (m.players[1]+m.players[2]) + ' online · ') + bots + ' bots';
+ $('botCount').textContent = ' · ' + bots + (bots === 1 ? ' bot' : ' bots');
  $('wCount').textContent=m.scores[1]+' pts';$('bCount').textContent=m.scores[2]+' pts';
  const winner=m.scores[1]===m.scores[2]?'Tie':names[m.scores[1]>m.scores[2]?1:2]+' wins';
- eventLabel.textContent=m.closed?'Final score · '+winner+' · Waterloo '+m.scores[1]+' — Berkeley '+m.scores[2]:(sunlit?'Sunlit Quad':'Campus event')+' · Ends Dec 5 at 10:00 p.m. Toronto time';
+ eventLabel.textContent=m.closed?'Final score · '+winner+' · Waterloo '+m.scores[1]+' — Berkeley '+m.scores[2]:'CampusWar · Ends Dec 5 at 10:00 p.m. Toronto time';
  if (isPractice) eventLabel.textContent = 'Guest practice · Played in this tab';
  $('spectator').hidden=!!m.me||m.closed;
  $('joined').hidden=!m.me;panel.hidden=!m.me||m.closed;$('front').hidden=!m.me;
@@ -222,8 +217,7 @@ if(isPractice){
  if(tutorialPractice){atlas.focus(practiceTeam);setupMascotBriefing($)(practiceTeam);}
  setInterval(()=>{if(!document.hidden)receive(practice.update());},1000);
 }else{
- const path=sunlit?'/api/sunlit/socket':'/api/live/socket';
- matchSocket=new MatchSocket(path,spec.edition,receive,status=>{
+ matchSocket=new MatchSocket('/api/sunlit/socket',spec.edition,receive,status=>{
   $('connection').textContent=status;
   document.body.classList.remove('connected');
  });

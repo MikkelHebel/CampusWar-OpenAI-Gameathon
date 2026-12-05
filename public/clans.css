@@ -9,8 +9,6 @@ main { padding-bottom: 2rem; }
 #profile-status { margin-bottom: .5rem; }
 #profile-status:empty, .status:empty, .form-message:empty { display: none; }
 .directory > p, .side .muted { margin-top: .5rem; }
-#guest-clans { max-width: 36rem; }
-#guest-clans .main-action { display: inline-flex; width: auto; margin-top: 1rem; }
 
 main button, dialog button, input, select, textarea {
   padding: .55rem .75rem;

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#182b2e">
-  <title>Battlefield · CampusWar</title>
+  <title>CampusWar</title>
   <link rel="icon" type="image/png" href="/campuswar-icon.png">
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/game.css">
@@ -13,6 +13,7 @@
   <main class="battlefield" id="viewport" aria-label="Battlefield">
     <canvas id="atlas" tabindex="0" aria-label="North America territory map. Arrow keys select a tile. Enter claims it. Press M, right-click, or touch and hold for match controls." aria-keyshortcuts="M Shift+F10"></canvas>
   </main>
+  <div id="audio-controls" role="group" aria-label="Audio"></div>
   <div id="briefing" hidden>
     <img id="guidePortrait" alt="">
     <div role="status"><strong id="guideName"></strong><p id="guideTip"></p></div>
@@ -23,8 +24,8 @@
   <dialog id="mapMenu" class="game-dialog" aria-labelledby="matchTitle">
     <form method="dialog"><button aria-label="Return to map">×</button></form>
     <p class="menu-label">Match controls</p>
-    <h1 id="matchTitle">Sunlit Quad</h1>
-    <p><span id="connection">Connecting</span> · <span id="online"></span></p>
+    <h1 id="matchTitle">CampusWar</h1>
+    <p><span id="connection">Connecting</span><span id="botCount"></span></p>
     <div class="game-scores" aria-label="Campus scores">
       <span>Waterloo <strong id="wCount">—</strong></span>
       <span>Berkeley <strong id="bCount">—</strong></span>
@@ -35,7 +36,6 @@
       <button id="guideTab" type="button" aria-haspopup="dialog">Field guide</button>
       <button id="front" type="button" hidden>Find my front</button>
     </div>
-    <div id="audio-controls" role="group" aria-label="Audio"></div>
     <div class="camera-tools" aria-label="Map view">
       <button id="zoomOut" type="button" aria-label="Zoom out">−</button>
       <output id="scale" aria-label="Zoom level">1.0×</output>

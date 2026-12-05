@@ -9,10 +9,10 @@ const sunlitMatch={spec:sunlitSpec,terrain:sunlitTerrain,table:'sunlit_world',ke
 const matchFor=sunlit=>sunlit?sunlitMatch:classicMatch;
 
 async function liveIdentity(request){
-  const uid=request.headers.get('oai-authenticated-user-id');
-  const name=request.headers.get('oai-authenticated-user-full-name')||'Player';
-  const id=uid?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(uid))),x=>x.toString(16).padStart(2,'0')).join(''):'';
-  return {id,name};
+  const user=await identity(request);
+  if(!user)return {id:'',name:''};
+  if(!user.authenticated)return user;
+  return {id:await sha256Hex(user.id),name:request.headers.get('oai-authenticated-user-full-name')||'Player'};
 }
 
 function crossOrigin(request){
@@ -184,7 +184,7 @@ export function connectMatchSocket(request,env,socket,sunlit=false){
     const parsed=parseMatchMessage(data,match);
     enqueue(()=>{
       if(parsed.error)return fail(parsed.status,parsed.error,parsed.ack);
-      if(parsed.cmd&&!peer.id)return fail(401,'Sign in to join',parsed.ack);
+      if(parsed.cmd&&!peer.id)return fail(401,'Reload CampusWar with cookies enabled to join.',parsed.ack);
       return update(parsed.cmd,parsed.ack);
     },parsed.ack);
   });
@@ -199,7 +199,7 @@ async function live(request,env,sunlit=false,lobby=false){
   const identity=await liveIdentity(request);
   let cmd;
   if(request.method==='POST'&&!lobby){
-    if(!identity.id)return reply({error:'Sign in to join'},401);
+    if(!identity.id)return reply({error:'Reload CampusWar with cookies enabled to join.'},401);
     if(crossOrigin(request))return reply({error:'Invalid origin'},403);
     if(!request.headers.get('Content-Type')?.startsWith('application/json'))return reply({error:'Expected JSON'},415);
     const parsed=parseMatchMessage(await request.text(),match);
@@ -218,15 +218,11 @@ async function live(request,env,sunlit=false,lobby=false){
 }
 
 async function clanAccount(request, url, db) {
-  const signedIn = request.headers.get('oai-authenticated-user-id');
   try {
-    const user = signedIn ? await identity(request) : null;
+    const user = await identity(request);
+    if (!user) return reply({ error: 'Reload CampusWar with cookies enabled to access your profile and clans.' }, 401);
     if (url.pathname === '/api/groups') return await handleClans(request, url, db, user);
-    if (request.method === 'GET') {
-      if (user) return reply(await readProfile(db, user));
-      return reply({ authenticated: false, name: null, nextChangeAt: 0, now: Date.now() });
-    }
-    if (!user) return reply({ error: 'Sign in with ChatGPT to change your username.' }, 403);
+    if (request.method === 'GET') return reply(await readProfile(db, user));
     const body = await postBody(request, url);
     return body instanceof Response ? body : await renamePlayer(db, user, body.name);
   } catch (error) {
@@ -257,5 +253,8 @@ export default {async fetch(request,env,ctx){
     path==='/sunlit'||path==='/battle'?'game.html':path==='/clans'?'clans.html':path.slice(1);
   const data=siteAssets[file];if(!Object.hasOwn(siteAssets,file))return new Response('Not found',{status:404});
   const ext=file.split('.').pop();const bytes=['webp','png','bin','gz','mp3'].includes(ext)?Uint8Array.from(atob(data),x=>x.charCodeAt(0)):data;
-  return new Response(bytes,{headers:{'Content-Type':assetTypes[ext]||'text/plain','Cache-Control':'no-cache'}});
+  const headers=new Headers({'Content-Type':assetTypes[ext]||'text/plain','Cache-Control':ext==='html'?'private, no-store':'no-cache'});
+  const cookie=ext==='html'&&pageGuestCookie(request);
+  if(cookie)headers.set('Set-Cookie',cookie);
+  return new Response(bytes,{headers});
 }};

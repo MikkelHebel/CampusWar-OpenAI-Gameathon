@@ -128,7 +128,7 @@ test('spectators sync across instances without private state, action writes, or 
   assert.equal(snapshot.authenticated,false);
   assert.equal(snapshot.me,null);
   viewer.message(batch(1,[{type:'join',team:2}],snapshot.edition));
-  assert.deepEqual(await viewer.next(),{type:'error',status:401,error:'Sign in to join',session,seq:1});
+  assert.deepEqual(await viewer.next(),{type:'error',status:401,error:'Reload CampusWar with cookies enabled to join.',session,seq:1});
 
   writer.message(batch(1,[{type:'join',team:1}],'wrong-edition'));
   assert.equal((await writer.next()).status,409);
@@ -213,4 +213,19 @@ test('a delayed sync cannot move a peer backward after a newer push',async t=>{
   assert.equal(resumed.baseRevision,push.revision);
   assert.deepEqual(resumed.tiles,[]);
   assert.equal(resumed.ack,undefined);
+});
+
+test('a guest socket joins the same player session as HTTP',async t=>{
+  t.mock.method(Date,'now',()=>deadline-60_000);
+  const DB=localDB();t.after(()=>DB.close());
+  const env={DB};
+  const page=await worker.fetch(new Request(origin+'/battle'),env);
+  const cookie=page.headers.get('set-cookie').split(';')[0];
+  const socket=new TestSocket();t.after(()=>socket.close());
+  await connectMatchSocket(request(null,'live',{headers:{cookie}}),env,socket);
+  assert.equal((await socket.next()).authenticated,true);
+  socket.message(batch(1,[{type:'join',team:1}]));
+  assert.equal((await socket.next()).me.team,1);
+  const lobby=await worker.fetch(new Request(origin+'/api/live/lobby',{headers:{cookie}}),env);
+  assert.deepEqual((await lobby.json()).me,{team:1});
 });

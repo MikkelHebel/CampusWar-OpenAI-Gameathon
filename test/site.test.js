@@ -134,8 +134,8 @@ test('clans use the existing school rows, access policies, colors and profile na
    }),{DB});
    return { status:response.status, data:await response.json() };
  };
- assert.equal((await call('groups')).status,403);
- assert.equal((await call('profile')).data.authenticated,false);
+ assert.equal((await call('groups')).status,401);
+ assert.equal((await call('profile')).status,401);
  const schoolRows=(await call('groups','owner')).data.groups;
  assert.deepEqual(schoolRows.map(({name,color})=>[name,color]),[['Berkeley','#002676'],['Waterloo','#ffd54f']]);
 
@@ -159,4 +159,34 @@ test('clans use the existing school rows, access policies, colors and profile na
  assert.ok(memberView.members.some(member=>member.isYou&&member.display_name==='Campus Fox'));
  assert.equal((await call('groups','owner',{action:'leave',id})).status,200);
  assert.equal((await call('groups','visitor')).data.groups[0].isOwner,1);
+});
+
+
+test('a browser guest keeps their match, profile and clan on reload', async t => {
+ const DB=localDB();t.after(()=>DB.close());
+ t.mock.method(Date,'now',()=>deadline-60_000);
+ const origin='https://campus.test';
+ const fetchPage=(path, init)=>worker.fetch(new Request(origin+path,init),{DB});
+ const page=await fetchPage('/');
+ const cookie=page.headers.get('set-cookie').split(';')[0];
+ const call=(path,body,sessionCookie=cookie)=>fetchPage('/api/'+path,{
+   method:body?'POST':'GET',
+   headers:{cookie:sessionCookie,'content-type':'application/json'},
+   body:body&&JSON.stringify(body)
+ });
+ assert.equal((await fetchPage('/clans',{headers:{cookie}})).headers.get('set-cookie'),null);
+ assert.match((await fetchPage('/battle')).headers.get('set-cookie'),/^__Host-CampusWarGuest=/);
+ const move={session,seq:1,actions:[{type:'join',team:2}]};
+ for(const [path,body] of [['live',move],['profile',{name:'Guest Fox'}],['groups',{action:'join'}]]){
+   assert.equal((await call(path,body,'')).status,401);
+ }
+ assert.equal((await (await call('live',move)).json()).me.team,2);
+ assert.equal((await (await call('live/lobby')).json()).me.team,2);
+ const named=await (await call('profile',{name:'Guest Fox'})).json();
+ assert.equal(named.authenticated,false);assert.equal(named.name,'Guest Fox');
+ const clans=await (await call('groups')).json();
+ assert.equal((await call('groups',{action:'join',id:clans.groups[0].id})).status,200);
+ assert.ok((await (await call('groups')).json()).groups[0].members.some(member=>member.display_name==='Guest Fox'&&member.isYou));
+ const other=(await fetchPage('/')).headers.get('set-cookie').split(';')[0];
+ assert.equal((await (await call('live/lobby',null,other)).json()).me,null);
 });
