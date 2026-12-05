@@ -1,5 +1,7 @@
 import { Grid } from './grid.js';
 
+export const neutralClaimSize = 8;
+
 export class World {
   constructor(spec, terrain, seedSize = 12) {
     this.grid = new Grid(spec.width, spec.height, terrain);
@@ -29,6 +31,67 @@ export class World {
 
   hasNeighbor(tile, team) {
     return this.grid.neighbors(tile).some(n => this.grid.owner(n) === team);
+  }
+
+  // Search backward from the target so the first frontier is the closest one
+  // by playable neutral path length, even on a winding or distant coast.
+  #neutralRoute(team, target) {
+    const grid = this.grid;
+    this.routeSearch ??= {
+      queue: new Int32Array(grid.state.length),
+      next: new Int32Array(grid.state.length),
+      visited: new Uint8Array(grid.state.length)
+    };
+    const {queue, next, visited} = this.routeSearch;
+    visited.fill(0);
+    queue[0] = target;
+    visited[target] = 1;
+    let end = 1;
+    for (let cursor = 0; cursor < end; cursor++) {
+      const tile = queue[cursor];
+      for (const neighbor of grid.neighbors(tile)) {
+        if (!grid.playable(neighbor)) continue;
+        const owner = grid.owner(neighbor);
+        if (owner === team) return {frontier: tile, next};
+        if (owner || visited[neighbor] || this.homes.includes(neighbor)) continue;
+        visited[neighbor] = 1;
+        next[neighbor] = tile;
+        queue[end++] = neighbor;
+      }
+    }
+    return null;
+  }
+
+  captureArea(team, target, limit = neutralClaimSize) {
+    const grid = this.grid;
+    const neutral = tile => grid.playable(tile) && !grid.owner(tile) && !this.homes.includes(tile);
+    if ((team !== 1 && team !== 2) || !neutral(target) || !Number.isSafeInteger(limit) || limit < 1) return [];
+
+    const startsAtTarget = this.hasNeighbor(target, team);
+    const route = startsAtTarget ? null : this.#neutralRoute(team, target);
+    if (!startsAtTarget && !route) return [];
+    const captured = [];
+    let tile = route?.frontier ?? target;
+    while (captured.length < limit && this.click(team, tile)) {
+      captured.push(tile);
+      if (tile === target) break;
+      tile = route.next[tile];
+    }
+    if (captured.length === limit || captured.at(-1) !== target) return captured;
+
+    // Spend the remaining claims near the target, working outward from the
+    // newly held path only. Each successful click opens the next layer.
+    const edge = captured.slice().reverse();
+    for (let cursor = 0; cursor < edge.length && captured.length < limit; cursor++) {
+      for (const neighbor of grid.neighbors(edge[cursor])) {
+        if (neutral(neighbor) && this.click(team, neighbor)) {
+          captured.push(neighbor);
+          edge.push(neighbor);
+          if (captured.length === limit) break;
+        }
+      }
+    }
+    return captured;
   }
 
   click(team, tile) {

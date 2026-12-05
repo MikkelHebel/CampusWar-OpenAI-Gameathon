@@ -10,8 +10,8 @@ import { World } from './world.js';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const spec = JSON.parse(readFileSync(resolve(root,'public/map.json')));
 const terrain = readFileSync(resolve(root,'public/terrain.bin'));
-const types = {'.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.json':'application/json', '.webp':'image/webp', '.txt':'text/plain', '.md':'text/plain', '.svg':'image/svg+xml'};
-const publicFiles = new Set(['arena.html','style.css','app.js','atlas.js','map.json','relief.webp','terrain.bin','mark.svg','sunlit.js','monuments.js','monument-toronto.webp','monument-golden-gate.webp','monument-niagara.webp','monument-campus-hall.webp','monument-san-francisco.webp']);
+const types = {'.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.json':'application/json', '.webp':'image/webp', '.mp3':'audio/mpeg', '.txt':'text/plain', '.md':'text/plain', '.svg':'image/svg+xml'};
+const publicFiles = new Set(['arena.html','audio.js','music.js','effects.js','campus-lobby.mp3','campus-map.mp3','campus-results.mp3','style.css','app.js','atlas.js','map.json','relief.webp','terrain.bin','mark.svg','sunlit.js','monuments.js','monument-toronto.webp','monument-golden-gate.webp','monument-niagara.webp','monument-campus-hall.webp','monument-san-francisco.webp']);
 
 function serve(req, res) {
   const path = req.url.split('?')[0];
@@ -61,7 +61,9 @@ export function createArena(world = new World(spec, terrain)) {
         ws.send(JSON.stringify({type:'joined',team:ws.team}));
       } else if (msg.type === 'click' && ws.team && Number.isSafeInteger(msg.id) && msg.id > ws.lastClick) {
         ws.lastClick = msg.id;
-        if (world.click(ws.team,msg.tile)) ws.accepted = msg.id;
+        const neutral = world.grid.playable(msg.tile) && !world.grid.owner(msg.tile);
+        const applied = neutral ? world.captureArea(ws.team,msg.tile).length > 0 : world.click(ws.team,msg.tile);
+        if (applied) ws.accepted = msg.id;
       } else if (msg.type === 'sync') snapshot(ws);
     });
     ws.on('close',()=>{ if (ws.team) { players[ws.team]--; presenceChanged = true; } });

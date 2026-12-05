@@ -1,4 +1,6 @@
 import { Atlas } from './atlas.js';
+import { mountAudio } from './audio.js';
+import { unlockEffects, playEffect } from './effects.js';
 
 const $=id=>document.getElementById(id);
 const paths={
@@ -29,6 +31,10 @@ function drawCampus(canvas,team){
   }
 }
 let ws,atlas,team=0,id=0,revision=0,ready=false,retry=400;
+const setMusicScene = mountAudio($('audio-controls'));
+function updateMusicScene() {
+  setMusicScene(team && !$('guide').open ? 'map' : 'lobby');
+}
 let preferred=0;
 try{preferred=Number(localStorage.getItem('campus-front-team'));}catch{}
 const names=['','Waterloo','Berkeley'];
@@ -51,7 +57,7 @@ function joined(next){
   $('choose').hidden=true;$('joined').hidden=false;$('front').hidden=false;
   $('teamTag').textContent='YOUR CAMPUS';$('teamTag').style.color=team===1?'var(--gold)':'var(--blue)';
   $('teamTitle').textContent=team===1?'University of Waterloo':'UC Berkeley';
-  if(first)atlas.focus(team);
+  if(first){atlas.focus(team);updateMusicScene();playEffect('confirm');}
 }
 function connect(){
   const socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/live');ws=socket;
@@ -63,6 +69,7 @@ function connect(){
       ready=true;retry=400;status('Live',true);scoreboard(m);atlas.queueDraw();
       if(!m.team&&(preferred===1||preferred===2))socket.send(JSON.stringify({type:'join',team:preferred}));
     }else if(m.type==='joined')joined(m.team);
+    else if(m.type==='applied')playEffect('hit');
     else if(m.type==='delta'){
       if(!ready)return;
       if(m.revision!==revision+1){ready=false;socket.send('{"type":"sync"}');return;}
@@ -72,12 +79,15 @@ function connect(){
   };
   socket.onclose=()=>{if(socket!==ws)return;ready=false;status('Reconnecting',false);setTimeout(connect,retry);retry=Math.min(4000,retry*2);};
 }
-const guide=$('guide');$('guideTab').onclick=()=>guide.showModal();$('battleTab').onclick=()=>{guide.close();atlas?.fit();};
+const guide=$('guide');$('guideTab').onclick=()=>{guide.showModal();updateMusicScene();};
+guide.addEventListener('close',updateMusicScene);
+$('battleTab').onclick=()=>{guide.close();atlas?.fit();};
 guide.addEventListener('click',e=>{if(e.target===guide)guide.close();});
 async function start(){
   const relief=new Image();relief.src='/relief.webp';
   const [spec,bytes]=await Promise.all([fetch('/map.json').then(r=>r.json()),fetch('/terrain.bin').then(r=>r.arrayBuffer()),relief.decode()]);
   atlas=new Atlas($('atlas'),spec,new Uint8Array(bytes),relief,tile=>{
+    unlockEffects();
     if(!team){$('teams').firstElementChild.focus();return;}
     if(ready&&ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:'click',tile,id:++id}));
   });

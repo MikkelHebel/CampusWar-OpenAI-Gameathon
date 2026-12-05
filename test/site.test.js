@@ -1,9 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import worker from '../dist/server/index.js';
 import {localDB} from '../tools/local-db.js';
 import {deadline, EventGame} from '../src/event.js';
 const session=crypto.randomUUID();
+test('the Site serves all three original soundtrack files and the CampusWar branding',async()=>{
+  for(const scene of ['lobby','map','results']){
+    const name='campus-'+scene+'.mp3';
+    const response=await worker.fetch(new Request('https://campus.test/'+name),{});
+    assert.equal(response.status,200);
+    assert.equal(response.headers.get('content-type'),'audio/mpeg');
+    assert.deepEqual(Buffer.from(await response.arrayBuffer()),await readFile(new URL('../public/'+name,import.meta.url)));
+  }
+  for(const name of ['campuswar-icon.png','campuswar-logo.png']){
+    const response=await worker.fetch(new Request('https://campus.test/'+name),{});
+    assert.equal(response.headers.get('content-type'),'image/png');
+    assert.deepEqual(Buffer.from(await response.arrayBuffer()),await readFile(new URL('../design-review/branding/'+name,import.meta.url)));
+  }
+});
 function req(env,id,actions,seq=1){
  const headers={'oai-authenticated-user-id':id,'content-type':'application/json'};
  const init=actions?{method:'POST',headers,body:JSON.stringify({session,seq,actions})}:{headers};
@@ -38,6 +53,9 @@ test('the front page is a lobby and both match URLs open a dedicated battlefield
    assert.doesNotMatch(lobby,/id="tutorialTab"/);
    assert.doesNotMatch(lobby,/id="welcome(?:Tutorial)?"/);
    assert.match(lobby,/<dialog id="enlist"/);
+   assert.match(lobby,/id="standings-title">Territory standings[\s\S]*id="games-title">Field of play/);
+   assert.doesNotMatch(lobby,/id="(?:browseLobbies|entryLink|connection)"|<footer\b/);
+   assert.match(lobby,/href="\/clans"/);
    assert.doesNotMatch(lobby,/Build fort/);
    assert.doesNotMatch(lobby,/<canvas|src="\/site-client.js"/);
  }
@@ -46,6 +64,8 @@ test('the front page is a lobby and both match URLs open a dedicated battlefield
    assert.match(match,/<canvas id="atlas"/);
    assert.match(match,/href="\/game.css"/);
    assert.match(match,/src="\/site-client.js"/);
+   assert.match(match,/<aside id="command"/);
+   assert.match(match,/<dialog id="mapMenu"[\s\S]*?id="audio-controls"/);
    assert.doesNotMatch(match,/name="team"|src="\/lobby.js"/);
  }
  for(const asset of ['lobby.js','launch.js','lobby.css','site-client.js','game.css','tutorial.js','goose.svg','bear.svg','practice/practice.js']){

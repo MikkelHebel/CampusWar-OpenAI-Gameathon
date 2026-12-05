@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#182b2e">
   <title>Battlefield · CampusWar</title>
-  <link rel="icon" href="/mark.svg">
+  <link rel="icon" type="image/png" href="/campuswar-icon.png">
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/game.css">
 </head>
 <body class="match-page">
   <main class="battlefield" id="viewport" aria-label="Battlefield">
-    <canvas id="atlas" tabindex="0" aria-label="North America territory map. Drag to pan or scroll to zoom. Use arrow keys to select a tile and Enter to claim it."></canvas>
+    <canvas id="atlas" aria-keyshortcuts="M Shift+F10" tabindex="0" aria-label="North America territory map. Drag to pan or scroll to zoom. Use arrow keys to select a tile and Enter to claim it."></canvas>
     <div class="match-bar">
       <div class="game-title hud">
         <a class="hud-button" id="backLobby" href="/" aria-label="Back to lobby" title="Back to lobby">← <span>Lobby</span></a>
@@ -27,6 +27,7 @@
       </section>
     </div>
     <div class="match-actions hud" aria-label="Battle menus">
+      <button id="keyboardMenu" type="button" aria-haspopup="dialog">Match controls</button>
       <button id="guideTab" type="button" aria-haspopup="dialog">Field guide</button>
     </div>
     <div class="map-position hud"><span id="scale">1.0×</span><span id="tileReadout"></span></div>
@@ -53,27 +54,33 @@
     <section id="progression" aria-label="Campus resources and buildings" hidden>
       <div class="command-unit">
         <p id="funds"></p>
-        <button id="recruit" type="button">Recruit 5 · 10 credits</button>
+        <button id="recruit" data-game-order type="button">Recruit 5 · 10 credits</button>
       </div>
       <div class="command-construction">
         <div class="blueprint"><span id="buildingModel" role="img" aria-label="Building model"></span><label><small id="crate"></small><select id="kind" aria-label="Building"></select></label></div>
         <div class="command-actions"><button id="place" type="button">Build</button><button id="upgrade" type="button">Upgrade</button><button id="fire" type="button">Launch silo</button></div>
       </div>
-      <details><summary>Gift a teammate</summary><select id="recipient" aria-label="Recipient"></select><label>Credits <input id="credits" type="number" min="0" value="0"></label><label>Soldiers <input id="troops" type="number" min="0" value="0"></label><button id="send" type="button">Send gift</button></details>
+      <details><summary>Gift a teammate</summary><select id="recipient" aria-label="Recipient"></select><label>Credits <input id="credits" type="number" min="0" value="0"></label><label>Soldiers <input id="troops" type="number" min="0" value="0"></label><button id="send" data-game-order type="button">Send gift</button></details>
     </section>
   </aside>
+  <dialog id="mapMenu" class="game-dialog" aria-labelledby="mapMenuTitle">
+    <form method="dialog"><button aria-label="Return to map">×</button></form>
+    <h2 id="mapMenuTitle">Match controls</h2>
+    <div id="audio-controls" role="group" aria-label="Audio"></div>
+    <p id="menuMessage" role="status"></p>
+  </dialog>
   <dialog id="guide" class="game-dialog" aria-labelledby="guideTitle">
     <form method="dialog"><button aria-label="Close field guide">×</button></form>
     <h2 id="guideTitle">Field guide</h2>
     <ol class="guide-tiles">
-      <li><div class="guide-art claim-art" aria-hidden="true"></div><h3>Grow your border</h3><p>Tap land touching your campus along one edge.</p></li>
+      <li><div class="guide-art claim-art" aria-hidden="true"></div><h3>Grow your border</h3><p>Tap neutral land. Expand up to eight connected tiles toward it.</p></li>
       <li><div class="guide-art contest-art" aria-hidden="true"></div><h3>Flip a rival tile</h3><p>Outclick its defenders by three to capture it.</p></li>
       <li><div class="guide-art build-art" aria-hidden="true"></div><h3>Turn crates into buildings</h3><p>Claim a ready depot. Choose Build or Upgrade below the map.</p></li>
       <li><div class="guide-art landmark-art" aria-hidden="true"></div><h3>Score with landmarks</h3><p>Hold a landmark to add bonus points to your territory score.</p></li>
     </ol>
     <details class="guide-reference">
       <summary>Map controls &amp; crate tiers</summary>
-      <p>Drag to pan. Scroll or use + and − to zoom. On the map, use arrow keys to move and Enter to claim.</p>
+      <p>Drag to pan. Scroll or use + and − to zoom. Press M or hold a tile for match controls. Use arrow keys to move and Enter to claim.</p>
       <p>Water, diagonal gaps, and campus home tiles block captures. Gray depots are refilling.</p>
       <p>Common → Uncommon → Rare → Epic → Legendary. Each tier doubles build strength. Rare or better: at least 20%. Legendary: at least 1%.</p>
       <div id="guideModels"></div>

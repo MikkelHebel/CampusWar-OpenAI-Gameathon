@@ -5,6 +5,26 @@ import fs from 'node:fs';
 const spec=JSON.parse(fs.readFileSync(new URL('../public/map.json',import.meta.url)));
 const tiles=fs.readFileSync(new URL('../public/terrain.bin',import.meta.url));
 const start=deadline-100000;
+test('sound receipts follow each resolved order in a mixed batch',()=>{
+  const lane={width:26,height:1,homes:[0,25],depots:[],landmarks:[]};
+  const game=new EventGame(lane,new Uint8Array(26).fill(128),start);
+  game.act('p','Player',{type:'join',team:1},start);
+  const click=tile=>({type:'click',tile});
+  const result=game.applyActions('p','Player',[
+    click(0),click(12),click(14),click(14),click(14),{type:'recruit'},click(-1)
+  ],start);
+  assert.deepEqual(result.cues,['blocked','capture','hit','hit','capture','blocked','blocked']);
+  assert.equal(result.error,'Choose land');
+});
+test('a distant neutral order plays the landmark sound if the advancing front actually reaches it',()=>{
+  const lane={width:60,height:1,homes:[0,59],depots:[],landmarks:[{tile:24,points:10}]};
+  const game=new EventGame(lane,new Uint8Array(60).fill(128),start);
+  game.act('p','Player',{type:'join',team:1},start);
+  const order={type:'click',tile:40};
+  assert.deepEqual(game.applyActions('p','Player',[order,order],start).cues,['capture','landmark']);
+  assert.equal(game.world.grid.owner(40),0);
+});
+
 test('one event closes at exactly 10 pm Toronto; all actions and bot ticks freeze',()=>{
  assert.equal(new Date(deadline).toISOString(),'2026-12-06T03:00:00.000Z');
  const g=new EventGame(spec,tiles,start);g.act('p','Player',{type:'join',team:1},start);

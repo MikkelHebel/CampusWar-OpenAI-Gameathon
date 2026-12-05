@@ -87,7 +87,7 @@ export function setupMascotBriefing($) {
     $('guidePortrait').src = waterloo ? '/goose.svg' : '/bear.svg';
     $('guideName').textContent = waterloo ? 'Waterloo Goose' : 'Oski the Bear';
     $('guideTip').textContent = (waterloo ? 'Honk!' : 'Go Bears!') +
-      ' Tap land touching our border. Claim as much territory as you can. Landmarks score extra!';
+      ' Tap neutral land to expand from our border. Capture a supply crate to build. Landmarks score extra!';
     briefing.hidden = false;
     timer = setTimeout(dismiss, 8000);
   };

@@ -19,6 +19,34 @@ test('identical ordered clicks replay identically',()=>{
  const a=setup(),b=setup();for(const w of [a,b])for(const [team,t] of [[1,8],[2,12],[1,9],[2,11],[1,10],[1,11],[2,11],[1,11],[1,11],[1,11]])w.click(team,t);
  assert.equal(a.snapshot(),b.snapshot());assert.equal(a.grid.owner(11),1);
 });
+test('area clicks advance eight actual frontier tiles toward a target more than 32 cells away',()=>{
+ const w=new World({width:80,height:1,homes:[0,79]},new Uint8Array(80).fill(128),1);
+ assert.deepEqual(w.captureArea(1,61),[1,2,3,4,5,6,7,8]);
+ assert.deepEqual(w.captureArea(1,61),[9,10,11,12,13,14,15,16]);
+ assert.equal(w.grid.owner(61),0);
+ assert.deepEqual(w.counts,[0,17,1]);
+ assert.deepEqual([...w.dirty],Array.from({length:16},(_,i)=>i+1));
+});
+test('area clicks fill around the target and never cross an enemy home, coast or diagonal',()=>{
+ const w=new World({width:13,height:7,homes:[39,51]},new Uint8Array(91).fill(128),1);
+ const changed=w.captureArea(1,42);
+ assert.deepEqual(changed.slice(0,3),[40,41,42]);
+ assert.ok(changed.includes(29)&&changed.includes(55));
+ assert.equal(changed.length,8);
+ const terrain=new Uint8Array(32);
+ terrain.fill(128,8,16);
+ terrain[21]=128;
+ const lane=new World({width:8,height:4,homes:[8,12]},terrain,1);
+ for(const tile of [13,14,15,21,24,12])assert.deepEqual(lane.captureArea(1,tile),[]);
+ assert.deepEqual(lane.captureArea(1,11),[9,10,11]);
+ assert.equal(lane.grid.owner(12),2);
+ assert.equal(lane.grid.owner(21),0);
+ const corner=new Uint8Array(12);
+ for(const tile of [0,3,5])corner[tile]=128;
+ const diagonal=new World({width:4,height:3,homes:[0,3]},corner,1);
+ assert.deepEqual(diagonal.captureArea(1,5),[]);
+ assert.equal(diagonal.grid.owner(5),0);
+});
 test('real campus seeds are equal and connected by playable land',()=>{
  const read=name=>readFileSync(new URL('../public/'+name,import.meta.url));
  const w=new World(JSON.parse(read('map.json')),read('terrain.bin'));

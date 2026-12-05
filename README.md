@@ -4,7 +4,7 @@
 
 A four-person team built CampusWar in a three-hour Gameathon window on its existing ChatGPT Site. It is a competitive, OpenFront-inspired territory game on a fine-grained North America map. The design emphasizes quick onboarding and rapid clicking, with 2D pixel art that looks like 3D voxels. [Gameathon](https://openai-gameathon.pages.dev/) · [OpenFrontIO](https://github.com/openfrontio/OpenFrontIO)
 
-Waterloo and Berkeley compete in the December 5, 2026 Gameathon. The Varsity League lobby opens Sunlit Quad, a 15,000-tile North America map. Choose a campus and select **Start game** to enter the fullscreen battlefield at `/sunlit`. First-time visitors get the mascot tutorial popup, with guest practice and sign-in options underneath. Clans in the top navigation opens the school and custom clan directory for signed-in players. Returning players can resume, and spectators can watch before joining or after the event closes at 10 p.m. America/Toronto (03:00 UTC on December 6). The classic event keeps its own lobby at `/?world=classic` and battlefield at `/battle`.
+Waterloo and Berkeley compete in the December 5, 2026 Gameathon. In the Varsity League lobby, select Sunlit Quad or the classic battlefield, choose a campus and join its lobby. Enter the match to open the fullscreen map. Shared matches use WebSockets. First-time players can take a mascot tutorial or start local bot practice. Open **Clans** in the lobby to join a school or custom clan with your signed-in account. Returning players can re-enter their campus’s match, and spectators can watch before joining or after the event closes at 10 p.m. America/Toronto (03:00 UTC on December 6).
 
 ## Run locally
 
@@ -17,11 +17,11 @@ Open http://localhost:4173. For another port, run `npm run dev -- --port 4175`. 
 
 ## ChatGPT Site
 
-Build with `npm run build`. Apply the repository's Drizzle migrations to the Site's DB binding, including `0003_campus_event.sql` and `0005_sunlit_world.sql`, and publish `dist/server/index.js` through the existing Site deployment. Each event stores its board, inventories, crate cooldowns and buildings in D1. Revision-checked writes and replay identifiers keep concurrent or retried batches from collecting a reward twice. The server enforces the cutoff and retains the final board.
+Build with `npm run build`. Apply the repository's Drizzle migrations to the Site's DB binding, including `0003_campus_event.sql`, `0005_sunlit_world.sql` and `0006_player_profiles.sql`, and publish `dist/server/index.js` through the existing Site deployment. Each event stores its board, inventories, crate cooldowns and buildings in D1. Revision-checked writes and replay identifiers keep concurrent or retried batches from collecting a reward twice. The server enforces the cutoff and retains the final board.
 
 ## Play
 
-Click along a shared edge to capture land. Territory clicks have no cooldown, and three net attacks flip an enemy tile. Each campus mascot gives a short tutorial on joining for the first time. The Waterloo Goose introduces Waterloo and Oski the Bear introduces Berkeley. The brief called for a simple tutorial under ten seconds, and the in-game prompt disappears after eight seconds.
+Click a neutral area to expand toward it from your closest connected border. An order claims up to eight tiles, and available soldiers can extend it. Water and enemy territory block the route. Contested enemy tiles still take three net attacks to flip. Press **M**, right-click, or touch and hold the map to open match controls. The menu contains the command post, scores, landmarks, zoom controls and a link back to the lobby. The lobby and match controls include separate switches for music and effects. Your browser remembers the effects setting. Music starts when you turn it on.
 
 ### Crates and buildings
 
@@ -43,9 +43,13 @@ Teams earn points from land and bonus points for holding real-world objectives p
 
 The design brief called for a quick catch-up mechanism, with the trailing team staying within roughly 10% of the leader's score, and for bots to fill vacancies when a campus is understaffed. It treated the balancing rules as behind-the-scenes mechanics. The campus rally bonus raises the trailing score to at least 90% of the leader's points, depots claimed by a sufficiently trailing campus refill sooner, and bots fill team vacancies while the match is watched.
 
+## Audio
+
+Eric’s audio integration crossfades between the lobby, battlefield and results tracks. Confirmed actions have distinct effects, including landmark captures, opening a supply crate and placing a factory. Juhani Junkala (SubspaceAudio) released the three soundtrack tracks under CC0. [5 Chiptunes (Action)](https://opengameart.org/content/5-chiptunes-action)
+
 ## Sunlit Quad artwork
 
-Sunlit Quad opens with the full continent in view. Greenland is an ice-covered island beyond the playable mainland. The Landmarks menu lists 12 objectives with live ownership and takes the player to their capture tiles. **Find my front** zooms to the player's territory. The geographic artwork and its Blender generation steps are documented in [Sunlit Quad](design-review/Sunlit-Quad.md).
+Sunlit Quad has 15,000 playable tiles. Its opening view stretches the continent horizontally on wide screens while keeping Alaska, Greenland and Panama in frame. Greenland is an ice-covered island beyond the playable mainland. The Landmarks menu lists 12 objectives with live ownership and takes the player to their capture tiles. **Find my front** zooms to the player's territory. The geographic artwork and its Blender generation steps are documented in [Sunlit Quad](design-review/Sunlit-Quad.md).
 
 ## Verification
 

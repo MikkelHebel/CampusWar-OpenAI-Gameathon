@@ -18,25 +18,25 @@ test('landmark guide reads contested ownership from the shared state and jumps w
   assert.equal(monumentStatus(0),'Neutral');
   assert.equal(monumentStatus(1),'Waterloo');
   assert.equal(monumentStatus(2|(2<<2)),'Berkeley · contested');
-  const atlas={spec,base:5,canvas:{focus(){}},draw(){this.drawn=true;}};
+  const atlas={spec,baseX:8,baseY:5,canvas:{focus(){}},draw(){this.drawn=true;}};
   const {tile}=spec.landmarks[0];
   jumpToMonument(atlas,tile);
   assert.deepEqual(atlas.center,[tile%spec.width+.5,Math.floor(tile/spec.width)+.5]);
-  assert.equal(atlas.cursor,tile);assert.ok(atlas.zoom>1);assert.ok(atlas.drawn);
+  assert.equal(atlas.cursor,tile);assert.equal(atlas.zoom,8);assert.ok(atlas.drawn);
 });
 
 test('Sunlit overview keeps all landmark sprites visible and spaced at mobile width',()=>{
   const live=JSON.parse(fs.readFileSync(new URL('../public/sunlit-data/map.json',import.meta.url)));
   const terrain=fs.readFileSync(new URL('../public/sunlit-data/terrain.bin',import.meta.url));
   const monuments=groupMonuments(live.landmarks);
-  const cw=390,ch=270,{center,scale:cell}=mapFit(live,cw,ch);
-  const left=cw/2-center[0]*cell,top=ch/2-center[1]*cell;
+  const cw=390,ch=270,{center,scaleX,scaleY}=mapFit(live,cw,ch);
+  const left=cw/2-center[0]*scaleX,top=ch/2-center[1]*scaleY;
   const viewport=[-left,-top,cw-left,ch-top];
   const monumentImages=new Map(monuments.map(({art})=>{
     assert.ok(fs.existsSync(new URL('../public/sunlit-data/monument-'+art+'.webp',import.meta.url)));
     return [art,{naturalWidth:100,naturalHeight:100}];
   }));
-  const entries=layoutMonuments({spec:live,cw,monuments,monumentImages},cell,[],viewport);
+  const entries=layoutMonuments({spec:live,cw,monuments,monumentImages},scaleX,scaleY,[],viewport);
   assert.equal(entries.length,12);
   assert.ok(entries.every(({height,width})=>height>=26&&width>=26));
   for(const [i,{box:[l,t,r,b]}] of entries.entries()){
@@ -61,12 +61,38 @@ test('Sunlit fit preserves all tiles and geographic boundaries at portrait and l
     const x=tile%live.width,y=Math.floor(tile/live.width);
     assert.ok(x>=minimumX&&x+1<=maximumX&&y>=minimumY&&y+1<=maximumY);
   }
-  for(const [width,height] of [[390,720],[1440,860]]){
-    const {center,scale}=mapFit(live,width,height);
-    const x=width/2-center[0]*scale,y=height/2-center[1]*scale;
-    assert.ok(x+minimumX*scale>0&&x+maximumX*scale<width);
-    assert.ok(y+minimumY*scale>0&&y+maximumY*scale<height);
-    if(width<height)assert.ok(scale>width/live.width*1.35);
+  for(const [width,height] of [[390,720],[1440,860],[1920,900]]){
+    const {center,scaleX,scaleY}=mapFit(live,width,height);
+    const x=width/2-center[0]*scaleX,y=height/2-center[1]*scaleY;
+    assert.ok(x+minimumX*scaleX>0&&x+maximumX*scaleX<width);
+    assert.ok(y+minimumY*scaleY>0&&y+maximumY*scaleY<height);
+    assert.ok((maximumX-minimumX)*scaleX>=width*.9-1e-9);
+    if(width<height){
+      assert.equal(scaleX,scaleY);
+      assert.ok(scaleX>width/live.width*1.35);
+    }else{
+      assert.ok(scaleX>scaleY);
+      assert.ok((maximumY-minimumY)*scaleY>height*.9);
+    }
+  }
+  const standard=mapFit(spec,1440,860);
+  assert.equal(standard.scaleX,standard.scaleY);
+});
+
+test('wide landscape landmark positions follow the terrain without stretching sprite silhouettes',()=>{
+  const live=JSON.parse(fs.readFileSync(new URL('../public/sunlit-data/map.json',import.meta.url)));
+  const cw=1440,ch=860,{center,scaleX,scaleY}=mapFit(live,cw,ch);
+  const left=cw/2-center[0]*scaleX,top=ch/2-center[1]*scaleY;
+  const monuments=groupMonuments(live.landmarks);
+  const monumentImages=new Map(monuments.map(({art})=>[art,{naturalWidth:100,naturalHeight:62}]));
+  const placements=layoutMonuments({spec:live,cw,monuments,monumentImages},scaleX,scaleY,[],
+    [-left,-top,cw-left,ch-top]);
+  assert.equal(placements.length,12);
+  for(const {tile,x,y,width,height} of placements){
+    const anchor=monuments.find(group=>group.tile===tile).anchor;
+    assert.equal(x,anchor[0]*scaleX);
+    assert.equal(y,anchor[1]*scaleY);
+    assert.ok(Math.abs(width/height-100/62)<1e-9);
   }
 });
 

@@ -7,7 +7,7 @@ test('distinct taps in the same frame each issue one capture; dragging and cance
  const atlas=Object.assign(Object.create(Atlas.prototype),{
   canvas:{addEventListener:(type,fn)=>handlers.set(type,fn),setPointerCapture(){},focus(){},
    getBoundingClientRect:()=>({left:0,top:0})},
-  spec:{width:8,height:4},center:[4,2],left:0,top:0,cell:10,draw(){},queueDraw(){},
+  spec:{width:8,height:4},center:[4,2],left:0,top:0,cellX:10,cellY:10,draw(){},queueDraw(){},
   onClick:t=>captured.push(t)
  });
  atlas.bindControls();
