@@ -11,6 +11,14 @@ http.createServer(async(req,res)=>{
  try{
   const headers=new Headers();for(const key of ['origin','content-type'])if(req.headers[key])headers.set(key,req.headers[key]);
   let id=req.headers.cookie?.match(/(?:^|; )campus_preview=([a-f0-9-]{36})(?:;|$)/)?.[1];if(!id){id=randomUUID();res.setHeader('Set-Cookie','campus_preview='+id+'; HttpOnly; SameSite=Lax; Path=/');}
+  // The loopback preview already supplies an identity. Sites handles login when hosted.
+  const url = new URL(req.url, 'http://localhost');
+  if (req.method === 'GET' && url.pathname === '/signin-with-chatgpt') {
+    const returnTo = url.searchParams.get('return_to');
+    const destination = ['/clans', '/?world=classic'].includes(returnTo) ? returnTo : '/';
+    res.writeHead(303, { Location: destination }).end();
+    return;
+  }
   headers.set('oai-authenticated-user-id',id);headers.set('oai-authenticated-user-full-name','Player '+id.slice(0,4));
   let body; if(req.method==='POST'){const parts=[];for await(const chunk of req)parts.push(chunk);body=Buffer.concat(parts);}
   const request=new Request('http://'+req.headers.host+req.url,{method:req.method,headers,body});

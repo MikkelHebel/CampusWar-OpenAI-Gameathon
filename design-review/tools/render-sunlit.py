@@ -476,14 +476,35 @@ def relief(edition,scene,material):
                 for i in range(4):
                     ground.rect(x+(i-1.5)*.055,y,.027,.22,.008,tint(base,1.2))
 
-    for x,y,rx,ry in [(56,33,4.5,3.5),(48,9,2.2,.55),(52,7.9,1.05,.43),(55.4,8.9,1.4,.49)]:
-        for ix in range(int((x-rx)*4),int((x+rx)*4)+1):
-            for iy in range(int((y-ry)*4),int((y+ry)*4)+1):
-                px,py=ix/4,iy/4
-                if ((px-x)/rx)**2+((py-y)/ry)**2>.98: continue
-                ground.box(px,py,.252,.252,-1.28,-.91,
-                          tint('a6b5a0' if y>20 else '8da574',rng.uniform(.88,1.06)))
-    for x,y,bird in [(6.6,13.0,False),(58.4,17.5,True)]:
+    if "islands" in edition:
+        for band, is_ice in [("islands", False), ("ice", True)]:
+            cells={(col,row) for row,bounds in enumerate(edition[band])
+                   for left,right in zip(bounds[::2],bounds[1::2]) for col in range(left,right)}
+            for row, bounds in enumerate(edition[band]):
+                y = 40 - (row + .5) * sy
+                for left, right in zip(bounds[::2], bounds[1::2]):
+                    for col in range(left, right):
+                        x = (col + .5) * sx
+                        if is_ice:
+                            depth=sum((col+dx,row+dy) in cells for dx,dy in [(-3,0),(0,-3),(3,0),(0,3)])/4
+                            snowdrift=.5+.5*math.sin(x*1.4+y*2.1+2*math.sin(y*.61))
+                            surface=blend('8fa8ad','e6f0e7',depth*(.79+.19*snowdrift))
+                            slope=-.22+depth*(.10+.02*snowdrift)
+                        else:
+                            surface='acb5a2' if row < height*.24 else '8bac78'
+                            slope=-.49
+                        shade = 1 + .045 * math.sin(x*.97+y*1.7) + .03 * math.cos(x*.26-y*2.1)
+                        ground.box(x,y,sx*.995,sy*.995,-1.25,slope,tint(surface,shade),.71)
+    else:
+        for x,y,rx,ry in [(56,33,4.5,3.5),(48,9,2.2,.55),(52,7.9,1.05,.43),(55.4,8.9,1.4,.49)]:
+            for ix in range(int((x-rx)*4),int((x+rx)*4)+1):
+                for iy in range(int((y-ry)*4),int((y+ry)*4)+1):
+                    px,py=ix/4,iy/4
+                    if ((px-x)/rx)**2+((py-y)/ry)**2>.98: continue
+                    ground.box(px,py,.252,.252,-1.28,-.91,
+                              tint('a6b5a0' if y>20 else '8da574',rng.uniform(.88,1.06)))
+    mascots=[] if "islands" in edition else [(6.6,13.0,False),(58.4,17.5,True)]
+    for x,y,bird in mascots:
         for i in range(4):
             ground.box(x,y,2.3+i*.32,1.75+i*.19,-1.56+i*.38,-1.18+i*.38,
                        ['776753','8d6d52','a0835c','99af62'][i])
@@ -522,29 +543,51 @@ def main():
     layout.render.film_transparent=True
     asset_objects=[]
     for landmark in data['landmarks']:
-        x,row=landmark['position']
+        x,row=landmark.get('modelPosition',landmark['position'])
         y=40-row
         geometry=Mesh(landmark['name'])
         models[landmark['id']](geometry,x,y,'sunlit') if landmark['id'] in ['golden-gate','niagara','liberty'] else models[landmark['id']](geometry,x,y)
-        asset_objects.append(geometry.make(layout,material))
+        obj=geometry.make(layout,material)
+        asset_objects.append(obj)
+        if data.get('geographic'):
+            sprite=render_scene('Map sprite | '+landmark['name'],(240,240))
+            sprite.render.film_transparent=True
+            sprite.collection.objects.link(obj)
+            bounds=[Vector(point) for point in obj.bound_box]
+            focus=sum(bounds,Vector())/len(bounds)
+            cam=camera(sprite,focus,.66,1)
+            local=[cam.rotation_euler.to_matrix().transposed() @ (point-focus) for point in bounds]
+            cam.data.ortho_scale=2.22*max(max(abs(point.x),abs(point.y)) for point in local)
+            render(sprite,os.path.join(assets_dir,'map-'+landmark['id']+'.png'))
     for city in data['cities']:
         geometry=Mesh(city['name']+' skyline')
         skyline(geometry,city)
         asset_objects.append(geometry.make(layout,material))
     cam=camera(layout,center,tilt,scale)
     render(layout,os.path.join(assets_dir,'asset-overlay.png'))
+    if data.get('geographic'):
+        city_layout=render_scene('City skyline overlay',full)
+        city_layout.render.film_transparent=True
+        for obj in asset_objects[len(data['landmarks']):]:
+            city_layout.collection.objects.link(obj)
+        camera(city_layout,center,tilt,scale)
+        render(city_layout,os.path.join(assets_dir,'city-overlay.png'))
 
     def project(x,y,z=0):
         pt=world_to_camera_view(layout,cam,Vector((x,y,z)))
         return [round(pt.x*full[0],5),round((1-pt.y)*full[1],5)]
 
     artifact_points={}
+    artifact_anchors={}
     point_heights=[2.7,2.18,1.1,1.65,.70,1.1,1.65,.80,1.95,2.45,1.20,.28]
     for landmark,z in zip(data['landmarks'],point_heights):
-        x,row=landmark['position']
+        x,row=landmark.get('modelPosition',landmark['position'])
         artifact_points[landmark['id']]=project(x,40-row,z)
+        artifact_anchors[landmark['id']]=project(x,40-row)
     coords={'width':full[0],'height':full[1],'origin':project(0,40),'right':project(64,40),
             'bottom':project(0,0),'pins':artifact_points}
+    if data.get('geographic'):
+        coords['anchors']=artifact_anchors
     with open(metadata,'w') as output:
         output.write('window.sunlitProjection = '+json.dumps(coords,indent=2)+';\n')
 
@@ -556,7 +599,8 @@ def main():
         for obj in asset_objects:
             scene.collection.objects.link(obj)
 
-    for place,obj in zip(data['landmarks']+data['cities'],asset_objects):
+    closeups=[] if data.get('geographic') else zip(data['landmarks']+data['cities'],asset_objects)
+    for place,obj in closeups:
         close=render_scene('Model | '+place['name'],(620,400))
         close.collection.objects.link(obj)
         x,row=place['position']
@@ -572,7 +616,7 @@ def main():
         camera(close,(x,y,focus_z),.66,framing)
         render(close,os.path.join(assets_dir,place['id']+'.png'))
 
-    for building in data['buildings']:
+    for building in ([] if data.get('geographic') else data['buildings']):
         key=building['id']
         name=building['name']
         close=render_scene('Kit | '+name,(620,400))
@@ -592,7 +636,7 @@ def main():
             camera(token,(0,0,.30),.70,2.85)
             render(token,os.path.join(assets_dir,'fort-token.png'))
 
-    bpy.context.window.scene=bpy.data.scenes['Sunlit Quad | 10000 tiles']
+    bpy.context.window.scene=bpy.data.scenes['Sunlit Quad | '+next(iter(data['editions']))+' tiles']
     bpy.data.scenes.remove(default)
     for screen in bpy.data.screens:
         for area in screen.areas:

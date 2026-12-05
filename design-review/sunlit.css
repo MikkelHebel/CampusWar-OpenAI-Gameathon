@@ -39,3 +39,4 @@
   .sunlit-toolbar button { font-size: 12px; }
   #atlas { height: 56vh; min-height: 390px; }
 }
+.sunlit-lab [hidden] { display: none; }

@@ -1,20 +1,35 @@
-import {groupMonuments,loadMonumentImages,drawMonuments} from './monuments.js';
+import {groupMonuments,loadMonumentImages,drawMonuments,placeMapBadge} from './monuments.js';
 import {drawBuilding} from './sunlit.js';
 const colors = ['','#f4c15d','#76bdff'];
 const teamNames = ['','Waterloo','Berkeley'];
 const countries = [['C A N A D A',78,11],['U N I T E D   S T A T E S',85,53],['M E X I C O',78,80]];
 const seas = [['Pacific Ocean',17,63],['Gulf of Mexico',98,76],['Atlantic Ocean',146,52]];
+const cityOffsets=[[22,-12],[22,10],[0,-20],[0,14],[32,-10],[-12,-22],[24,22],[-22,22]]
+  .flatMap(([x,y])=>[[x,y],[-x,y]]);
+for(const radius of [40,54,70,87]){
+  for(let step=0;step<12;step++){
+    const angle=step*Math.PI/6;
+    cityOffsets.push([Math.round(radius*Math.cos(angle)),Math.round(radius*Math.sin(angle))]);
+  }
+}
+
+export function mapFit(spec,width,height){
+  const [left,top,right,bottom]=spec.fitBounds??[0,0,spec.width,spec.height];
+  const padding=spec.fitBounds?Math.min(26,Math.min(width,height)*.05):0;
+  return {center:[(left+right)/2,(top+bottom)/2],
+    scale:Math.min((width-2*padding)/(right-left),(height-2*padding)/(bottom-top))};
+}
 
 export class Atlas {
   constructor(canvas,spec,terrain,relief,onClick) {
     Object.assign(this,{canvas,spec,terrain,relief,onClick});
     this.monuments=groupMonuments(spec.landmarks);
-    this.monumentImages=loadMonumentImages(this.monuments,()=>this.queueDraw());
+    this.monumentImages=loadMonumentImages(this.monuments,()=>this.queueDraw(),spec.edition);
     this.ctx=canvas.getContext('2d');
     this.state=new Uint8Array(terrain.length);
     this.team=0;
     this.zoom=1;
-    this.center=[spec.width/2,spec.height/2];
+    this.center=mapFit(spec,canvas.clientWidth,canvas.clientHeight).center;
     this.cursor=-1;
     this.bindControls();
     this.resizeObserver=new ResizeObserver(()=>this.draw());
@@ -28,7 +43,14 @@ export class Atlas {
   }
   at(clientX,clientY) {
     const r=this.canvas.getBoundingClientRect();
-    const x=Math.floor((clientX-r.left-this.left)/this.cell), y=Math.floor((clientY-r.top-this.top)/this.cell);
+    const lx=clientX-r.left-this.left,ly=clientY-r.top-this.top;
+    // At overview scales the landmark sprites offer a usable touch target.
+    // At tactical scales the exact tile beneath the pointer wins instead.
+    if(this.cell<8){
+      const landmark=this.monumentHits?.findLast(({box:[l,t,r,b]})=>lx>=l&&lx<r&&ly>=t&&ly<b);
+      if(landmark)return landmark.tile;
+    }
+    const x=Math.floor(lx/this.cell), y=Math.floor(ly/this.cell);
     return x<0||y<0||x>=this.spec.width||y>=this.spec.height?-1:y*this.spec.width+x;
   }
   report(tile) {
@@ -40,7 +62,7 @@ export class Atlas {
     const kind=this.spec.homes.includes(tile)?'Campus base':!this.land(tile)?'Impassable':(teamNames[v&3]||'Neutral land');
     el.textContent=kind+' · '+(tile%this.spec.width)+', '+Math.floor(tile/this.spec.width)+(v>>2?' · '+(v>>2)+'/3':'');
   }
-  fit(){this.zoom=1;this.center=[this.spec.width/2,this.spec.height/2];this.draw();}
+  fit(){this.zoom=1;this.center=mapFit(this.spec,this.cw,this.ch).center;this.draw();}
   focus(team) {
     if (!team) return;
     const w=this.spec.width, other=this.spec.homes[2-team], ox=other%w, oy=Math.floor(other/w);
@@ -72,9 +94,10 @@ export class Atlas {
     if(!cw||!ch)return;
     const dpr=Math.min(2,window.devicePixelRatio||1);
     if(c.width!==Math.round(cw*dpr)||c.height!==Math.round(ch*dpr)){c.width=Math.round(cw*dpr);c.height=Math.round(ch*dpr);}
-    this.base=Math.min(cw/w,ch/h);
+    const camera=mapFit(this.spec,cw,ch);
+    this.base=camera.scale;
     const s=this.cell=this.base*this.zoom;
-    this.center=this.center.map((v,i)=>{const size=i?h:w,half=(i?ch:cw)/(2*s);return half>=size/2?size/2:Math.max(half,Math.min(size-half,v));});
+    this.center=this.zoom===1?camera.center:this.center.map((v,i)=>{const size=i?h:w,half=(i?ch:cw)/(2*s);return half>=size/2?size/2:Math.max(half,Math.min(size-half,v));});
     const left=this.left=cw/2-this.center[0]*s,top=this.top=ch/2-this.center[1]*s;
     g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#34788a';g.fillRect(0,0,cw,ch);
     g.save();g.translate(left,top);g.drawImage(this.relief,0,0,w*s,h*s);
@@ -99,24 +122,25 @@ export class Atlas {
       if(steps){g.strokeStyle=colors[3-owner];g.lineWidth=Math.max(2,s*.12);g.beginPath();g.arc((x+.5)*s,(y+.5)*s,s*.30,-Math.PI/2,(-.5+steps*2/3)*Math.PI);g.stroke();}
     }
     g.textAlign='center';
-    if(this.zoom<2){
+    if(this.zoom<2&&!this.spec.edition){
       g.font='bold '+Math.max(9,Math.min(18,s*2.25))+'px Georgia,serif';g.fillStyle='#31443cbd';
       for(const [name,x,y] of countries)g.fillText(name,x*s,y*s);
       g.font='italic '+Math.max(10,Math.min(16,s*2))+'px Georgia,serif';g.fillStyle='#adc7c4af';
       for(const [name,x,y] of seas)g.fillText(name,x*s,y*s);
     }
+    const viewport=[-left+3,-top+3,cw-left-3,ch-top-3],occupied=[];
     this.spec.homes.forEach((t,i)=>{
       const x=(t%w+.5)*s,y=(Math.floor(t/w)+.5)*s;
       g.strokeStyle=colors[i+1];g.fillStyle='#1c302e';g.lineWidth=2;g.beginPath();g.arc(x,y,5,0,2*Math.PI);g.fill();g.stroke();
       const name=teamNames[i+1];g.font='600 13px system-ui';const tw=g.measureText(name).width+18;
-      let labelX=x-tw/2,labelY=y-34;
+      const labelX=x-tw/2,labelY=y-34;
       g.fillStyle='#19272bea';g.beginPath();g.roundRect(labelX,labelY,tw,23,4);g.fill();
       g.fillStyle=colors[i+1];g.fillText(name,x,labelY+16);
+      occupied.push([labelX,labelY,labelX+tw,labelY+23]);
     });
-    drawMonuments(this,g,s);
     for(const o of this.objects??[]){
       const x=(o.tile%w+.5)*s,y=(Math.floor(o.tile/w)+.5)*s;
-      if(o.kind&&drawBuilding(g,this.models,o.kind,x,y,Math.min(52,Math.max(13,s*1.8))))continue;
+      if(o.kind&&drawBuilding(g,this.models,o.kind,x,y,Math.min(52,Math.max(13,s*1.8)),o.rarity,this.spec.buildingKinds))continue;
       if(o.depot){
         const k=Math.min(8,Math.max(4,s*.32));g.fillStyle=o.ready?'#bd8d4c':'#717b71';g.strokeStyle='#343b34';g.lineWidth=1;
         g.fillRect(x-k,y-k,k*2,k*2);g.strokeRect(x-k,y-k,k*2,k*2);
@@ -125,9 +149,54 @@ export class Atlas {
       }
       g.fillStyle='#233236';g.fillRect(x-5,y-6,11,12);g.fillStyle='#ffe8a6';g.textAlign='center';g.font='bold 11px monospace';g.fillText(o.label,x,y+4);
     }
+    this.drawRegionLabels(g,s,occupied,viewport);
+    drawMonuments(this,g,s,occupied,viewport);
+    this.drawCities(g,s,occupied,viewport);
     if(this.cursor>=0){g.strokeStyle='#faf8e4';g.lineWidth=1.5;g.strokeRect((this.cursor%w)*s+.5,Math.floor(this.cursor/w)*s+.5,s-1,s-1);}
     g.restore();document.querySelector('#scale').textContent=this.zoom.toFixed(1)+'×';
     this.report(this.cursor);
+  }
+  drawRegionLabels(g,s,occupied,viewport){
+    const [left,top,right,bottom]=viewport;
+    g.textAlign='center';g.textBaseline='middle';
+    g.font='700 '+(this.cw<500?11:14)+'px system-ui';
+    for(const {name,anchor:[col,row]} of this.spec.labels??[]){
+      const x=col*s,y=row*s;
+      if(x<left||x>right||y<top||y>bottom)continue;
+      const width=g.measureText(name).width+10;
+      const box=placeMapBadge([x-width/2,y-8],width,16,occupied,viewport,[[0,0],[0,-12],[0,12]]);
+      const center=box[0]+width/2, middle=box[1]+8;
+      g.fillStyle='#f2f4deea';g.strokeStyle='#f2f4deea';g.lineWidth=4;
+      g.strokeText(name,center,middle);
+      g.fillStyle='#314a50';g.fillText(name,center,middle);
+      occupied.push(box);
+    }
+    g.textBaseline='alphabetic';
+  }
+  drawCities(g,s,occupied,viewport){
+    const cities=this.spec.cities;
+    if(!cities)return;
+    const major=new Set(['new-york','toronto','san-francisco','los-angeles','vancouver']);
+    const [left,top,right,bottom]=viewport;
+    g.font='bold '+(this.cw<500?10:12)+'px system-ui';g.textAlign='left';g.textBaseline='middle';
+    for(const city of [...cities].sort((a,b)=>Number(major.has(b.id))-Number(major.has(a.id)))){
+      if(this.zoom<2&&!major.has(city.id))continue;
+      const x=city.position[0]*this.spec.width/64*s,y=city.position[1]*this.spec.height/40*s;
+      if(x<left||x>right||y<top||y>bottom)continue;
+      const textWidth=g.measureText(city.name).width;
+      const box=placeMapBadge([x-textWidth/2-2,y-7],textWidth+4,14,occupied,viewport,cityOffsets);
+      if(occupied.some(([l,t,r,b])=>box[0]<r&&box[2]>l&&box[1]<b&&box[3]>t))continue;
+      occupied.push(box);
+      g.fillStyle='#fff0d1';g.fillRect(x-2,y-2,4,4);
+      const labelX=box[0]+2,labelY=box[1]+7;
+      if(Math.hypot(labelX+textWidth/2-x,labelY-y)>22){
+        g.beginPath();g.moveTo(x,y);g.lineTo(labelX+textWidth/2,labelY);
+        g.strokeStyle='#e0cda6';g.lineWidth=.85;g.stroke();
+      }
+      g.strokeStyle='#213e40';g.lineWidth=3;g.strokeText(city.name,labelX,labelY);
+      g.fillText(city.name,labelX,labelY);
+    }
+    g.textAlign='center';g.textBaseline='alphabetic';
   }
   bindControls(){
     const c=this.canvas;

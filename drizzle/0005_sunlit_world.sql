@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS sunlit_world (
+  id TEXT PRIMARY KEY NOT NULL,
+  revision INTEGER NOT NULL,
+  state TEXT NOT NULL
+);

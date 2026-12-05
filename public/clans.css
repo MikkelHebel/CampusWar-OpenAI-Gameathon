@@ -1,0 +1,80 @@
+main { padding-bottom: 2rem; }
+#account { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; font-size: .9rem; }
+#account a { text-underline-offset: .2rem; }
+.layout { display: grid; grid-template-columns: minmax(0, 2.5fr) minmax(16rem, 1fr); gap: 1rem; align-items: start; }
+.directory, .side { min-width: 0; padding: 1.1rem; border: 1px solid var(--edge); border-top: 3px solid var(--sun); border-radius: .7rem; background: var(--panel); }
+.directory h2, .side h2 { font-size: 1.25rem; line-height: 1.15; }
+.side h3 { margin: .8rem 0 .25rem; overflow-wrap: anywhere; }
+.muted, .status, #directory-count, #profile-status { color: var(--muted); font-size: .9rem; line-height: 1.45; }
+#profile-status { margin-bottom: .5rem; }
+#profile-status:empty, .status:empty, .form-message:empty { display: none; }
+.directory > p, .side .muted { margin-top: .5rem; }
+#guest-clans { max-width: 36rem; }
+#guest-clans .main-action { display: inline-flex; width: auto; margin-top: 1rem; }
+
+main button, dialog button, input, select, textarea {
+  padding: .55rem .75rem;
+  border: 1px solid var(--edge);
+  border-radius: .4rem;
+  background: #24304e;
+  color: var(--ink);
+  font: inherit;
+}
+button:disabled { opacity: .55; }
+main button, dialog button { font-size: .9rem; font-weight: 700; }
+button.primary { background: var(--sun); color: #252519; border-color: var(--sun); }
+main button:hover:not(:disabled), dialog button:hover:not(:disabled) { border-color: var(--sun); }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--sun); outline-offset: 2px; }
+.username-button { max-width: 18rem; overflow-wrap: anywhere; }
+.toolbar, .filters, .dialog-actions { display: flex; align-items: center; gap: .6rem; }
+.toolbar { justify-content: space-between; margin-bottom: .9rem; }
+#directory-count { margin-top: .25rem; }
+.filters { margin-bottom: .9rem; }
+.filters input { min-width: 0; flex: 1; }
+.status { margin-bottom: .65rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.clan-list { display: grid; gap: .65rem; }
+.clan-card {
+  display: grid;
+  grid-template-columns: clamp(7.5rem, 25%, 12rem) minmax(0, 1fr);
+  border: 1px solid var(--edge); border-radius: .5rem; overflow: hidden;
+  background: #202b48;
+}
+.clan-banner {
+  display: flex; align-items: center; position: relative; isolation: isolate;
+  min-height: 4.5rem; padding: .85rem; overflow: hidden;
+  background: var(--clan-color); color: var(--clan-ink);
+}
+.clan-banner::after {
+  content: ""; position: absolute; z-index: -1; inset: 0 0 0 78%;
+  clip-path: polygon(45% 0, 100% 0, 100% 100%, 0 100%);
+  background: repeating-linear-gradient(112deg, var(--clan-secondary, color-mix(in srgb, var(--clan-color), #171f39 50%)) 0 14px, transparent 14px 20px);
+}
+.clan-banner h3 { max-width: 90%; margin: 0; font-size: 1.05rem; letter-spacing: -.025em; overflow-wrap: anywhere; }
+.clan-body { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding: .65rem .8rem; }
+.row-copy { flex: 1 1 9rem; min-width: 0; overflow-wrap: anywhere; }
+.card-tags, .row-actions, .invite-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.card-tags { margin: .2rem 0; }
+.badge { font-size: .77rem; color: var(--muted); }
+.card-tags .badge { padding: .12rem .4rem; border: 1px solid var(--edge); border-radius: .35rem; }
+.row-actions { gap: .4rem .65rem; }
+.win-total { color: var(--sun); font-size: .88rem; font-weight: 750; }
+.members { margin: .65rem 0; padding-left: 1.2rem; overflow-wrap: anywhere; }
+#my-clan > button, .invite-controls button { margin: .5rem .3rem 0 0; }
+.invite-code { display: grid; gap: .3rem; margin-top: .6rem; }
+dialog form, dialog label { display: grid; gap: .35rem; }
+dialog form { gap: .8rem; }
+dialog :is(input, select, textarea) { width: 100%; min-width: 0; }
+dialog input[type="color"] { width: 5rem; padding: .23rem; height: 2.5rem; }
+dialog p { margin: 0; }
+.dialog-actions { justify-content: flex-end; }
+.form-message { color: #ffcab3; }
+@media (max-width: 720px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 440px) {
+  .clan-card { grid-template-columns: clamp(7rem, 36%, 8.2rem) minmax(0, 1fr); }
+  .filters { flex-wrap: wrap; }
+  .filters input { flex-basis: 100%; }
+}

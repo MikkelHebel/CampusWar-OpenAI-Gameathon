@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CampusWar | Multiplayer lobby</title>
+  <title>CampusWar | Live battlefield</title>
   <link rel="stylesheet" href="/style.css">
   <script src="/client.js" defer></script>
   <script src="/match-client.js" defer></script>
@@ -13,60 +13,97 @@
     <div class="bar-inner">
       <a class="wordmark" href="/"><span class="brand-icon" aria-hidden="true">C</span> CampusWar</a>
       <nav class="top-nav" aria-label="CampusWar">
-        <a id="tab-lobby" href="#lobbies" aria-current="page">Lobbies</a>
+        <a id="tab-battle" href="#battle" aria-current="page">Battle</a>
         <a id="tab-clan" href="#clans">Clans</a>
       </nav>
       <div id="account"><a href="/signin-with-chatgpt?return_to=%2F" target="_top">Sign in with ChatGPT</a></div>
     </div>
   </header>
   <main>
-    <section class="hero" aria-labelledby="title">
-      <div class="hero-content">
-        <h1 id="title">Multiplayer lobby</h1>
-        <p id="hero-description">Find a room, bring your teammates together, or start a clan.</p>
-      </div>
-      <div class="grid-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-    </section>
-    <section id="scheduled" class="directory scheduled" aria-labelledby="scheduled-title">
-      <div class="toolbar">
-        <div><h2 id="scheduled-title">Next matches</h2><p class="muted">New matches start every minute with four bots.</p></div>
-        <strong id="queue-clock" class="match-clock" aria-label="Time until matches start">—</strong>
-      </div>
-      <div id="match-rooms" class="match-rooms"></div>
-      <p id="queue-status" class="status" role="status">Loading scheduled matches…</p>
-      <div id="match-tickets" class="match-tickets"></div>
-    </section>
-    <div class="layout">
-      <section class="directory" aria-labelledby="directory-title">
-        <div class="toolbar">
-          <div><h2 id="directory-title">Open lobbies</h2><p id="directory-count"></p></div>
-          <button id="new-group" class="primary" type="button" disabled>Create lobby</button>
+    <section id="battle-view" aria-labelledby="battle-title">
+      <div class="battle-top">
+        <div>
+          <h1 id="battle-title">Live battlefield</h1>
+          <p id="battle-status" class="status" role="status">Connecting to the shared game…</p>
         </div>
-        <div class="filters">
-          <label class="sr-only" for="search">Search directory</label>
-          <input type="search" id="search" placeholder="Search lobbies">
-          <label class="sr-only" for="filter">Filter by category</label>
-          <select id="filter"><option value="">All categories</option></select>
-        </div>
-        <p id="status" class="status" role="status">Connecting to CampusWar…</p>
-        <div id="groups"></div>
+        <button id="join-battle" class="primary" type="button" disabled>Join battle</button>
+      </div>
+      <section class="sunlit-feature" aria-labelledby="sunlit-heading">
+        <div><h2 id="sunlit-heading">Sunlit Quad</h2><p>15,000 playable tiles across North America.</p></div>
+        <a class="primary sign-in-action" href="/sunlit?join=1">Start Sunlit Quad</a>
       </section>
-      <aside aria-label="Your memberships">
-        <section class="side"><h2>Your lobby</h2><div id="my-lobby"><p class="muted">You haven’t joined a lobby.</p></div></section>
-        <section class="side"><h2>Your clan</h2><div id="my-clan"><p class="muted">You haven’t joined a clan.</p></div></section>
-      </aside>
+      <div class="battle-grid">
+        <section class="map-panel" aria-label="Battle map">
+          <canvas id="board" tabindex="0" aria-label="Territory map. Use arrow keys to move the cursor and Enter to select a tile."></canvas>
+          <p id="tile-status" class="muted" aria-live="polite"></p>
+          <p id="battle-help" class="muted">Select your territory, then a target. Troops can cross allied land. Forts can only be built on your own tiles.</p>
+        </section>
+        <aside class="battle-info" aria-label="Battle controls and standings">
+          <section class="side">
+            <h2>Territory standings</h2>
+            <p id="battle-population" class="muted"></p>
+            <div id="battle-scores"></div>
+            <p id="score-status" class="muted" hidden>Next clan scoring check in <strong id="battle-clock" class="match-clock"></strong>.</p>
+          </section>
+          <section class="side">
+            <button id="build-fort" type="button" disabled>Build fort (10 troops)</button>
+            <p id="battle-action" class="status" role="status"></p>
+          </section>
+        </aside>
+      </div>
+    </section>
+    <div id="clans-view" hidden>
+      <section class="hero" aria-labelledby="clan-heading">
+        <div class="hero-content">
+          <h1 id="clan-heading">Clan headquarters</h1>
+          <p>Choose a school clan or create one with your teammates.</p>
+        </div>
+        <div class="grid-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </section>
+      <section id="guest-clans" class="directory guest-clans" hidden aria-labelledby="guest-clan-title">
+        <h2 id="guest-clan-title">Join a clan</h2>
+        <p class="muted">Sign in with ChatGPT to join a clan and earn clan wins.</p>
+        <a class="primary sign-in-action" href="/signin-with-chatgpt?return_to=%2F%23clans" target="_top">Sign in with ChatGPT</a>
+      </section>
+      <div id="account-layout" class="layout">
+        <section class="directory" aria-labelledby="directory-title">
+          <div class="toolbar">
+            <div><h2 id="directory-title">Clan directory</h2><p id="directory-count"></p></div>
+            <button id="new-group" class="primary" type="button" disabled>Create clan</button>
+          </div>
+          <div class="filters">
+            <label class="sr-only" for="search">Search clans</label>
+            <input type="search" id="search" placeholder="Search clans">
+            <label class="sr-only" for="filter">Filter by category</label>
+            <select id="filter"><option value="">All categories</option></select>
+          </div>
+          <p id="status" class="status" role="status"></p>
+          <div id="groups" class="clan-list"></div>
+        </section>
+        <aside aria-label="Your clan">
+          <section class="side"><h2>Your clan</h2><div id="my-clan"><p class="muted">You haven’t joined a clan.</p></div></section>
+        </aside>
+      </div>
     </div>
   </main>
+  <dialog id="username-dialog" aria-labelledby="username-title">
+    <form id="username-form">
+      <h2 id="username-title">Change username</h2>
+      <label>Username<input name="username" required minlength="3" maxlength="24" autocomplete="off" spellcheck="false"></label>
+      <p id="rename-cooldown" class="muted"></p>
+      <p id="username-message" class="form-message" role="status"></p>
+      <div class="dialog-actions"><button type="button" id="cancel-username">Cancel</button><button id="save-username" class="primary" type="submit">Save username</button></div>
+    </form>
+  </dialog>
   <dialog id="create-dialog" aria-labelledby="dialog-title">
     <form id="create-form">
-      <h2 id="dialog-title">Create lobby</h2>
+      <h2 id="dialog-title">Create clan</h2>
       <label>Name<input name="name" required minlength="3" maxlength="36"></label>
       <label>Description <span class="muted">(optional)</span><textarea name="description" rows="3" maxlength="140"></textarea></label>
       <label>Category<select name="category" required></select></label>
-      <label id="access-label" hidden>Clan access<select name="joinPolicy"><option value="open">Open</option><option value="invite">Invite only</option></select></label>
-      <label id="clan-color-label" hidden>Clan color<input type="color" name="color" value="#c2f672"></label>
-      <label id="capacity-label">Players<select name="capacity"><option>2</option><option>4</option><option selected>8</option><option>12</option></select></label>
-      <p id="form-message" role="status"></p>
+      <label>Clan access<select name="joinPolicy"><option value="open">Open</option><option value="invite">Invite only</option></select></label>
+      <label>Clan color<input type="color" name="color" value="#c2f672"></label>
+      <p id="form-message" class="form-message" role="status"></p>
       <div class="dialog-actions"><button type="button" id="cancel-create">Cancel</button><button class="primary" type="submit">Create</button></div>
     </form>
   </dialog>
@@ -74,7 +111,7 @@
     <form id="join-form">
       <h2 id="join-title">Join clan</h2>
       <label>Invite code<input name="code" required maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-      <p id="join-message" role="status"></p>
+      <p id="join-message" class="form-message" role="status"></p>
       <div class="dialog-actions"><button type="button" id="cancel-join">Cancel</button><button class="primary" type="submit">Join clan</button></div>
     </form>
   </dialog>
@@ -82,28 +119,9 @@
     <form id="color-form">
       <h2 id="color-title">Change clan color</h2>
       <label>Clan color<input type="color" name="color" required></label>
-      <p id="color-message" role="status"></p>
+      <p id="color-message" class="form-message" role="status"></p>
       <div class="dialog-actions"><button type="button" id="cancel-color">Cancel</button><button class="primary" type="submit">Save color</button></div>
     </form>
-  </dialog>
-  <dialog id="battle" aria-labelledby="battle-title">
-    <div class="battle-top">
-      <div><h2 id="battle-title">Match</h2><p id="battle-status" class="status" role="status"></p></div>
-      <strong id="battle-clock" class="match-clock"></strong>
-      <button id="battle-close" type="button">Back to lobbies</button>
-    </div>
-    <div class="battle-grid">
-      <div>
-        <canvas id="board" tabindex="0" aria-label="Territory map. Use arrow keys to move the cursor and Enter to select a tile."></canvas>
-        <p id="tile-status" class="muted" aria-live="polite"></p>
-        <p id="battle-help" class="muted">Select one of your tiles, then a target. You can send troops through connected allied land. Build forts only on tiles you own.</p>
-      </div>
-      <aside class="battle-info">
-        <div id="battle-scores" aria-label="Territory standings"></div>
-        <button id="build-fort" type="button" disabled>Build fort (10 troops)</button>
-        <p id="battle-action" class="status" role="status"></p>
-      </aside>
-    </div>
   </dialog>
 </body>
 </html>

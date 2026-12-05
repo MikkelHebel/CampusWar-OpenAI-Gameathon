@@ -4,11 +4,13 @@ const $ = id => document.getElementById(id);
 const design = window.sunlitDesign;
 const projection = window.sunlitProjection;
 const canvas = $("atlas");
+const liveEdition = document.body.dataset.live;
+const sizes = liveEdition ? [15000] : design.sizes;
 const context = canvas.getContext("2d", { alpha: false });
 const camera = { x: 0, y: 0, scale: 1, fit: 1, width: 0, height: 0, dpr: 1 };
 const colors = ["#efc268", "#e6ca79", "#d88782", "#8bb5e0", "#b6a4d5"];
-const editions = new Map(design.sizes.map(count => [count, prepare(count)]));
-const art = new Map(design.sizes.map(count => [count, artwork("terrain-" + count)]));
+const editions = new Map(sizes.map(count => [count, prepare(count)]));
+const art = new Map(sizes.map(count => [count, artwork("terrain-" + count)]));
 const assets = artwork("asset-overlay");
 const fortToken = artwork("fort-token");
 const majorCities = new Set(["new-york", "toronto", "san-francisco", "los-angeles", "vancouver"]);
@@ -18,6 +20,10 @@ const numbers = new Intl.NumberFormat("en-US");
 const pixelRatioLimit = 2;
 
 let edition, match, active, cursor, targets, running, elapsed, startTime, indicatorHits;
+let ownSeat = liveEdition ? 0 : 1;
+let livePending = false;
+let liveRevision = -1;
+let liveScoring = 0;
 let pointer = null;
 let frame = 0;
 
@@ -63,6 +69,7 @@ function modelCard(place, monument) {
     landmarkCards.set(place.id, status);
   }
   article.querySelector("button").addEventListener("click", () => {
+    if (!match) return;
     if (monument) {
       cursor = edition.claims[place.id];
       const tile = tilePosition(cursor);
@@ -181,16 +188,20 @@ function tileAt(x, y) {
 function landmarkOwnership(id) {
   const tile = match.board[edition.claims[id]];
   if (!tile[0]) return "neutral";
-  return edition.rules.allied(match, 1, tile[0]) ? "team" : "rival";
+  return friendly(tile[0]) ? "team" : "rival";
 }
 
 function ownershipLabel(status) {
   return { neutral: "Neutral · Open to claim", team: "Held by your team", rival: "Held by a rival" }[status];
 }
 
+function friendly(owner) {
+  return ownSeat > 0 && owner > 0 && edition.rules.allied(match, ownSeat, owner);
+}
+
 function updateTargets() {
   targets = new Set();
-  if (active === null || match.done || match.board[active]?.[0] !== 1 || match.board[active][1] < 3) return;
+  if (active === null || match.done || match.board[active]?.[0] !== ownSeat || match.board[active][1] < 3) return;
   const queue = [active];
   const visited = new Set(queue);
   for (let i = 0; i < queue.length; i++) {
@@ -199,9 +210,9 @@ function updateTargets() {
       visited.add(next);
       const tile = match.board[next];
       if (!tile) continue;
-      const ally = edition.rules.allied(match, 1, tile[0]);
+      const ally = friendly(tile[0]);
       if (ally) queue.push(next);
-      if (tile[0] === 1 || !ally) targets.add(next);
+      if (tile[0] === ownSeat || !ally) targets.add(next);
     }
   }
 }
@@ -211,16 +222,24 @@ function setMessage(message) {
 }
 
 function updatePanel() {
-  for (const count of design.sizes) $("edition-" + count).setAttribute("aria-pressed", count === edition.count);
+  if (liveEdition) {
+    $("clock").textContent = match?.hasLand ? "In battle" : ownSeat ? "Respawn" : "Join battle";
+    $("clock").disabled = livePending || match?.hasLand === true;
+    $("map-time").textContent = liveScoring > 0 ? formatSeconds(Math.ceil((liveScoring - Date.now()) / 1000)) : "";
+  }
+  if (!match) return;
+  for (const count of sizes) $("edition-" + count).setAttribute("aria-pressed", count === edition.count);
   $("map-status").textContent = numbers.format(edition.count) + " land tiles · " + edition.width + " × " + edition.height;
   const seconds = Math.max(0, Math.ceil((edition.rules.matchDuration - elapsed) / 1000));
-  $("map-time").textContent = match.done ? "Final" : Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
-  $("clock").textContent = running ? "Pause clock" : "Run clock";
-  $("clock").setAttribute("aria-pressed", running);
-  $("clock").disabled = match.done;
+  if (!liveEdition) {
+    $("map-time").textContent = match.done ? "Final" : formatSeconds(seconds);
+    $("clock").textContent = running ? "Pause clock" : "Run clock";
+    $("clock").setAttribute("aria-pressed", running);
+    $("clock").disabled = match.done;
+  }
   const tile = active === null ? null : match.board[active];
   $("selection").textContent = tile ? tile[1] + " troops selected" + (tile[2] ? " · Fort" : "") : "Select a tile your team controls";
-  $("fort").disabled = !tile || tile[0] !== 1 || tile[1] < 10 || !!tile[2] || match.done;
+  $("fort").disabled = !tile || tile[0] !== ownSeat || tile[1] < 10 || !!tile[2] || match.done;
   for (const [id, status] of landmarkCards) {
     const next = landmarkOwnership(id);
     if (status.dataset.owner === next) continue;
@@ -229,8 +248,62 @@ function updatePanel() {
   }
 }
 
+function formatSeconds(seconds) {
+  const time = Math.max(0, seconds);
+  return Math.floor(time / 60) + ":" + String(time % 60).padStart(2, "0");
+}
+
+async function liveRequest(action) {
+  if (livePending) return;
+  livePending = true;
+  if (action) updatePanel();
+  try {
+    const response = await fetch("/api/sunlit", action && {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...action, edition: liveEdition })
+    });
+    const world = await response.json();
+    if (!response.ok) throw new Error(world.error || "Couldn’t reach the battlefield.");
+    if (world.edition !== liveEdition || world.width !== edition.width || world.height !== edition.height) {
+      throw new Error("Sunlit Quad has changed. Reload the page to enter it.");
+    }
+    if (world.revision < liveRevision) return;
+    liveRevision = world.revision;
+    const previouslyHadLand = match?.hasLand;
+    ownSeat = world.seat;
+    const players = [];
+    for (const player of world.players) players[player.seat - 1] = player;
+    match = { ...world, players };
+    liveScoring = Date.now() + world.nextScoreAt - world.now;
+    if (active !== null && (!ownSeat || world.board[active]?.[0] !== ownSeat)) active = null;
+    if (!previouslyHadLand && world.hasLand) {
+      active = world.board.findIndex(tile => tile?.[0] === ownSeat && tile[1] >= 10);
+      if (active < 0) active = world.board.findIndex(tile => tile?.[0] === ownSeat);
+      cursor = active;
+      const point = tilePosition(active);
+      zoomTo(playableScale(), point.x + edition.tileWidth / 2, point.y + edition.tileHeight / 2);
+      setMessage("You’re in. Choose a highlighted tile to send troops.");
+    } else if (action?.action === "move") {
+      const landmark = design.landmarks.find(place => edition.claims[place.id] === action.target);
+      setMessage(landmark && friendly(world.board[action.target]?.[0]) ? landmark.name + " is held by your team." : "Move resolved.");
+    } else if (action?.action === "fort") {
+      setMessage("Fort built. It adds 4 defense.");
+    } else if (!world.hasLand && world.seat && previouslyHadLand) {
+      setMessage("Your territory was captured. Respawn to return to the battle.");
+    }
+    updateTargets();
+    queueDraw();
+  } catch (error) {
+    setMessage(error.message);
+  } finally {
+    livePending = false;
+    updatePanel();
+  }
+}
+
 function choose(index, monument = null) {
-  if (match.done || index === null) return;
+  if (!match || match.done || index === null) return;
   cursor = index;
   const tile = match.board[index];
   if (!tile) {
@@ -239,13 +312,17 @@ function choose(index, monument = null) {
     active = null;
     setMessage("Selection cleared.");
   } else if (active !== null && targets.has(index)) {
+    if (liveEdition) {
+      liveRequest({ action: "move", source: active, target: index });
+      return;
+    }
     const before = tile[0];
     const error = edition.rules.deployTroops(match, 1, active, index);
     const capturedLandmark = design.landmarks.find(place => edition.claims[place.id] === index);
     setMessage(error ?? (before === 1 ? "Troops reinforced." : match.board[index][0] === 1
       ? capturedLandmark ? capturedLandmark.name + " captured. Its marker cleared." : "Territory captured."
       : "The defender held."));
-  } else if (tile[0] === 1) {
+  } else if (ownSeat && tile[0] === ownSeat) {
     active = index;
     setMessage("Choose a highlighted tile to deploy, or build a fort here.");
   } else {
@@ -308,7 +385,7 @@ function queueDraw() {
 
 function draw() {
   frame = 0;
-  if (!match || !camera.width) return;
+  if (!edition || !camera.width) return;
   const { dpr, scale, width, height } = camera;
   context.setTransform(dpr, 0, 0, dpr, 0, 0);
   context.fillStyle = "#386f84";
@@ -329,14 +406,14 @@ function draw() {
   for (let y = y0; y <= y1; y++) {
     for (let x = x0; x <= x1; x++) {
       const index = y * edition.width + x;
-      const tile = match.board[index];
+      const tile = match?.board[index];
       if (!tile) continue;
       const [owner, troops, fort] = tile;
       const px = originX + x * tw;
       const py = originY + y * th;
       if (owner) {
         context.globalAlpha = .79;
-        context.fillStyle = colors[owner - 1];
+        context.fillStyle = liveEdition ? match.players[owner - 1].color : colors[owner - 1];
         context.fillRect(px, py, tw + .12, th + .12);
         context.globalAlpha = 1;
         if (tw * scale > 14) counters.push([px + tw / 2, py + th / 2, troops, fort]);
@@ -348,7 +425,7 @@ function draw() {
   context.strokeStyle = "#f9e4a7";
   context.setLineDash([2.5 / scale, 1.8 / scale]);
   for (const index of targets) {
-    if (match.board[index][0] === 1) continue;
+    if (match.board[index][0] === ownSeat) continue;
     const { x, y } = tilePosition(index);
     if (tw * scale > 8) context.strokeRect(x + 1, y + 1, tw - 2, th - 2);
   }
@@ -388,7 +465,7 @@ function drawAnnotations() {
   const markerBoxes = [];
   indicatorHits = [];
   for (const landmark of design.landmarks) {
-    const state = landmarkOwnership(landmark.id);
+    const state = match ? landmarkOwnership(landmark.id) : "neutral";
     if (state === "team") continue;
     const [x, y] = projection.pins[landmark.id];
     const px = camera.x + x * camera.scale;
@@ -506,6 +583,7 @@ canvas.addEventListener("wheel", event => {
 }, { passive: false });
 
 canvas.addEventListener("keydown", event => {
+  if (!match) return;
   const directions = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
   if (event.key === "Enter" || event.key === " ") {
     event.preventDefault();
@@ -513,8 +591,8 @@ canvas.addEventListener("keydown", event => {
   } else if (directions[event.key]) {
     event.preventDefault();
     const [dx, dy] = directions[event.key];
-    const col = Math.max(0, Math.min(edition.width - 1, cursor % edition.width + dx));
-    const row = Math.max(0, Math.min(edition.height - 1, Math.floor(cursor / edition.width) + dy));
+    const col = Math.max(0, Math.min(edition.width - 1, (cursor ?? 0) % edition.width + dx));
+    const row = Math.max(0, Math.min(edition.height - 1, Math.floor((cursor ?? 0) / edition.width) + dy));
     cursor = row * edition.width + col;
     const { x, y } = tilePosition(cursor);
     zoomTo(Math.max(camera.scale, playableScale()), x + edition.tileWidth / 2, y + edition.tileHeight / 2);
@@ -528,17 +606,29 @@ $("zoom-in").addEventListener("click", () => zoomBy(1.60));
 $("zoom-out").addEventListener("click", () => zoomBy(1 / 1.60));
 $("reset").addEventListener("click", () => loadEdition(edition.count));
 $("fort").addEventListener("click", () => {
+  if (liveEdition) {
+    liveRequest({ action: "fort", target: active });
+    return;
+  }
   setMessage(edition.rules.buildFort(match, 1, active) ?? "Fort built. It adds 4 defense.");
   updateTargets();
   updatePanel();
   queueDraw();
 });
 $("clock").addEventListener("click", () => {
+  if (liveEdition) {
+    liveRequest({ action: "join" });
+    return;
+  }
   running = !running;
   if (running) startTime = performance.now() - elapsed;
   updatePanel();
 });
 setInterval(() => {
+  if (liveEdition) {
+    if (liveScoring) $("map-time").textContent = formatSeconds(Math.ceil((liveScoring - Date.now()) / 1000));
+    return;
+  }
   if (!running) return;
   elapsed = Math.min(edition.rules.matchDuration, performance.now() - startTime);
   const last = match.tick;
@@ -556,6 +646,32 @@ setInterval(() => {
   updatePanel();
 }, 250);
 
-loadEdition(design.sizes[0]);
+if (liveEdition) {
+  edition = editions.get(15000);
+  cursor = null;
+  active = null;
+  elapsed = 0;
+  targets = new Set();
+  $("editions").hidden = true;
+  $("reset").hidden = true;
+  $("clock").removeAttribute("aria-pressed");
+  $("clock").textContent = "Join battle";
+  document.querySelector(".map-instructions").textContent =
+    "Drag to pan and scroll to zoom. Select one of your tiles, then choose a highlighted target.";
+  setMessage("Connecting to the shared Sunlit Quad battlefield…");
+} else {
+  loadEdition(sizes[0]);
+}
 new ResizeObserver(resize).observe(canvas);
 resize();
+if (liveEdition) {
+  const url = new URL(location.href);
+  const joining = url.searchParams.has("join");
+  if (joining) {
+    url.searchParams.delete("join");
+    history.replaceState(null, "", url);
+    $("playtest").scrollIntoView();
+  }
+  liveRequest(joining ? { action: "join" } : null);
+  setInterval(() => { if (!document.hidden) liveRequest(); }, 2400);
+}

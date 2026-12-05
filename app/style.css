@@ -47,7 +47,7 @@ h2 { font-size: 1.28rem; letter-spacing: -.025em; }
 h3 { font-size: 1.05rem; }
 .muted, #directory-count, .status { color: var(--muted); }
 .muted, .status { font-size: .95rem; line-height: 1.5; }
-.toolbar, .filters, .row, .dialog-actions { display: flex; align-items: center; gap: .65rem; }
+.toolbar, .filters, .dialog-actions { display: flex; align-items: center; gap: .65rem; }
 .toolbar { justify-content: space-between; margin-bottom: .9rem; }
 #directory-count { margin-top: .2rem; font-size: .88rem; }
 .filters { margin-bottom: .8rem; }
@@ -60,8 +60,6 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .status:empty, #form-message:empty, #join-message:empty, #color-message:empty { display: none; }
 .status { padding: .75rem 0; }
-.row { justify-content: space-between; border-top: 1px solid var(--edge); padding: .85rem 0; }
-.row:last-child { padding-bottom: .1rem; }
 .row-copy { min-width: 0; overflow-wrap: anywhere; }
 .row-copy .muted, .side .muted { margin-top: .25rem; }
 .badge { display: inline-block; margin-top: .35rem; color: #d7e8d0; font-size: .82rem; }
@@ -93,15 +91,7 @@ dialog label[hidden] { display: none; }
   .top-nav a { padding: .55rem .85rem; }
 }
 
-.scheduled { margin-top: 1.25rem; }
-.scheduled[hidden] { display: none; }
-.match-clock { color: var(--accent); font-size: 1.55rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.match-rooms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
 .clan-list { display: grid; gap: .65rem; }
-.match-room { align-items: stretch; padding: .95rem; border: 1px solid var(--edge); border-radius: .55rem; }
-.match-room { display: flex; gap: .6rem; justify-content: space-between; align-items: center; background: #101a1d; }
-.match-room .muted { margin-top: .25rem; }
-.match-tickets { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .65rem; }
 .card-tags { display: flex; gap: .3rem; flex-wrap: wrap; margin-top: .25rem; }
 .clan-card .card-tags .badge { border: 1px solid currentColor; border-radius: 99px; padding: .15rem .45rem; font-size: .75rem; }
 .clan-card .card-tags .access { border-color: #89999a; color: #dce6e3; }
@@ -153,22 +143,54 @@ input[type="color"] { width: 5rem; height: 2.35rem; cursor: pointer; padding: .2
 .clan-card .row-actions { display: flex; flex-wrap: wrap; gap: .35rem .8rem; align-items: center; justify-content: flex-start; }
 .clan-card .row-actions .badge { margin-top: 0; }
 .win-total { color: var(--accent); font-size: .91rem; font-weight: 750; }
-#battle { width: min(78rem, calc(100% - 1.5rem)); max-height: calc(100vh - 1.5rem); }
-.battle-top { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 1rem; margin-bottom: .8rem; }
-.battle-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(11rem, 15rem); gap: .85rem; }
+[hidden] { display: none !important; }
+.battle-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .75rem;
+  margin-bottom: 1rem;
+}
+.battle-top h1 { font-size: clamp(2rem, 5vw, 4.2rem); }
+.battle-top button { white-space: nowrap; }
+.battle-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(11rem, 15rem); gap: .85rem; align-items: start; }
+.map-panel { background: var(--panel); border: 1px solid var(--edge); border-radius: .65rem; padding: .65rem; }
+#account { display: flex; flex-wrap: wrap; justify-content: end; align-items: center; gap: .45rem .75rem; }
+.username-button { color: var(--text); padding: .35rem .55rem; max-width: 15rem; overflow-wrap: anywhere; text-align: left; }
+#battle-population { margin: .4rem 0 .65rem; }
+#score-status { margin-top: .8rem; }
+.match-clock { color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.form-message { color: #ffbdac; }
+.form-message:empty { display: none; }
 #board { display: block; width: 100%; aspect-ratio: 8/5; border-radius: .5rem; background: #0e1d26; cursor: crosshair; }
 #tile-status, #battle-help { margin-top: .4rem; }
-#battle-status { padding: .15rem 0 0; }
+#battle-status { padding: .25rem 0 0; }
 .battle-info { align-content: start; }
 #battle-scores { display: grid; gap: .35rem; }
 .battle-score { display: flex; justify-content: space-between; gap: .4rem; border-left: 3px solid var(--seat-color); padding: .28rem .45rem; background: #111b20; }
 .battle-score span:first-child { overflow-wrap: anywhere; }
 @media (max-width: 660px) {
   .battle-grid { grid-template-columns: 1fr; }
-  .match-rooms { grid-template-columns: 1fr; }
 }
 @media (max-width: 425px) {
   .clan-card { grid-template-columns: minmax(6rem, 32%) minmax(0, 1fr); }
-  .battle-top { grid-template-columns: 1fr auto; gap: .4rem; }
-  #battle-close { grid-column: 1 / -1; }
+  .battle-top h1 { font-size: 1.8rem; }
+  #account { max-width: 56%; }
 }
+
+.layout[hidden], .guest-clans[hidden] { display: none; }
+.guest-clans { margin-top: 1.25rem; }
+.guest-clans p { margin: .45rem 0 .9rem; }
+.sign-in-action {
+  display: inline-block;
+  padding: .55rem .8rem;
+  border-radius: .42rem;
+  background: var(--accent);
+  color: #162309;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.sunlit-feature { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .65rem; margin: 0 0 .9rem; padding: .9rem 1.1rem; border: 1px solid #83794d; border-radius: .65rem; background: #28392c; }
+.sunlit-feature p { margin: .2rem 0 0; color: #dedabf; }
+.sunlit-feature a { display: inline-block; margin: 0; color: #182108; }

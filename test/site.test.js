@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import worker from '../dist/server/index.js';
 import {localDB} from '../tools/local-db.js';
-import {deadline} from '../src/event.js';
+import {deadline, EventGame} from '../src/event.js';
 const session=crypto.randomUUID();
 function req(env,id,actions,seq=1){
  const headers={'oai-authenticated-user-id':id,'content-type':'application/json'};
@@ -24,6 +24,119 @@ test('Site persists one board across players and reloads, deduplicates retries, 
  const after=await req(env,'b',[{type:'click',tile:7075}],2);
  assert.equal(after.closed,true);assert.deepEqual(after.scores,build.scores);assert.equal(after.state,build.state);
  assert.equal((await req(env,'c',[{type:'join',team:1}])).me,null);
- const root=await worker.fetch(new Request('https://campus.test/'),env);
- assert.match(await root.text(),/src="\/site-client.js"/);
+ const finalLobby=await worker.fetch(new Request('https://campus.test/api/live/lobby'),env).then(r=>r.json());
+ assert.equal(finalLobby.closed,true);
+ assert.deepEqual(finalLobby.scores,after.scores);
+});
+
+test('the front page is a lobby and both match URLs open a dedicated battlefield', async () => {
+ const page=path=>worker.fetch(new Request('https://campus.test'+path),{}).then(r=>r.text());
+ for(const path of ['/','/?world=classic','/index.html']){
+   const lobby=await page(path);
+   assert.match(lobby,/src="\/lobby.js"/);
+   assert.match(lobby,/name="team"/);
+   assert.match(lobby,/id="tutorialTab"/);
+   assert.match(lobby,/id="welcomeGuest"/);
+   assert.doesNotMatch(lobby,/Build fort/);
+   assert.doesNotMatch(lobby,/<canvas|src="\/site-client.js"/);
+ }
+ for(const path of ['/sunlit','/battle']){
+   const match=await page(path);
+   assert.match(match,/<canvas id="atlas"/);
+   assert.match(match,/href="\/game.css"/);
+   assert.match(match,/src="\/site-client.js"/);
+   assert.doesNotMatch(match,/name="team"|src="\/lobby.js"/);
+ }
+ for(const asset of ['lobby.js','launch.js','lobby.css','site-client.js','game.css','tutorial.js','goose.svg','bear.svg','practice/practice.js']){
+   assert.equal((await worker.fetch(new Request('https://campus.test/'+asset),{})).status,200,asset);
+ }
+});
+
+test('joining from the Sunlit lobby resumes the same 15,000-tile match and campus', async t => {
+ t.mock.method(Date,'now',()=>deadline-60000);
+ const DB=localDB();t.after(()=>DB.close());const env={DB};
+ const url='https://campus.test/api/sunlit';
+ const spec=await worker.fetch(new Request('https://campus.test/sunlit-data/map.json'),env).then(r=>r.json());
+ const first=await worker.fetch(new Request(url),env).then(r=>r.json());
+ assert.equal(first.land,15000);
+ assert.equal(atob(first.state).length,spec.width*spec.height);
+ const lobby=await worker.fetch(new Request(url+'/lobby'),env).then(r=>r.json());
+ assert.equal(lobby.land,15000);assert.equal(lobby.authenticated,false);assert.equal(lobby.me,null);
+ assert.equal(lobby.edition,spec.edition);assert.equal(lobby.state,undefined);
+ const body=JSON.stringify({edition:spec.edition,session,seq:1,actions:[{type:'join',team:1}]});
+ const headers={'oai-authenticated-user-id':'sunlit-player','content-type':'application/json'};
+ const joined=await worker.fetch(new Request(url,{method:'POST',headers,body}),env).then(r=>r.json());
+ assert.equal(joined.me.team,1);
+ assert.equal(joined.edition,spec.edition);
+ const resumed=await worker.fetch(new Request(url+'/lobby',{headers}),env).then(r=>r.json());
+ assert.deepEqual(resumed.me,{team:1});assert.equal(resumed.authenticated,true);
+ assert.equal((await worker.fetch(new Request(url+'/lobby',{method:'POST',headers,body}),env)).status,405);
+ assert.equal((await req(env,'sunlit-player')).me,null);
+});
+
+
+test('geographic Sunlit has one mainland and persists a building’s highest rarity', async () => {
+ const origin='https://campus.test/sunlit-data/';
+ const spec=await worker.fetch(new Request(origin+'map.json'),{}).then(r=>r.json());
+ const terrain=new Uint8Array(await worker.fetch(new Request(origin+'terrain.bin'),{}).then(r=>r.arrayBuffer()));
+ const now=deadline-60000, game=new EventGame(spec,terrain,now);
+ assert.deepEqual(spec.buildingKinds,['Factory','Hospital','Missile Silo']);
+ assert.equal(game.world.land,15000);
+ const land=new Set([spec.homes[0]]);
+ for(const tile of land){
+   for(const neighbor of game.world.grid.neighbors(tile))if(game.world.grid.playable(neighbor))land.add(neighbor);
+ }
+ assert.equal(land.size,15000);
+ assert.equal(new Set(spec.landmarks.map(landmark=>landmark.tile)).size,12);
+ assert.ok(spec.landmarks.every(landmark=>land.has(landmark.tile)));
+ const id='test-player', tile=spec.homes[0];
+ assert.equal(game.act(id,'Player',{type:'join',team:1},now),'');
+ game.people[id].crates.push(2,4,1);
+ assert.ok(game.act(id,'Player',{type:'build',tile,kind:'Gift'},now));
+ assert.equal(game.people[id].crates.length,3);
+ assert.equal(game.act(id,'Player',{type:'build',tile,kind:'Hospital'},now),'');
+ assert.equal(game.buildings[tile].rarity,2);
+ assert.equal(game.act(id,'Player',{type:'upgrade',tile},now),'');
+ assert.equal(game.act(id,'Player',{type:'upgrade',tile},now),'');
+ const restored=new EventGame(spec,terrain,now,game.save());
+ assert.equal(restored.buildings[tile].rarity,4);
+ assert.equal(restored.buildings[tile].level,22);
+});
+
+test('clans use the existing school rows, access policies, colors and profile names', async t => {
+ const DB=localDB();t.after(()=>DB.close());
+ const call=async (path, id, body) => {
+   const headers=new Headers();
+   if(id) headers.set('oai-authenticated-user-id',id);
+   if(body) headers.set('content-type','application/json');
+   const response=await worker.fetch(new Request('https://campus.test/api/'+path,{
+     headers, method:body?'POST':'GET', body:body&&JSON.stringify(body)
+   }),{DB});
+   return { status:response.status, data:await response.json() };
+ };
+ assert.equal((await call('groups')).status,403);
+ assert.equal((await call('profile')).data.authenticated,false);
+ const schoolRows=(await call('groups','owner')).data.groups;
+ assert.deepEqual(schoolRows.map(({name,color})=>[name,color]),[['Berkeley','#002676'],['Waterloo','#ffd54f']]);
+
+ const created=await call('groups','owner',{
+   action:'create',kind:'clan',name:'Night Shift',description:'Campus team',
+   category:'Competitive',joinPolicy:'invite',color:'#443399'
+ });
+ assert.equal(created.status,201);
+ const id=created.data.id;
+ assert.equal((await call('groups','visitor',{action:'join',id})).status,403);
+ const { code }=(await call('groups','owner',{action:'invite',id})).data;
+ assert.equal((await call('groups','visitor',{action:'join',id,code})).status,200);
+ assert.equal((await call('profile','visitor',{name:'Campus Fox'})).status,200);
+ assert.equal((await call('profile','visitor',{name:'Other Fox'})).status,429);
+ assert.equal((await call('groups','visitor',{action:'color',id,color:'#ffffff'})).status,403);
+ assert.equal((await call('groups','owner',{action:'color',id,color:'#552299'})).status,200);
+ const memberView=(await call('groups','visitor')).data.groups[0];
+ assert.equal(memberView.id,id);
+ assert.equal(memberView.count,2);
+ assert.equal(memberView.color,'#552299');
+ assert.ok(memberView.members.some(member=>member.isYou&&member.display_name==='Campus Fox'));
+ assert.equal((await call('groups','owner',{action:'leave',id})).status,200);
+ assert.equal((await call('groups','visitor')).data.groups[0].isOwner,1);
 });

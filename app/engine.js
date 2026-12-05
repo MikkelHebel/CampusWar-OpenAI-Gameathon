@@ -1,53 +1,40 @@
-const lobbyInterval = 60_000;
-const matchDuration = 120_000;
-const tickInterval = 4_000;
-const maxHumans = 8;
 const playerColors = ["#c2f672", "#fa7d87", "#7bd2ff", "#d4a3ff", "#ffc66b", "#6de4bf",
   "#ff9dd9", "#eeee91", "#ff9b71", "#9fbbff", "#d7cebd", "#7ed4a2"];
 
-function nextMatch(now) {
-  return (Math.floor(now / lobbyInterval) + 1) * lobbyInterval;
-}
+const botNames = ["Flint", "Moss", "Cinder", "Reef"];
 
-function roundBoard(map, entries, start) {
-  const teamColors = new Map();
-  const players = entries.map((entry, i) => {
-    if (entry.clan_id && !teamColors.has(entry.clan_id)) {
-      teamColors.set(entry.clan_id, clanColor(entry.clan_id, entry.clan_color));
+function spawnTerritory(state, seat, allowBotLand = false) {
+  const occupied = [];
+  const distance = Array(state.board.length).fill(Infinity);
+  for (const [cell, tile] of state.board.entries()) {
+    if (tile?.[0]) {
+      distance[cell] = 0;
+      occupied.push(cell);
     }
-    return {
-      id: entry.user_id, name: entry.display_name, clan: entry.clan_id, clanName: entry.clan_name,
-      team: entry.clan_id ? "clan:" + entry.clan_id : "seat:" + i,
-      color: teamColors.get(entry.clan_id) ?? playerColors[i], bot: false, movedAt: 0
-    };
-  });
-  for (let i = 0; i < 4; i++) {
-    const seat = players.length;
-    players.push({ name: ["Flint", "Moss", "Cinder", "Reef"][i], team: "seat:" + seat,
-      color: playerColors[seat], bot: true, movedAt: 0 });
   }
-  const board = Array(boardWidth * boardHeight).fill(null);
-  for (const cell of map.cells) board[cell] = [0, 0, 0];
+  for (let i = 0; i < occupied.length; i++) {
+    for (const next of gridNeighbors(occupied[i], state.width, state.height)) {
+      if (!state.board[next] || distance[next] !== Infinity) continue;
+      distance[next] = distance[occupied[i]] + 1;
+      occupied.push(next);
+    }
+  }
 
-  const distance = (a, b) => Math.abs(a % boardWidth - b % boardWidth) +
-    Math.abs(Math.floor(a / boardWidth) - Math.floor(b / boardWidth));
-  const candidates = map.cells.filter(cell => gridNeighbors(cell).filter(n => board[n]).length >= 3);
-  const spawns = [candidates[Math.floor(start / lobbyInterval) % candidates.length]];
-  while (spawns.length < players.length) {
-    let chosen = null;
-    let best = -1;
-    for (const cell of candidates) {
-      const value = Math.min(...spawns.map(other => distance(other, cell)));
-      if (value > best) { chosen = cell; best = value; }
-    }
-    spawns.push(chosen);
+  let target = -1;
+  let best = -Infinity;
+  for (const [cell, tile] of state.board.entries()) {
+    if (!tile) continue;
+    const [owner, troops] = tile;
+    if (owner && (!allowBotLand || !state.players[owner - 1]?.bot)) continue;
+    const neighbors = gridNeighbors(cell, state.width, state.height).filter(next => state.board[next]).length;
+    const score = owner ? -10 - troops + neighbors : Math.min(30, distance[cell]) * 4 + neighbors;
+    if (score > best) { best = score; target = cell; }
   }
-  for (const [i, cell] of spawns.entries()) {
-    board[cell] = [i + 1, 20, 0];
-    const flank = gridNeighbors(cell).find(adjacent => board[adjacent]?.[0] === 0 && !spawns.includes(adjacent));
-    if (flank !== undefined) board[flank] = [i + 1, 6, 0];
-  }
-  return { board, players, tick: 0, done: false, winner: null };
+  if (target < 0) return false;
+  state.board[target] = [seat, 20, 0];
+  const flank = gridNeighbors(target, state.width, state.height).find(next => state.board[next]?.[0] === 0);
+  if (flank !== undefined) state.board[flank] = [seat, 6, 0];
+  return true;
 }
 
 function allied(state, seat, owner) {
@@ -58,7 +45,7 @@ function canReach(state, seat, source, target) {
   const queue = [source];
   const visited = new Set(queue);
   for (let cursor = 0; cursor < queue.length; cursor++) {
-    for (const neighbor of gridNeighbors(queue[cursor])) {
+    for (const neighbor of gridNeighbors(queue[cursor], state.width, state.height)) {
       const tile = state.board[neighbor];
       if (!tile || visited.has(neighbor)) continue;
       if (neighbor === target) return true;
@@ -113,17 +100,11 @@ function territoryScores(state) {
   return scores;
 }
 
-function finishMatch(state) {
-  const ranked = [...territoryScores(state)].sort((left, right) => right[1] - left[1]);
-  state.done = true;
-  state.winner = ranked.length && ranked[0][1] !== ranked[1]?.[1] ? ranked[0][0] : null;
-}
-
 function botTurn(state, seat) {
   let best = null;
   for (const [cell, tile] of state.board.entries()) {
     if (!tile || tile[0] !== seat || tile[1] < 4) continue;
-    for (const target of gridNeighbors(cell)) {
+    for (const target of gridNeighbors(cell, state.width, state.height)) {
       const other = state.board[target];
       if (!other || allied(state, seat, other[0])) continue;
       const strength = Math.floor(tile[1] / 2);
@@ -133,19 +114,4 @@ function botTurn(state, seat) {
     }
   }
   if (best) deployTroops(state, seat, best.cell, best.target);
-}
-
-function advanceRound(state, elapsed) {
-  const due = Math.min(Math.floor(elapsed / tickInterval), matchDuration / tickInterval);
-  while (!state.done && state.tick < due) {
-    state.tick++;
-    for (const tile of state.board) {
-      if (tile?.[0]) tile[1] = Math.min(60, tile[1] + 1);
-    }
-    for (const [index, player] of state.players.entries()) {
-      if (player.bot) botTurn(state, index + 1);
-    }
-    if (territoryScores(state).size <= 1) finishMatch(state);
-  }
-  if (!state.done && elapsed >= matchDuration) finishMatch(state);
 }

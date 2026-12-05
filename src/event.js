@@ -5,7 +5,11 @@ import { botCounts, botTurn } from './bots.js';
 export const deadline = Date.parse('2026-12-06T03:00:00Z');
 const kinds = ['Factory','Missile Silo','Auto Collect','Hospital','Gift'];
 const depotDelay = 30000;
-const tileCode = a => btoa(String.fromCharCode(...a));
+const tileCode = bytes => {
+  let raw = '';
+  for (let start=0;start<bytes.length;start+=8192) raw+=String.fromCharCode(...bytes.subarray(start,start+8192));
+  return btoa(raw);
+};
 
 // Players, bots and factory reinforcements all apply their hits through World.click.
 class EventWorld extends World {
@@ -53,6 +57,7 @@ export class EventGame {
     }
   }
   makeDepots(){
+    if(this.spec.depots)return this.spec.depots.map(tile=>({tile,ready:0}));
     const [east,west]=this.spec.homes;
     return [east+3,west+3,west+18,east-20,west+40,east-48,west+62,west+67+160*9]
       .map(t=>({tile:this.nearest(t),ready:0}));
@@ -201,11 +206,14 @@ export class EventGame {
     if(!['build','upgrade'].includes(a.type)||!g.playable(t))return 'Choose playable land';
     if(!p.crates.length)return 'Capture a ready crate first';
     if(a.type==='build'){
-      if(!kinds.includes(a.kind)||b)return 'Choose an empty tile and a building';
-      this.buildings[t]={kind:a.kind,level:2**p.crates.shift(),player:id,ready:0};
+      if(!(this.spec.buildingKinds??kinds).includes(a.kind)||b)return 'Choose an empty tile and a building';
+      const rarity=p.crates.shift();
+      this.buildings[t]={kind:a.kind,level:2**rarity,rarity,player:id,ready:0};
     }else{
       if(!b||b.player!==id)return 'Choose one of your buildings';
-      b.level+=2**p.crates.shift();
+      const rarity=p.crates.shift();
+      b.level+=2**rarity;
+      b.rarity=Math.max(b.rarity??0,rarity);
     }
     return '';
   }
