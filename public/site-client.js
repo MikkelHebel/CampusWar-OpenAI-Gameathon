@@ -8,9 +8,12 @@ const params = new URLSearchParams(location.search);
 const practiceTeam = Number(params.get('practice'));
 const isPractice = practiceTeam === 1 || practiceTeam === 2;
 const tutorialPractice = isPractice && params.get('tutorial') === '1';
-const matchName=(sunlit?'Sunlit Quad':'Campus event') + (isPractice ? ' practice' : '');
-$('matchTitle').textContent=matchName;
-document.title=matchName+' · CampusWar';
+if(!isPractice){
+ const matchName=sunlit?'Sunlit Quad':'Campus event';
+ $('matchTitle').textContent=matchName;
+ $('matchTitle').hidden=false;
+ document.title=matchName+' · CampusWar';
+}
 $('backLobby').href=$('chooseCampus').href=lobbyPath;
 $('guideTab').onclick=()=>$('guide').showModal();
 function updateFullscreen(){
@@ -111,7 +114,7 @@ function paint(m){
  atlas.objects=[...m.depots.map(d=>({tile:d.tile,depot:true,ready:d.ready<=m.now,label:d.ready<=m.now?'▣':'◷',name:d.ready<=m.now?'Ready crate':'Crate refills in '+Math.ceil((d.ready-m.now)/1000)+'s'})),...m.buildings.map(b=>({tile:b.tile,kind:b.kind,rarity:b.rarity,label:{Factory:'F',Hospital:'+',Gift:'G','Auto Collect':'A','Missile Silo':'M'}[b.kind],name:b.kind+' · level '+b.level}))];
  const bots = m.bots[1] + m.bots[2];
  $('botCount').textContent = bots + ' bots';
- $('connection').textContent = isPractice ? 'Guest practice' : m.closed ? 'Final' : 'Live';
+ $('connection').textContent = isPractice ? 'Local' : m.closed ? 'Final' : 'Live';
  document.body.classList.add('connected');
  $('command').dataset.campus=names[atlas.team].toLowerCase();
  const winner=m.scores[1]===m.scores[2]?'Tie':names[m.scores[1]>m.scores[2]?1:2]+' wins';

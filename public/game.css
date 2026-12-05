@@ -99,11 +99,15 @@ html:has(.match-page), .match-page { height: 100%; overflow: hidden; }
   image-rendering: pixelated;
 }
 .command-dock #teamTitle { color: var(--campus-accent); font-weight: 750; }
-.command-identity h2 { font: 650 1.2rem/1.15 Georgia, serif; letter-spacing: -.025em; }
+.command-dock { font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif; }
+.command-identity h2 {
+  font: 800 1.2rem/1.1 "Avenir Next Condensed", "Arial Narrow", "Roboto Condensed", system-ui, sans-serif;
+  letter-spacing: .045em; text-transform: uppercase;
+}
 .command-dock :is(p,small,#joined) { margin: 0; color: #c2d5c9; font-size: .75rem; line-height: 1.4; }
 .command-dock :is(button,select,input) {
   color: inherit; background: #253d40; border: 1px solid var(--hud-line);
-  border-radius: 5px; padding: .44rem .65rem; font: 600 .8rem/1.15 system-ui,sans-serif;
+  border-radius: 5px; padding: .44rem .65rem; font: inherit; font-size: .83rem; font-weight: 650; line-height: 1.2;
 }
 .command-dock button:hover { background: #415851; }
 .command-dock #focus { padding: .15rem .3rem; border: 0; background: transparent; color: var(--campus-accent); font-size: .72rem; }

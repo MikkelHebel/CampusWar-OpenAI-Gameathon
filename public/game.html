@@ -10,12 +10,12 @@
   <link rel="stylesheet" href="/game.css">
 </head>
 <body class="match-page">
-  <main class="battlefield" id="viewport" aria-labelledby="matchTitle">
+  <main class="battlefield" id="viewport" aria-label="Battlefield">
     <canvas id="atlas" tabindex="0" aria-label="North America territory map. Drag to pan or scroll to zoom. Use arrow keys to select a tile and Enter to claim it."></canvas>
     <div class="match-bar">
       <div class="game-title hud">
         <a class="hud-button" id="backLobby" href="/" aria-label="Back to lobby" title="Back to lobby">← <span>Lobby</span></a>
-        <div><h1 id="matchTitle">Sunlit Quad</h1><div class="game-status"><b class="dot"></b><span id="connection" role="status">Connecting</span><span id="botCount"></span></div></div>
+        <div><h1 id="matchTitle" hidden></h1><div class="game-status"><b class="dot"></b><span id="connection" role="status">Connecting</span><span id="botCount"></span></div></div>
       </div>
       <section class="game-scores hud" aria-label="Campus scores">
         <div class="score-side score-waterloo"><span>Waterloo</span><strong id="wCount">—</strong></div>
