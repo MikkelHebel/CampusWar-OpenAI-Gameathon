@@ -2,6 +2,19 @@
   "version": "7",
   "dialect": "sqlite",
   "entries": [
-    {"idx": 0, "version": "6", "when": 1796505600000, "tag": "0000_lobbies_and_clans", "breakpoints": true}
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1796505600000,
+      "tag": "0000_lobbies_and_clans",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796505700000,
+      "tag": "0001_clan_access",
+      "breakpoints": true
+    }
   ]
 }

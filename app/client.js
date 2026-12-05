@@ -5,6 +5,10 @@ const categories = { lobby: ["Casual", "Competitive", "Playtest"], clan: ["Open 
 const state = { kind: "lobby", user: null, groups: [], ready: false, busy: false, refreshing: false };
 const dialog = $("#create-dialog");
 const form = $("#create-form");
+const joinDialog = $("#join-dialog");
+const joinForm = $("#join-form");
+let selectedClan = null;
+let displayedInvite = null;
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -56,19 +60,27 @@ function directory() {
 
   for (const group of matches) {
     const row = element("article", "", "row");
+    if (group.isSchool) row.classList.add("school", "school-" + group.name.toLowerCase());
     const copy = element("div", "", "row-copy");
     copy.append(element("h3", group.name));
     if (group.description) copy.append(element("p", group.description, "muted"));
-    copy.append(element("span", group.category, "badge"));
+    const access = group.joinPolicy === "invite" ? "Invite only" : "Open";
+    copy.append(element("span", group.isSchool ? access : group.category + (kind === "clan" ? " · " + access : ""), "badge"));
     const actions = element("div", "", "row-actions");
-    const count = group.count + "/" + group.capacity + (kind === "lobby" ? " players" : " members");
+    const count = (group.isSchool ? group.count : group.count + "/" + group.capacity) +
+      (kind === "lobby" ? " players" : " members");
     actions.append(element("span", count, "muted"));
     if (group.isMember) {
       actions.append(element("span", "Joined", "badge"));
     } else {
       const full = group.count >= group.capacity;
-      actions.append(actionButton(full ? "Full" : "Join", () => act({ action: "join", id: group.id }),
-        full || Boolean(membership(kind))));
+      const label = full ? "Full" : group.joinPolicy === "invite" ? "Enter code" : "Join";
+      const join = actionButton(label, () => {
+        if (group.joinPolicy === "invite") openInviteDialog(group);
+        else act({ action: "join", id: group.id });
+      }, full || Boolean(membership(kind)));
+      join.setAttribute("aria-label", label + " " + group.name);
+      actions.append(join);
     }
     row.append(copy, actions);
     container.append(row);
@@ -92,15 +104,59 @@ function memberships() {
       actionButton(close ? "Close lobby" : "Leave " + kind, () => {
         if (!close || window.confirm("Close this lobby for everyone?")) act({ action: "leave", id: group.id });
       }));
+    if (group.isOwner && group.joinPolicy === "invite") {
+      const actions = element("div", "", "invite-controls");
+      actions.append(
+        actionButton("Generate invite code", async () => {
+          const result = await act({ action: "invite", id: group.id });
+          if (result) {
+            displayedInvite = { id: group.id, code: result.code };
+            memberships();
+            $("#invite-code")?.select();
+          }
+        }),
+        actionButton("Revoke code", async () => {
+          const result = await act({ action: "revoke-invite", id: group.id });
+          if (result) {
+            displayedInvite = null;
+            memberships();
+          }
+        })
+      );
+      container.append(actions);
+      if (displayedInvite?.id === group.id) {
+        const label = element("label", "Share this invite code", "invite-code");
+        const input = element("input");
+        input.id = "invite-code";
+        input.readOnly = true;
+        input.value = displayedInvite.code;
+        label.append(input);
+        container.append(label);
+      }
+    }
   }
+}
+
+function openInviteDialog(group) {
+  selectedClan = group.id;
+  joinForm.reset();
+  $("#join-title").textContent = "Join " + group.name;
+  $("#join-message").textContent = "";
+  joinDialog.showModal();
 }
 
 function tab(kind) {
   state.kind = kind;
   for (const value of ["lobby", "clan"]) {
-    $("#tab-" + value).setAttribute("aria-pressed", String(value === kind));
+    const link = $("#tab-" + value);
+    if (value === kind) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
   }
-  $("#directory-title").textContent = kind === "lobby" ? "Open lobbies" : "Clans";
+  $("#title").textContent = kind === "lobby" ? "Multiplayer lobby" : "Clans";
+  $("#hero-description").textContent = kind === "lobby"
+    ? "Find a room and bring your teammates together."
+    : "Choose a school clan or create one with your teammates.";
+  $("#directory-title").textContent = kind === "lobby" ? "Open lobbies" : "Find a clan";
   $("#new-group").textContent = "Create " + kind;
   $("#search").placeholder = kind === "lobby" ? "Search lobbies" : "Search clans";
   $("#search").value = "";
@@ -153,13 +209,16 @@ async function act(body, message = $("#status")) {
   state.busy = true;
   message.textContent = "";
   try {
-    await payload(await fetch("/api/groups", {
+    const result = await payload(await fetch("/api/groups", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body)
     }));
     if (dialog.open) dialog.close();
+    if (joinDialog.open) joinDialog.close();
+    if (body.action === "leave" && displayedInvite?.id === body.id) displayedInvite = null;
     if (!state.refreshing) await refresh();
+    return result;
   } catch (error) {
     message.textContent = error.message;
   } finally {
@@ -167,8 +226,13 @@ async function act(body, message = $("#status")) {
   }
 }
 
-$("#tab-lobby").addEventListener("click", () => tab("lobby"));
-$("#tab-clan").addEventListener("click", () => tab("clan"));
+const updateView = () => tab(location.hash === "#clans" ? "clan" : "lobby");
+window.addEventListener("hashchange", updateView);
+$("#cancel-join").addEventListener("click", () => joinDialog.close());
+joinForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  act({ action: "join", id: selectedClan, code: joinForm.elements.code.value }, $("#join-message"));
+});
 $("#filter").addEventListener("change", directory);
 $("#search").addEventListener("input", directory);
 $("#cancel-create").addEventListener("click", () => dialog.close());
@@ -176,6 +240,7 @@ $("#new-group").addEventListener("click", () => {
   form.reset();
   $("#dialog-title").textContent = "Create " + state.kind;
   $("#capacity-label").hidden = state.kind === "clan";
+  $("#access-label").hidden = state.kind !== "clan";
   $("#form-message").textContent = "";
   options(form.elements.category, categories[state.kind]);
   dialog.showModal();
@@ -184,7 +249,7 @@ form.addEventListener("submit", (event) => {
   event.preventDefault();
   act({ ...Object.fromEntries(new FormData(form)), action: "create", kind: state.kind }, $("#form-message"));
 });
-tab("lobby");
+updateView();
 refresh();
 setInterval(() => { if (!document.hidden && !state.busy) refresh(); }, 4000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !state.busy) refresh(); });
