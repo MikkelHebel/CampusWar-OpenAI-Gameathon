@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gameathon | Multiplayer lobby</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/client.js" defer></script>
+</head>
+<body>
+  <header class="bar">
+    <div class="bar-inner">
+      <a class="wordmark" href="/"><span class="brand-icon" aria-hidden="true">G</span> GAMEATHON</a>
+      <div id="account"><a href="/signin-with-chatgpt?return_to=%2F" target="_top">Sign in with ChatGPT</a></div>
+    </div>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="title">
+      <div class="hero-content">
+        <h1 id="title">Multiplayer lobby</h1>
+        <p>Find a room, bring your teammates together, or start a clan.</p>
+      </div>
+      <div class="grid-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </section>
+    <div class="layout">
+      <section class="directory" aria-labelledby="directory-title">
+        <div class="tab-bar" aria-label="Directories">
+          <button type="button" id="tab-lobby" aria-pressed="true">Lobbies</button>
+          <button type="button" id="tab-clan" aria-pressed="false">Clans</button>
+        </div>
+        <div class="toolbar">
+          <div><h2 id="directory-title">Open lobbies</h2><p id="directory-count"></p></div>
+          <button id="new-group" class="primary" type="button" disabled>Create lobby</button>
+        </div>
+        <div class="filters">
+          <label class="sr-only" for="search">Search directory</label>
+          <input type="search" id="search" placeholder="Search lobbies">
+          <label class="sr-only" for="filter">Filter by category</label>
+          <select id="filter"><option value="">All categories</option></select>
+        </div>
+        <p id="status" class="status" role="status">Connecting to Gameathon…</p>
+        <div id="groups"></div>
+      </section>
+      <aside aria-label="Your memberships">
+        <section class="side"><h2>Your lobby</h2><div id="my-lobby"><p class="muted">You haven’t joined a lobby.</p></div></section>
+        <section class="side"><h2>Your clan</h2><div id="my-clan"><p class="muted">You haven’t joined a clan.</p></div></section>
+      </aside>
+    </div>
+  </main>
+  <dialog id="create-dialog" aria-labelledby="dialog-title">
+    <form id="create-form">
+      <h2 id="dialog-title">Create lobby</h2>
+      <label>Name<input name="name" required minlength="3" maxlength="36"></label>
+      <label>Description <span class="muted">(optional)</span><textarea name="description" rows="3" maxlength="140"></textarea></label>
+      <label>Category<select name="category" required></select></label>
+      <label id="capacity-label">Players<select name="capacity"><option>2</option><option>4</option><option selected>8</option><option>12</option></select></label>
+      <p id="form-message" role="status"></p>
+      <div class="dialog-actions"><button type="button" id="cancel-create">Cancel</button><button class="primary" type="submit">Create</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
