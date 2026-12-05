@@ -1,21 +1,20 @@
 import {Atlas} from './atlas.js';
 import {modelNames} from './sunlit.js';
-import {setupMonumentGuide} from './monuments.js';
-import {setupMascotBriefing} from './tutorial.js';
+import {setupMascotBriefing,onboardingRequest,practiceCampus,takeFirstBriefing} from './tutorial.js';
 const $=id=>document.getElementById(id);
 const sunlit=location.pathname==='/sunlit';
 const lobbyPath=sunlit?'/':'/?world=classic';
 const params = new URLSearchParams(location.search);
-const practiceTeam = Number(params.get('practice'));
+let practiceTeam = Number(params.get('practice'));
 const isPractice = practiceTeam === 1 || practiceTeam === 2;
-const tutorialPractice = isPractice && params.get('tutorial') === '1';
-const matchName=(sunlit?'Sunlit Quad':'Campus event') + (isPractice ? ' practice' : '');
-$('matchTitle').textContent=matchName;
-document.title=matchName+' · CampusWar';
-$('backLobby').href=$('chooseCampus').href=lobbyPath;
-for(const [button,dialog] of [['commandMenu','command'],['landmarkMenu','landmarks'],['guideTab','guide']]){
- $(button).onclick=()=>$(dialog).showModal();
+if(!isPractice){
+ const matchName=sunlit?'Sunlit Quad':'Campus event';
+ $('matchTitle').textContent=matchName;
+ $('matchTitle').hidden=false;
+ document.title=matchName+' · CampusWar';
 }
+$('backLobby').href=$('chooseCampus').href=lobbyPath;
+$('guideTab').onclick=()=>$('guide').showModal();
 function updateFullscreen(){
  const button=$('fullscreen');
  button.hidden=!document.fullscreenEnabled;
@@ -42,11 +41,9 @@ const dataPath=sunlit?'/sunlit-data/':'/';
 const spec=await fetch(dataPath+'map.json').then(r=>r.json());
 const names=['','Waterloo','Berkeley'],rarities=['Common','Uncommon','Rare','Epic','Legendary'];
 const kinds=spec.buildingKinds??modelNames;
-let atlas,refreshGuide,view,practice,mode=null,seq=0,pending=null,working=false,lastTutorial=0;
+let atlas,view,practice,mode=null,seq=0,pending=null,working=false,lastTutorial=0;
 const queue=[],session=crypto.randomUUID();
-const panel=document.createElement('section');panel.className='side-panel works';panel.hidden=true;
-panel.innerHTML='<h2>Progression</h2><p id="funds"></p><button id="recruit">Recruit 5 soldiers · 10 credits</button><p id="crate"></p><div class="blueprint"><span id="buildingModel" role="img" aria-label="Building model"></span><label>Building<select id="kind" aria-label="Building"></select></label></div> <button id="place">Build</button> <button id="upgrade">Upgrade</button><p id="function"></p><button id="fire">Launch silo</button><details><summary>Gift a teammate</summary><select id="recipient" aria-label="Recipient"></select><label> Credits <input id="credits" type="number" min="0" value="0"></label><label> Soldiers <input id="troops" type="number" min="0" value="0"></label><button id="send">Send gift</button></details><p id="feedback" role="status"></p>';
-$('progression').append(panel);
+const panel=$('progression');
 $('recruit').onclick=()=>action({type:'recruit'});
 const tips={Factory:'Each active factory produces one soldier per level per second. Your strongest active factory sets how many soldiers a click can spend.',Hospital:'Defenders within 2 + level tiles gain 20% effective defense while your campus controls the hospital.','Missile Silo':'Select your silo, then an enemy tile. Recharges in 30 seconds.','Auto Collect':'Collects ready crates from nearby depots your campus holds.',Gift:'Transfer up to 50 credits and soldiers per station level to a teammate.'};
 for(const k of kinds)$('kind').add(new Option(k,k));
@@ -56,7 +53,7 @@ function buildingPreview(){
  icon.style.backgroundPositionX=(100*kinds.indexOf(kind)/(kinds.length-1))+'%';
  icon.style.backgroundPositionY=(tier*25)+'%';
  icon.setAttribute('aria-label',rarities[tier]+' '+kind);
- $('function').textContent=tips[kind];
+ $('kind').title=tips[kind];
 }
 if(spec.buildingKinds){
  $('buildingModel').classList.add('rarity-sprite');
@@ -64,8 +61,8 @@ if(spec.buildingKinds){
 }
 if (isPractice) panel.querySelector('details').hidden = true;
 $('kind').onchange=buildingPreview;buildingPreview();
-function note(text){$('feedback').textContent=text;if(!$('command').open)displayMessage(text);}
-function selectMode(type,msg){mode={type};$('command').close();$('atlas').focus({preventScroll:true});note(msg);}
+function note(text){displayMessage(text);}
+function selectMode(type,msg){mode={type};$('atlas').focus({preventScroll:true});note(msg);}
 $('place').onclick=()=>selectMode('build','Choose any empty land tile. Buildings operate on land your campus holds.');
 $('upgrade').onclick=()=>selectMode('upgrade','Click one of your buildings.');
 $('fire').onclick=()=>selectMode('silo','Click one of your missile silos.');
@@ -77,43 +74,56 @@ function tileClick(tile){
  const a=mode?{...mode,tile,kind:$('kind').value}:{type:'click',tile};mode=null;action(a);
 }
 const eventLabel=$('eventStatus');
+eventLabel.hidden=isPractice;
 const showBriefing = setupMascotBriefing($);
 function showTutorial(team) {
  if (lastTutorial === team) return;
  lastTutorial = team;
- if (isPractice && !tutorialPractice) return;
- if (!isPractice) {
-  try {
-   const key = 'campuswar-tutorial-' + team;
-   if (localStorage.getItem(key)) return;
-   localStorage.setItem(key, '1');
-  } catch {}
- }
+ if(!isPractice||!takeFirstBriefing(team))return;
  showBriefing(team);
 }
+const pointFormat=new Intl.NumberFormat('en-US');
+function paintScores(scores,previous){
+ const total=scores[1]+scores[2];
+ $('scoreShare').style.width=(total?100*scores[1]/total:50)+'%';
+ for(const [team,countId,spriteId,direction] of [[1,'wCount','gooseRival',1],[2,'bCount','bearRival',-1]]){
+  if(previous&&scores[team]===previous[team])continue;
+  const score=$(countId);
+  score.textContent=pointFormat.format(scores[team]);
+  score.setAttribute('aria-label',names[team]+', '+score.textContent+' points');
+  if(!previous||scores[team]<=previous[team]||window.matchMedia('(prefers-reduced-motion: reduce)').matches)continue;
+  const sprite=$(spriteId);
+  if(!sprite.animate||sprite.getAnimations().length)continue;
+  sprite.animate([
+   {transform:'none'},
+   {transform:'translate('+direction*6+'px, -4px) rotate('+direction*7+'deg)',offset:.4},
+   {transform:'none'}
+  ],{duration:360,easing:'ease-out'});
+ }
+}
 function paint(m){
+ paintScores(m.scores,view?.scores);
  view=m;atlas.state=Uint8Array.from(atob(m.state),c=>c.charCodeAt(0));atlas.team=m.me?.team||0;
  atlas.objects=[...m.depots.map(d=>({tile:d.tile,depot:true,ready:d.ready<=m.now,label:d.ready<=m.now?'▣':'◷',name:d.ready<=m.now?'Ready crate':'Crate refills in '+Math.ceil((d.ready-m.now)/1000)+'s'})),...m.buildings.map(b=>({tile:b.tile,kind:b.kind,rarity:b.rarity,label:{Factory:'F',Hospital:'+',Gift:'G','Auto Collect':'A','Missile Silo':'M'}[b.kind],name:b.kind+' · level '+b.level}))];
  const bots = m.bots[1] + m.bots[2];
- $('online').textContent = (isPractice ? '' : (m.players[1]+m.players[2]) + ' online · ') + bots + ' bots';
- $('connection').textContent = isPractice ? 'Guest practice' : m.closed ? 'Final' : 'Live';
+ $('botCount').textContent = bots + ' bots';
+ $('connection').textContent = isPractice ? 'Local' : m.closed ? 'Final' : 'Live';
  document.body.classList.add('connected');
- $('wCount').textContent=m.scores[1]+' pts';$('bCount').textContent=m.scores[2]+' pts';
+ $('command').dataset.campus=names[atlas.team].toLowerCase();
  const winner=m.scores[1]===m.scores[2]?'Tie':names[m.scores[1]>m.scores[2]?1:2]+' wins';
- eventLabel.textContent=m.closed?'Final score · '+winner+' · Waterloo '+m.scores[1]+' — Berkeley '+m.scores[2]:(sunlit?'Sunlit Quad':'Campus event')+' · Ends Dec 5 at 10:00 p.m. Toronto time';
- if (isPractice) eventLabel.textContent = 'Guest practice · Played in this tab';
+ if(!isPractice)eventLabel.textContent=m.closed?'Final score · '+winner+' · Waterloo '+m.scores[1]+' — Berkeley '+m.scores[2]:(sunlit?'Sunlit Quad':'Campus event')+' · Ends Dec 5 at 10:00 p.m. Toronto time';
  $('spectator').hidden=!!m.me||m.closed;
  $('joined').hidden=!m.me;panel.hidden=!m.me||m.closed;$('front').hidden=!m.me;
  if(m.me){
   if(!m.closed)showTutorial(m.me.team);
-  $('teamTitle').textContent='Your campus · '+names[m.me.team];
+  $('teamTitle').textContent=names[m.me.team];
   $('funds').textContent=m.me.money+' credits · '+m.me.soldiers+' soldiers';
-  const drops=m.me.crates;buildingPreview();$('crate').textContent=drops.length?rarities[drops[0]]+' crate · '+drops.length+' available':'Capture a ▣ supply depot to earn a crate.';
+  const drops=m.me.crates;buildingPreview();$('crate').textContent=drops.length?rarities[drops[0]]+' crate · '+drops.length+' available':'Capture a depot for a crate';
   $('place').disabled=$('upgrade').disabled=!drops.length;
   const prev=$('recipient').value;$('recipient').replaceChildren(...m.teammates.map(p=>new Option(p.name,p.id)));
   if(m.teammates.some(p=>p.id===prev))$('recipient').value=prev;
  }
- if(m.error)note(m.error);refreshGuide(atlas.state);atlas.queueDraw();
+ if(m.error)note(m.error);atlas.queueDraw();
 }
 async function refresh(){
  if (!atlas) return;
@@ -135,17 +145,9 @@ const terrain=await fetch(dataPath+'terrain.bin').then(r=>r.arrayBuffer());
 const image=new Image();image.src=dataPath+'sunlit-board.webp';await image.decode();
 const models=new Image();models.src=spec.buildingKinds?dataPath+'building-rarities.webp':'/sunlit-buildings.webp';await models.decode();
 atlas=new Atlas($('atlas'),spec,new Uint8Array(terrain),image,tileClick);atlas.models=models;
-refreshGuide=setupMonumentGuide(atlas,$('landmarkList'));
-const list=$('landmarkList').querySelector('details');
-list.open=true;list.querySelector('summary').hidden=true;
-$('landmarkList').addEventListener('click',e=>{
- if(e.target.closest('.monument-row')){$('landmarks').close();$('atlas').focus({preventScroll:true});}
-});
 $('zoomIn').onclick=()=>atlas.scale(1.4);$('zoomOut').onclick=()=>atlas.scale(1/1.4);$('fit').onclick=()=>atlas.fit();
 $('front').onclick=()=>atlas.focus(atlas.team);
-$('focus').onclick=()=>{$('command').close();atlas.focus(atlas.team);$('atlas').focus({preventScroll:true});};
-const odds=document.createElement('p');odds.textContent='Crate tiers: Common, Uncommon, Rare, Epic and Legendary. Rare or better: at least 20%. Legendary: at least 1%. Each tier doubles your build or upgrade strength.';$('guide').append(odds);
-const legend=document.createElement('p');legend.textContent='▣ Ready depot · ◷ Refilling · F Factory · M Silo · A Collector · + Hospital · G Gift';$('guide').append(legend);
+$('focus').onclick=()=>{atlas.focus(atlas.team);$('atlas').focus({preventScroll:true});};
 if(spec.buildingKinds){
  const gallery=document.createElement('section');gallery.className='rarity-gallery';gallery.id='rarities';
  const title=document.createElement('h2');title.textContent='Building rarities';gallery.append(title);
@@ -159,10 +161,14 @@ if(spec.buildingKinds){
   }
   gallery.append(row);
  }
- $('guide').append(gallery);
- legend.textContent='▣ Ready depot · ◷ Refilling. Gold monument markers are neutral. Red markers belong to rivals. Your campus’s markers clear on capture.';
+ $('guideModels').append(gallery);
 }
 if (isPractice) {
+ practiceTeam=await practiceCampus(practiceTeam,await onboardingRequest());
+ const url=new URL(location.href);
+ url.searchParams.set('practice',String(practiceTeam));
+ url.searchParams.delete('tutorial');
+ history.replaceState(history.state,'',url);
  const { GuestPractice } = await import('/practice/practice.js');
  practice = new GuestPractice(spec, new Uint8Array(terrain));
  queue.push({ type: 'join', team: practiceTeam });

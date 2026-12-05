@@ -1,5 +1,5 @@
 import { beginMatch } from './launch.js';
-import { setupMascotChooser } from './tutorial.js';
+import { setupMascotChooser, guestCampus, onboardingRequest, practiceCampus, queueFirstBriefing } from './tutorial.js';
 
 const byId = id => document.getElementById(id);
 const root = byId('lobby');
@@ -37,15 +37,17 @@ if (classic) {
   byId('world-tiles').textContent = 'Playable tiles loading';
 }
 watch.href = route;
-byId('welcomeLogin').href = byId('sign-in').href = '/signin-with-chatgpt?return_to=' + encodeURIComponent(classic ? '/?world=classic' : '/');
+byId('sign-in').href = '/signin-with-chatgpt?return_to=' + encodeURIComponent(classic ? '/?world=classic' : '/');
 
-const welcome = byId('welcome');
 const welcomeKey = 'campuswar-welcome-v1';
-const chooseMascot = setupMascotChooser(byId('enlist'), async (team, tutorial) => {
+async function startPractice(choice,tutorial){
+  const account=await onboardingRequest();
+  const team=await practiceCampus(choice,account);
   const search = new URLSearchParams({ practice: String(team) });
-  if (tutorial) search.set('tutorial', '1');
+  if(tutorial)queueFirstBriefing(team);
   await enter({ path: route + '?' + search, practice: true });
-});
+}
+const chooseMascot=setupMascotChooser(byId('enlist'),startPractice);
 
 function rememberWelcome() {
   try {
@@ -64,30 +66,23 @@ function hasSeenWelcome() {
 function openMascots(tutorial) {
   if (launching) return;
   rememberWelcome();
-  if (welcome.open) welcome.close();
+  const team=snapshot?.campus||snapshot?.me?.team||guestCampus();
+  if(team){void startPractice(team,tutorial).catch(error=>message(error.message));return;}
   chooseMascot(tutorial);
 }
 
-welcome.addEventListener('close', rememberWelcome);
-byId('welcomeLogin').addEventListener('click', rememberWelcome);
-byId('welcomeGuest').addEventListener('click', () => openMascots(false));
 byId('practiceGuest').addEventListener('click', () => openMascots(false));
-byId('welcomeTutorial').addEventListener('click', () => openMascots(true));
-byId('tutorialTab').addEventListener('click', () => openMascots(true));
-// Migrate the earlier session-only marker and avoid prompting an existing campus player.
-const firstVisit = !hasSeenWelcome();
-if (!firstVisit) rememberWelcome();
-if (search.get('tutorial') === '1') {
-  const url = new URL(location.href);
-  url.searchParams.delete('tutorial');
-  history.replaceState(history.state, '', url);
+async function offerWelcome(){
+  if(!root.isConnected||launching||!snapshot||snapshot.me||snapshot.campus||guestCampus()||hasSeenWelcome())return;
+  if(snapshot.authenticated&&!(await onboardingRequest({welcome:true})).first){rememberWelcome();return;}
+  if(!root.isConnected||launching||document.querySelector('dialog[open]')||hasSeenWelcome())return;
   openMascots(true);
 }
 
 const selectedTeam = () => Number(form.querySelector('input:checked')?.value) || 0;
 
 function render() {
-  const team = snapshot?.me?.team;
+  const team = snapshot?.me?.team || snapshot?.campus || guestCampus();
   const closed = Boolean(snapshot?.closed);
   const signedIn = Boolean(snapshot?.authenticated);
   const knownGuest = available && snapshot && !signedIn && !closed;
@@ -123,7 +118,6 @@ function render() {
 
   if (!snapshot) return;
   byId('world-tiles').textContent = number.format(snapshot.land) + ' playable tiles';
-  byId('online').textContent = number.format(snapshot.players[1] + snapshot.players[2]);
   byId('waterloo-score').textContent = number.format(snapshot.scores[1]);
   byId('berkeley-score').textContent = number.format(snapshot.scores[2]);
 
@@ -176,6 +170,7 @@ async function refresh() {
     snapshot = result;
     available = true;
     if (snapshot.closed) clearInterval(poll);
+    await offerWelcome();
   } catch {
     if (request !== controller || !root.isConnected) return;
     available = false;
@@ -235,7 +230,7 @@ form.addEventListener('change', render);
 form.addEventListener('submit', event => {
   event.preventDefault();
   if (start.disabled) return;
-  const team = selectedTeam();
+  const team = snapshot?.campus || guestCampus() || selectedTeam();
   void enter({ authorize: snapshot.me ? undefined : () => join(team) });
 });
 
@@ -262,8 +257,4 @@ poll = setInterval(() => {
   if (!root.isConnected) clearInterval(poll);
   else if (!document.hidden) void refresh();
 }, 10000);
-void refresh().then(() => {
-  if (!firstVisit || !root.isConnected || launching || hasSeenWelcome()) return;
-  rememberWelcome();
-  if (!snapshot?.me && !document.querySelector('dialog[open]')) welcome.showModal();
-});
+void refresh();

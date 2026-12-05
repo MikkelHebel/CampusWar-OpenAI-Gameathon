@@ -35,8 +35,9 @@ test('the front page is a lobby and both match URLs open a dedicated battlefield
    const lobby=await page(path);
    assert.match(lobby,/src="\/lobby.js"/);
    assert.match(lobby,/name="team"/);
-   assert.match(lobby,/id="tutorialTab"/);
-   assert.match(lobby,/id="welcomeGuest"/);
+   assert.doesNotMatch(lobby,/id="tutorialTab"/);
+   assert.doesNotMatch(lobby,/id="welcome(?:Tutorial)?"/);
+   assert.match(lobby,/<dialog id="enlist"/);
    assert.doesNotMatch(lobby,/Build fort/);
    assert.doesNotMatch(lobby,/<canvas|src="\/site-client.js"/);
  }
@@ -139,4 +140,22 @@ test('clans use the existing school rows, access policies, colors and profile na
  assert.ok(memberView.members.some(member=>member.isYou&&member.display_name==='Campus Fox'));
  assert.equal((await call('groups','owner',{action:'leave',id})).status,200);
  assert.equal((await call('groups','visitor')).data.groups[0].isOwner,1);
+});
+
+test('welcome is offered once per account and one campus applies across both maps', async t=>{
+ t.mock.method(Date,'now',()=>deadline-60000);
+ const DB=localDB();t.after(()=>DB.close());const env={DB};
+ const headers={'oai-authenticated-user-id':'one-campus','content-type':'application/json'};
+ const post=async(path,data)=>worker.fetch(new Request('https://campus.test'+path,{method:'POST',headers,body:JSON.stringify(data)}),env).then(r=>r.json());
+ const offers=await Promise.all([post('/api/onboarding',{welcome:true}),post('/api/onboarding',{welcome:true})]);
+ assert.equal(offers.filter(x=>x.first).length,1);
+ assert.equal((await post('/api/onboarding',{team:2})).team,2);
+ assert.equal((await post('/api/onboarding',{team:1})).team,2);
+ for(const path of ['/api/live','/api/sunlit']){
+  const lobby=await worker.fetch(new Request('https://campus.test'+path+'/lobby',{headers}),env).then(r=>r.json());
+  assert.equal(lobby.campus,2);
+  const join=team=>post(path,{edition:lobby.edition,session,seq:team,actions:[{type:'join',team}]});
+  assert.equal((await join(1)).error,'Your campus is already set');
+  assert.equal((await join(2)).me.team,2);
+ }
 });

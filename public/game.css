@@ -9,10 +9,21 @@ html:has(.match-page), .match-page { height: 100%; overflow: hidden; }
 .game-title { display: flex; align-items: center; gap: 12px; padding: 6px 14px 6px 5px; }
 .game-title h1 { margin: 0; font: 650 19px/1.13 Georgia, serif; letter-spacing: -.4px; }
 .game-status { display: flex; align-items: center; gap: 6px; color: #c2d5c9; font-size: 10px; line-height: 1.45; }
-.game-scores { display: flex; gap: 16px; padding: 12px; font-size: 12px; }
-.game-scores div { display: flex; align-items: center; gap: 5px; }
-.game-scores strong { font-variant-numeric: tabular-nums; }
-.team-dot { width: 7px; height: 7px; border-radius: 2px; }
+.game-scores {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  gap: 4px 7px; padding: 8px 12px 6px; border-color: #778a80;
+  background: linear-gradient(115deg,#473d2b,#1c3034 47%,#263f55);
+}
+.score-side { display: grid; gap: 1px; }
+.score-side span { font: 750 10px/1.2 system-ui,sans-serif; text-transform: uppercase; letter-spacing: .055em; }
+.score-side strong { color: #fff4da; font: 850 clamp(18px,2vw,28px)/1 system-ui,sans-serif; font-variant-numeric: tabular-nums; }
+.score-side strong::after { content: ' pts'; font: 650 .55em/1 system-ui,sans-serif; color: #e2e5dc; }
+.score-waterloo { color: #ffd77e; }
+.score-berkeley { color: #addaff; text-align: right; }
+.mascot-duel { display: flex; align-items: center; }
+.mascot-duel img { width: 40px; height: auto; image-rendering: pixelated; }
+.score-balance { grid-column: 1/-1; height: 3px; background: #83bcea; overflow: hidden; }
+.score-balance i { display: block; width: 50%; height: 100%; background: #f4c36b; border-right: 1px solid #19292d; }
 .match-actions, .camera-actions { display: flex; align-items: center; padding: 3px; position: absolute; }
 .match-actions { top: max(70px, calc(env(safe-area-inset-top) + 58px)); left: max(12px, env(safe-area-inset-left)); }
 .camera-actions { right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); }
@@ -31,9 +42,6 @@ html:has(.match-page), .match-page { height: 100%; overflow: hidden; }
 .game-dialog .side-panel { border: 0; background: transparent; border-radius: 0; padding: 0; margin-top: 16px; }
 .game-dialog .works { border-top: 1px solid var(--edge); padding-top: 16px; }
 .game-dialog .works h2 { font-size: 18px; }
-.game-dialog .monument-list { margin-top: 10px; }
-.game-dialog .monument-row { min-height: 38px; margin: 0 !important; }
-.game-dialog .monument-owner { white-space: nowrap; }
 .game-dialog #focus { color: var(--gold); }
 .game-message { position: absolute; bottom: max(62px, calc(env(safe-area-inset-bottom) + 55px)); left: 50%; transform: translateX(-50%); padding: 10px 15px; width: max-content; max-width: calc(100% - 28px); font-size: 13px; text-align: center; }
 .mascot { border: 1px solid var(--hud-line); background: var(--hud); padding: 12px; }
@@ -41,8 +49,14 @@ html:has(.match-page), .match-page { height: 100%; overflow: hidden; }
   .match-bar { top: max(6px, env(safe-area-inset-top)); left: max(6px, env(safe-area-inset-left)); right: max(6px, env(safe-area-inset-right)); }
   .game-title { gap: 6px; padding-right: 8px; }
   .game-title h1 { font-size: 16px; }
-  #online { display: none; }
-  .game-scores { flex-direction: column; gap: 3px; padding: 6px 8px; font-size: 10px; }
+  #botCount { display: none; }
+  .game-scores { gap: 2px 3px; padding: 5px 6px; }
+  .mascot-duel img { width: 23px; }
+  .score-side span { font-size: 8px; }
+  .game-title { min-width: 0; }
+  .game-title h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .game-title > div { min-width: 0; }
+  #backLobby span { display: none; }
   .match-actions { top: max(59px, calc(env(safe-area-inset-top) + 53px)); left: max(6px, env(safe-area-inset-left)); }
   .match-actions button { min-height: 34px; padding: 6px 8px; }
   .camera-actions { right: max(6px, env(safe-area-inset-right)); bottom: max(6px, env(safe-area-inset-bottom)); }
@@ -62,3 +76,82 @@ html:has(.match-page), .match-page { height: 100%; overflow: hidden; }
 #briefing strong { color: var(--gold); }
 #briefing p { margin-top: .2rem; font-size: .875rem; line-height: 1.4; }
 #dismissTip { align-self: flex-start; background: transparent; border: 0; font-size: 1.25rem; }
+
+.match-page {
+  display: grid; grid-template: minmax(0,1fr) auto / minmax(0,1fr);
+  height: 100dvh;
+}
+.match-page .battlefield { position: relative; inset: auto; min-width: 0; min-height: 0; }
+.command-dock {
+  display: grid; grid-template-columns: minmax(12rem, 1fr) minmax(0, 4fr);
+  width: 100%; align-items: center; gap: .65rem clamp(.75rem, 2vw, 2rem);
+  max-height: 45dvh; overflow: auto; overscroll-behavior: contain;
+  padding: .7rem max(12px, env(safe-area-inset-right)) max(.7rem, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  --campus-accent: #b4d3c6; --campus-shade: #274541;
+  background: linear-gradient(100deg,var(--campus-shade),#182e32 45%); color: #f5f1dc;
+  border-top: 3px solid var(--campus-accent);
+  box-shadow: inset 0 2px #ffffff08;
+}
+.command-dock[data-campus="waterloo"] { --campus-accent: #f4c36b; --campus-shade: #463d29; --crest: url('/goose.svg'); }
+.command-dock[data-campus="berkeley"] { --campus-accent: #99cfff; --campus-shade: #223e55; --crest: url('/bear.svg'); }
+.command-dock[data-campus="waterloo"] .command-identity,
+.command-dock[data-campus="berkeley"] .command-identity {
+  padding-left: 3rem; background: var(--crest) left center / 2.7rem auto no-repeat;
+  image-rendering: pixelated;
+}
+.command-dock #teamTitle { color: var(--campus-accent); font-weight: 750; }
+.command-dock { font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif; }
+.command-identity h2 {
+  font: 800 1.2rem/1.1 "Avenir Next Condensed", "Arial Narrow", "Roboto Condensed", system-ui, sans-serif;
+  letter-spacing: .045em; text-transform: uppercase;
+}
+.command-dock :is(p,small,#joined) { margin: 0; color: #c2d5c9; font-size: .75rem; line-height: 1.4; }
+.command-dock :is(button,select,input) {
+  color: inherit; background: #253d40; border: 1px solid var(--hud-line);
+  border-radius: 5px; padding: .44rem .65rem; font: inherit; font-size: .83rem; font-weight: 650; line-height: 1.2;
+}
+.command-dock button:hover { background: #415851; }
+.command-dock #focus { padding: .15rem .3rem; border: 0; background: transparent; color: var(--campus-accent); font-size: .72rem; }
+.command-dock #progression { display: grid; grid-template-columns: minmax(9rem,1fr) minmax(0,3fr); gap: .45rem clamp(.75rem,2vw,2rem); }
+.command-unit, .command-construction { border-left: 1px solid var(--hud-line); padding-left: clamp(.75rem,2vw,2rem); }
+.command-unit { display: grid; align-content: center; gap: .25rem; }
+.command-construction { display: grid; grid-template-columns: minmax(9rem,1fr) minmax(0,1.5fr); align-items: center; gap: .7rem; }
+.command-actions { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .35rem; }
+.command-actions button, .command-unit button { min-height: 2.5rem; }
+.command-dock #funds { font-variant-numeric: tabular-nums; }
+.command-dock .blueprint { display: flex; align-items: center; gap: .45rem; }
+.command-dock .blueprint > span { width: 50px; height: 42px; }
+.command-dock .blueprint label { flex: 1; display: grid; min-width: 0; gap: .15rem; }
+.command-dock #place { background: var(--campus-accent); color: #203032; border-color: var(--campus-accent); }
+.command-dock details { grid-column: 1/-1; font-size: .8rem; }
+.command-dock summary { cursor: pointer; }
+.command-dock details input { width: 4rem; }
+@media (max-width: 900px) {
+  .command-dock { grid-template-columns: minmax(0,1fr); gap: .35rem; }
+  .command-identity { display: flex; align-items: baseline; flex-wrap: wrap; gap: .5rem; }
+  .command-dock[data-campus] .command-identity { background-size: auto 100%; padding-left: 2rem; }
+  .command-unit { padding: 0; border: 0; }
+}
+@media (max-width: 620px) {
+  .command-dock #progression { grid-template-columns: minmax(0,1fr); }
+  .command-unit { grid-template-columns: 1fr auto; align-items: center; }
+  .command-construction { grid-template-columns: minmax(0,1fr) minmax(0,1.55fr); border: 0; padding: 0; gap: .35rem; }
+  .command-dock .blueprint > span { width: 31px; height: 26px; }
+  .command-dock :is(button,select) { padding: .35rem; }
+}
+@media (max-width: 400px) {
+  .command-construction { grid-template-columns: minmax(0,1fr); }
+  .command-dock .blueprint label { display: flex; align-items: center; justify-content: space-between; }
+}
+
+#guide { width: min(36rem, calc(100% - 1rem)); padding: clamp(.85rem, 3vw, 1.4rem); }
+.guide-tiles { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .65rem; list-style: none; padding: 0; margin: 1rem 0; clear: both; }
+.guide-tiles li { min-width: 0; background: #203439; border: 1px solid #48605d; border-radius: 6px; overflow: hidden; }
+.guide-art { aspect-ratio: 2; background-image: url('/field-guide.webp'); background-size: 200% 200%; image-rendering: pixelated; }
+.claim-art { background-position: left top; }
+.contest-art { background-position: right top; }
+.build-art { background-position: left bottom; }
+.landmark-art { background-position: right bottom; }
+.guide-tiles h3 { margin: .55rem .65rem .2rem; color: #ffe2a1; font: 750 .96rem/1.15 system-ui,sans-serif; }
+.guide-tiles p { margin: 0 .65rem .7rem; font-size: .8rem; line-height: 1.35; }
+.guide-reference summary { cursor: pointer; padding: .5rem 0; color: #d2ded3; font-size: .85rem; }
