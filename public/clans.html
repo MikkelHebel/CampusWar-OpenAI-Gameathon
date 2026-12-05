@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171f39">
+  <title>Clans · CampusWar</title>
+  <link rel="icon" href="/mark.svg">
+  <link rel="stylesheet" href="/lobby.css">
+  <link rel="stylesheet" href="/clans.css">
+  <script type="module" src="/clans.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/" aria-label="CampusWar home"><span class="school-mark" aria-hidden="true">C</span>CampusWar</a>
+      <nav class="top-nav" aria-label="CampusWar">
+        <a href="/">Battle</a>
+        <a href="/clans" aria-current="page">Clans</a>
+        <a href="/?tutorial=1">Tutorial</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="lobby-heading">
+      <div>
+        <h1>Clan headquarters</h1>
+        <p class="lede">Join a school clan or create one with your teammates.</p>
+      </div>
+      <div id="account"></div>
+    </div>
+    <p id="profile-status" role="status">Loading your profile…</p>
+    <button id="retry-profile" type="button" hidden>Retry connection</button>
+    <noscript><p>Enable JavaScript to load your profile and the clan directory.</p></noscript>
+    <section id="guest-clans" class="directory" hidden aria-labelledby="guest-clan-title">
+      <h2 id="guest-clan-title">Join a clan</h2>
+      <p class="muted">Sign in with ChatGPT to access the clan directory.</p>
+      <a class="main-action" href="/signin-with-chatgpt?return_to=%2Fclans" target="_top">Sign in with ChatGPT</a>
+    </section>
+    <div id="account-layout" class="layout" hidden>
+      <section class="directory" aria-labelledby="directory-title">
+        <div class="toolbar">
+          <div><h2 id="directory-title">Clan directory</h2><p id="directory-count"></p></div>
+          <button id="new-group" class="primary" type="button" disabled>Create clan</button>
+        </div>
+        <div class="filters">
+          <label class="sr-only" for="search">Search clans</label>
+          <input type="search" id="search" placeholder="Search clans">
+          <label class="sr-only" for="filter">Filter by category</label>
+          <select id="filter"><option value="">All categories</option></select>
+        </div>
+        <p id="status" class="status" role="status"></p>
+        <div id="groups" class="clan-list"></div>
+      </section>
+      <aside aria-label="Your clan">
+        <section class="side"><h2>Your clan</h2><div id="my-clan"><p class="muted">You haven’t joined a clan.</p></div></section>
+      </aside>
+    </div>
+  </main>
+  <dialog id="username-dialog" aria-labelledby="username-title">
+    <form id="username-form">
+      <h2 id="username-title">Change username</h2>
+      <label>Username<input name="username" required minlength="3" maxlength="24" autocomplete="off" spellcheck="false"></label>
+      <p id="rename-cooldown" class="muted"></p>
+      <p id="username-message" class="form-message" role="status"></p>
+      <div class="dialog-actions"><button type="button" id="cancel-username">Cancel</button><button id="save-username" class="primary" type="submit">Save username</button></div>
+    </form>
+  </dialog>
+  <dialog id="create-dialog" aria-labelledby="dialog-title">
+    <form id="create-form">
+      <h2 id="dialog-title">Create clan</h2>
+      <label>Name<input name="name" required minlength="3" maxlength="36"></label>
+      <label>Description <span class="muted">(optional)</span><textarea name="description" rows="3" maxlength="140"></textarea></label>
+      <label>Category<select name="category" required></select></label>
+      <label>Clan access<select name="joinPolicy"><option value="open">Open</option><option value="invite">Invite only</option></select></label>
+      <label>Clan color<input type="color" name="color" value="#c2f672"></label>
+      <p id="form-message" class="form-message" role="status"></p>
+      <div class="dialog-actions"><button type="button" id="cancel-create">Cancel</button><button class="primary" type="submit">Create</button></div>
+    </form>
+  </dialog>
+  <dialog id="join-dialog" aria-labelledby="join-title">
+    <form id="join-form">
+      <h2 id="join-title">Join clan</h2>
+      <label>Invite code<input name="code" required maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <p id="join-message" class="form-message" role="status"></p>
+      <div class="dialog-actions"><button type="button" id="cancel-join">Cancel</button><button class="primary" type="submit">Join clan</button></div>
+    </form>
+  </dialog>
+  <dialog id="color-dialog" aria-labelledby="color-title">
+    <form id="color-form">
+      <h2 id="color-title">Change clan color</h2>
+      <label>Clan color<input type="color" name="color" required></label>
+      <p id="color-message" class="form-message" role="status"></p>
+      <div class="dialog-actions"><button type="button" id="cancel-color">Cancel</button><button class="primary" type="submit">Save color</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

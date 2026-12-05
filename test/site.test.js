@@ -102,3 +102,41 @@ test('geographic Sunlit has one mainland and persists a building’s highest rar
  assert.equal(restored.buildings[tile].rarity,4);
  assert.equal(restored.buildings[tile].level,22);
 });
+
+test('clans use the existing school rows, access policies, colors and profile names', async t => {
+ const DB=localDB();t.after(()=>DB.close());
+ const call=async (path, id, body) => {
+   const headers=new Headers();
+   if(id) headers.set('oai-authenticated-user-id',id);
+   if(body) headers.set('content-type','application/json');
+   const response=await worker.fetch(new Request('https://campus.test/api/'+path,{
+     headers, method:body?'POST':'GET', body:body&&JSON.stringify(body)
+   }),{DB});
+   return { status:response.status, data:await response.json() };
+ };
+ assert.equal((await call('groups')).status,403);
+ assert.equal((await call('profile')).data.authenticated,false);
+ const schoolRows=(await call('groups','owner')).data.groups;
+ assert.deepEqual(schoolRows.map(({name,color})=>[name,color]),[['Berkeley','#002676'],['Waterloo','#ffd54f']]);
+
+ const created=await call('groups','owner',{
+   action:'create',kind:'clan',name:'Night Shift',description:'Campus team',
+   category:'Competitive',joinPolicy:'invite',color:'#443399'
+ });
+ assert.equal(created.status,201);
+ const id=created.data.id;
+ assert.equal((await call('groups','visitor',{action:'join',id})).status,403);
+ const { code }=(await call('groups','owner',{action:'invite',id})).data;
+ assert.equal((await call('groups','visitor',{action:'join',id,code})).status,200);
+ assert.equal((await call('profile','visitor',{name:'Campus Fox'})).status,200);
+ assert.equal((await call('profile','visitor',{name:'Other Fox'})).status,429);
+ assert.equal((await call('groups','visitor',{action:'color',id,color:'#ffffff'})).status,403);
+ assert.equal((await call('groups','owner',{action:'color',id,color:'#552299'})).status,200);
+ const memberView=(await call('groups','visitor')).data.groups[0];
+ assert.equal(memberView.id,id);
+ assert.equal(memberView.count,2);
+ assert.equal(memberView.color,'#552299');
+ assert.ok(memberView.members.some(member=>member.isYou&&member.display_name==='Campus Fox'));
+ assert.equal((await call('groups','owner',{action:'leave',id})).status,200);
+ assert.equal((await call('groups','visitor')).data.groups[0].isOwner,1);
+});

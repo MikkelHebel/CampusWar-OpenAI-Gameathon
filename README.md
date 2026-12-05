@@ -4,7 +4,7 @@
 
 A four-person team built CampusWar in a three-hour Gameathon window on its existing ChatGPT Site. It is a competitive, OpenFront-inspired territory game on a fine-grained North America map. The design emphasizes quick onboarding and rapid clicking, with 2D pixel art that looks like 3D voxels. [Gameathon](https://openai-gameathon.pages.dev/) · [OpenFrontIO](https://github.com/openfrontio/OpenFrontIO)
 
-Waterloo and Berkeley compete in the December 5, 2026 Gameathon. The Varsity League lobby opens Sunlit Quad, a 15,000-tile North America map. Choose a campus and select **Start game** to enter the fullscreen battlefield at `/sunlit`. Guests can start a local practice match and open the mascot tutorial from the welcome dialog or top navigation. Returning players can resume, and spectators can watch before joining or after the event closes at 10 p.m. America/Toronto (03:00 UTC on December 6). The classic event keeps its own lobby at `/?world=classic` and battlefield at `/battle`.
+Waterloo and Berkeley compete in the December 5, 2026 Gameathon. The Varsity League lobby opens Sunlit Quad, a 15,000-tile North America map. Choose a campus and select **Start game** to enter the fullscreen battlefield at `/sunlit`. First-time visitors get the mascot tutorial popup, with guest practice and sign-in options underneath. Clans in the top navigation opens the school and custom clan directory for signed-in players. Returning players can resume, and spectators can watch before joining or after the event closes at 10 p.m. America/Toronto (03:00 UTC on December 6). The classic event keeps its own lobby at `/?world=classic` and battlefield at `/battle`.
 
 ## Run locally
 

@@ -43,6 +43,13 @@
       "when": 1796506100000,
       "tag": "0005_sunlit_world",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1796506200000,
+      "tag": "0006_player_profiles",
+      "breakpoints": true
     }
   ]
 }

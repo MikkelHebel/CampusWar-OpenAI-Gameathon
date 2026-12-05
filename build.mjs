@@ -20,7 +20,9 @@ for (const name of [...eventModules, 'practice.js']) {
 }
 const modules = eventModules.map(name => assets['practice/' + name]
   .replace(/^import .*?;\s*$/gm, '').replace(/^export (class|function|const) /gm, '$1 '));
-modules.push(await read('app/live-site.js', 'utf8'));
+for (const name of ['identity', 'profile', 'clans', 'live-site']) {
+  modules.push(await read('app/' + name + '.js', 'utf8'));
+}
 const prelude='const siteAssets='+JSON.stringify(assets)+';\nconst campusMap=JSON.parse(siteAssets["map.json"]),campusTerrain=siteAssets["terrain.bin"];\n';
 await mkdir(new URL('dist/server/',import.meta.url),{recursive:true});
 await writeFile(new URL('dist/server/index.js',import.meta.url),prelude+modules.join('\n'));

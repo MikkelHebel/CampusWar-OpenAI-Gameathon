@@ -15,9 +15,9 @@
       <a class="brand" href="/" aria-label="CampusWar home"><span class="school-mark" aria-hidden="true">C</span>CampusWar</a>
       <nav class="top-nav" aria-label="CampusWar">
         <a href="#field" aria-current="page">Battle</a>
+        <a href="/clans">Clans</a>
         <button id="tutorialTab" type="button" aria-haspopup="dialog">Tutorial</button>
       </nav>
-      <span id="connection" class="connection" data-state="loading" role="status">Connecting</span>
     </div>
   </header>
 
@@ -28,13 +28,19 @@
         <h1>North America front</h1>
         <p class="lede"><span id="world-title">Sunlit Quad</span> · Berkeley × Waterloo</p>
       </div>
-      <div class="heading-actions">
-        <a id="other-world" class="world-link" href="/?world=classic">Classic battlefield <span aria-hidden="true">↗</span></a>
-        <a id="entryLink" class="main-action" href="#entry">Match entry</a>
-      </div>
+      <a id="other-world" class="world-link" href="/?world=classic">Classic battlefield <span aria-hidden="true">↗</span></a>
     </div>
 
     <div class="lobby-grid">
+      <section class="standings-panel" aria-labelledby="standings-title">
+        <h2 id="standings-title">Territory standings</h2>
+        <div class="world-stats">
+          <div><span>Players online</span><strong id="online">—</strong></div>
+          <div><span>Waterloo points</span><strong id="waterloo-score" class="waterloo-text">—</strong></div>
+          <div><span>Berkeley points</span><strong id="berkeley-score" class="berkeley-text">—</strong></div>
+        </div>
+      </section>
+
       <section class="world-panel" id="field" aria-labelledby="field-title">
         <div class="field-heading">
           <h2 id="field-title">Field of play</h2>
@@ -67,16 +73,7 @@
         </figure>
       </section>
 
-      <section class="standings-panel" aria-labelledby="standings-title">
-        <h2 id="standings-title">Territory standings</h2>
-        <div class="world-stats">
-          <div><span>Players online</span><strong id="online">—</strong></div>
-          <div><span>Waterloo points</span><strong id="waterloo-score" class="waterloo-text">—</strong></div>
-          <div><span>Berkeley points</span><strong id="berkeley-score" class="berkeley-text">—</strong></div>
-        </div>
-      </section>
-
-      <section class="entry-panel" id="entry" tabindex="-1" aria-labelledby="entry-title">
+      <section class="entry-panel" aria-labelledby="entry-title">
         <div class="entry-head">
           <h2 id="entry-title">Join the match</h2>
           <p id="entry-note">Choose a campus to play on its side.</p>
@@ -116,20 +113,13 @@
     </div>
   </main>
 
-  <footer class="site-footer">
-    <span id="map-credit">Sunlit geography from Natural Earth</span>
-    <nav aria-label="Credits and source code">
-      <a href="/licenses/MAP.md">Map credits</a>
-      <a href="/source.tar.gz" download>Source code</a>
-    </nav>
-  </footer>
   <dialog id="welcome" aria-labelledby="welcome-title" aria-describedby="welcome-help" closedby="any">
-    <h2 id="welcome-title" tabindex="-1" autofocus>Welcome to CampusWar</h2>
-    <p id="welcome-help">Log in for the shared campus event, or play a practice match as a guest.</p>
-    <div class="welcome-actions">
-      <a id="welcomeLogin" class="dialog-action" href="/signin-with-chatgpt?return_to=%2F" target="_top">Login with ChatGPT</a>
-      <button id="welcomeGuest" class="main-action" type="button">Play as Guest</button>
-      <button id="welcomeTutorial" class="dialog-action" type="button">Tutorial</button>
+    <h2 id="welcome-title" tabindex="-1" autofocus>Learn to play CampusWar</h2>
+    <p id="welcome-help">Choose a campus mascot to guide you through your first practice match.</p>
+    <button id="welcomeTutorial" class="main-action" type="button">Tutorial</button>
+    <div class="welcome-alternatives">
+      <button id="welcomeGuest" type="button">Play as Guest</button>
+      <a id="welcomeLogin" href="/signin-with-chatgpt?return_to=%2F" target="_top">Sign in with ChatGPT</a>
     </div>
   </dialog>
 

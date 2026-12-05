@@ -56,14 +56,34 @@ async function live(request,env,sunlit=false,lobby=false){
   }
   return reply({error:'World busy; retry this batch'},503);
 }
+async function clanAccount(request, url, db) {
+  const signedIn = request.headers.get('oai-authenticated-user-id');
+  try {
+    const user = signedIn ? await identity(request) : null;
+    if (url.pathname === '/api/groups') return await handleClans(request, url, db, user);
+    if (request.method === 'GET') {
+      if (user) return reply(await readProfile(db, user));
+      return reply({ authenticated: false, name: null, nextChangeAt: 0, now: Date.now() });
+    }
+    if (!user) return reply({ error: 'Sign in with ChatGPT to change your username.' }, 403);
+    const body = await postBody(request, url);
+    return body instanceof Response ? body : await renamePlayer(db, user, body.name);
+  } catch (error) {
+    console.error(error);
+    return reply({ error: 'Clan services are temporarily unavailable. Try again shortly.' }, 503);
+  }
+}
+
 export default {async fetch(request,env){
-  const path=new URL(request.url).pathname;
+  const url = new URL(request.url);
+  const path = url.pathname;
+  if (path === '/api/groups' || path === '/api/profile') return clanAccount(request, url, env.DB);
   if(path==='/api/live')return live(request,env);
   if(path==='/api/sunlit')return live(request,env,true);
   if(path==='/api/live/lobby')return live(request,env,false,true);
   if(path==='/api/sunlit/lobby')return live(request,env,true,true);
   const file=path==='/'?'index.html':
-    path==='/sunlit'||path==='/battle'?'game.html':path.slice(1);
+    path==='/sunlit'||path==='/battle'?'game.html':path==='/clans'?'clans.html':path.slice(1);
   const data=siteAssets[file];if(!Object.hasOwn(siteAssets,file))return new Response('Not found',{status:404});
   const ext=file.split('.').pop();const bytes=['webp','bin','gz'].includes(ext)?Uint8Array.from(atob(data),x=>x.charCodeAt(0)):data;
   return new Response(bytes,{headers:{'Content-Type':assetTypes[ext]||'text/plain','Cache-Control':'no-cache'}});

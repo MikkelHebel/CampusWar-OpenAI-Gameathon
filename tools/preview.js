@@ -14,7 +14,8 @@ http.createServer(async(req,res)=>{
   // The loopback preview already supplies an identity. Sites handles login when hosted.
   const url = new URL(req.url, 'http://localhost');
   if (req.method === 'GET' && url.pathname === '/signin-with-chatgpt') {
-    const destination = url.searchParams.get('return_to') === '/?world=classic' ? '/?world=classic' : '/';
+    const returnTo = url.searchParams.get('return_to');
+    const destination = ['/clans', '/?world=classic'].includes(returnTo) ? returnTo : '/';
     res.writeHead(303, { Location: destination }).end();
     return;
   }
