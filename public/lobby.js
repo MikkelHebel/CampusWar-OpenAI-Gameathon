@@ -39,7 +39,6 @@ if (classic) {
 watch.href = route;
 byId('sign-in').href = '/signin-with-chatgpt?return_to=' + encodeURIComponent(classic ? '/?world=classic' : '/');
 
-const welcome = byId('welcome');
 const welcomeKey = 'campuswar-welcome-v1';
 async function startPractice(choice,tutorial){
   const account=await onboardingRequest();
@@ -67,21 +66,17 @@ function hasSeenWelcome() {
 function openMascots(tutorial) {
   if (launching) return;
   rememberWelcome();
-  if (welcome.open) welcome.close();
   const team=snapshot?.campus||snapshot?.me?.team||guestCampus();
   if(team){void startPractice(team,tutorial).catch(error=>message(error.message));return;}
   chooseMascot(tutorial);
 }
 
-welcome.addEventListener('close', rememberWelcome);
 byId('practiceGuest').addEventListener('click', () => openMascots(false));
-byId('welcomeTutorial').addEventListener('click', () => openMascots(true));
 async function offerWelcome(){
   if(!root.isConnected||launching||!snapshot||snapshot.me||snapshot.campus||guestCampus()||hasSeenWelcome())return;
   if(snapshot.authenticated&&!(await onboardingRequest({welcome:true})).first){rememberWelcome();return;}
   if(!root.isConnected||launching||document.querySelector('dialog[open]')||hasSeenWelcome())return;
-  rememberWelcome();
-  welcome.showModal();
+  openMascots(true);
 }
 
 const selectedTeam = () => Number(form.querySelector('input:checked')?.value) || 0;
