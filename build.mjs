@@ -1,42 +1,24 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import vm from "node:vm";
+import { mkdir, readFile, writeFile, readdir } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { join, relative, sep } from 'node:path';
 
-const root = new URL("./", import.meta.url);
-const read = path => readFile(new URL(path, root), "utf8");
-const files = ["index.html", "style.css", "client.js", "match-client.js"];
-const assets = Object.fromEntries(await Promise.all(files.map(async file => ["/" + file, await read("app/" + file)])));
-const sunlitFiles = ["rules.js", "sunlit-design.js", "sunlit-15000.js", "sunlit-projection.js", "sunlit.js", "review.css", "sunlit.css"];
-for (const file of sunlitFiles) assets["/" + file] = await read("design-review/" + file);
-assets["/sunlit.html"] = (await read("design-review/sunlit.html"))
-  .replace('<script src="sunlit-10000.js" defer></script>', "")
-  .replace('<script src="sunlit-20000.js" defer></script>', "")
-  .replace("<body>", '<body data-live="sunlit-quad-v1">')
-  .replace('href="voxel.html">Voxel gallery', 'href="/">Back to battlefield')
-  .replace('href="#playtest">Play the map', 'href="#playtest">Enter battlefield')
-  .replace(/<footer>.*?<\/footer>/, '<footer><span>CampusWar · Sunlit Quad</span></footer>');
-
-const context = vm.createContext({ window: {} });
-vm.runInContext(assets["/sunlit-design.js"], context);
-vm.runInContext(assets["/sunlit-15000.js"], context);
-const design = context.window.sunlitDesign;
-const { width, height, rows } = context.window.sunlitEditions[15000];
-const cells = [];
-for (const [row, bands] of rows.entries()) {
-  for (let i = 0; i < bands.length; i += 2) {
-    for (let col = bands[i]; col < bands[i + 1]; col++) cells.push(row * width + col);
-  }
+const root=fileURLToPath(new URL('.',import.meta.url));
+const publicDir=join(root,'public');
+const read=(file,encoding)=>readFile(new URL(file,import.meta.url),encoding);
+const assets={};
+for (const entry of await readdir(new URL('public/', import.meta.url), { recursive: true, withFileTypes: true })) {
+  if (!entry.isFile()) continue;
+  const name = relative(publicDir,join(entry.parentPath,entry.name)).split(sep).join('/');
+  assets[name] = await read('public/' + name, /\.(bin|webp)$/.test(name) ? 'base64' : 'utf8');
 }
-if (cells.length !== 15000) throw new Error("Sunlit Quad requires exactly 15,000 tiles.");
-
-const imageKeys = ["overview", "terrain-15000", "asset-overlay", "fort-token",
-  ...[...design.landmarks, ...design.cities, ...design.buildings].map(asset => asset.id)];
-await Promise.all(imageKeys.map(async key => {
-  const path = "sunlit-art/" + key + ".webp";
-  assets["/" + path] = (await readFile(new URL("design-review/" + path, root))).toString("base64");
-}));
-
-const worker = (await Promise.all(["identity.js", "maps.js", "profile.js", "engine.js", "world.js", "worker.js"]
-  .map(file => read("app/" + file)))).join("\n");
-await mkdir(new URL("dist/server/", root), { recursive: true });
-await writeFile(new URL("dist/server/index.js", root),
-  "const assets = " + JSON.stringify(assets) + ";\nconst sunlitMap = " + JSON.stringify({width,height,cells}) + ";\n" + worker);
+for(const name of ['MAP.md','OpenFront-assets.txt','OpenFront-credits.md'])assets['licenses/'+name]=await read('licenses/'+name,'utf8');
+assets['source.tar.gz']=execFileSync('tar',['-czf','-','LICENSE','licenses','public','src','app','tools','test','drizzle',...['terrain-15000','factory','fort','rail-depot','campus-hall','townhouse','toronto','golden-gate','niagara','san-francisco'].map(name=>'design-review/sunlit-art/'+name+'.webp'),'design-review/tools','design-review/sunlit-design.js','design-review/sunlit-15000.js','design-review/sunlit-projection.js','build.mjs','README.md','package.json','package-lock.json'],{cwd:root,maxBuffer:8*1024*1024}).toString('base64');
+assets['index.html']=assets['index.html'].replace('src="/app.js"','src="/site-client.js"');
+const modules=[];
+for(const name of ['src/grid.js','src/world.js','src/bots.js','src/event.js','app/live-site.js']){
+  modules.push((await read(name,'utf8')).replace(/^import .*?;\s*$/gm,'').replace(/^export (class|function|const) /gm,'$1 '));
+}
+const prelude='const siteAssets='+JSON.stringify(assets)+';\nconst campusMap=JSON.parse(siteAssets["map.json"]),campusTerrain=siteAssets["terrain.bin"];\n';
+await mkdir(new URL('dist/server/',import.meta.url),{recursive:true});
+await writeFile(new URL('dist/server/index.js',import.meta.url),prelude+modules.join('\n'));

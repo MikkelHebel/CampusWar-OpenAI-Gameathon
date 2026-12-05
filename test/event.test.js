@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { EventGame, deadline } from '../src/event.js';
+import fs from 'node:fs';
+const spec=JSON.parse(fs.readFileSync(new URL('../public/map.json',import.meta.url)));
+const tiles=fs.readFileSync(new URL('../public/terrain.bin',import.meta.url));
+const start=deadline-100000;
+test('one event closes at exactly 10 pm Toronto; all actions and bot ticks freeze',()=>{
+ assert.equal(new Date(deadline).toISOString(),'2026-12-06T03:00:00.000Z');
+ const g=new EventGame(spec,tiles,start);g.act('p','Player',{type:'join',team:1},start);
+ const before=JSON.stringify(g.save());assert.ok(g.act('p','Player',{type:'join',team:2},deadline));g.tick(deadline+100);
+ assert.equal(JSON.stringify(g.save()),before);
+});
+test('crate cooldown, placement, upgrading and player inventory survive a reload',()=>{
+ const g=new EventGame(spec,tiles,start);g.act('p','Player',{type:'join',team:1},start);
+ const d=g.depots[0];g.world.grid.setOwner(d.tile,1);
+ assert.equal(g.act('p','Player',{type:'click',tile:d.tile},start),'');
+ const p=g.people.p;assert.equal(p.crates.length,1);g.act('p','Player',{type:'click',tile:d.tile},start);assert.equal(p.crates.length,1);
+ const t=spec.homes[0];assert.equal(g.act('p','Player',{type:'build',kind:'Factory',tile:t},start),'');
+ assert.equal(g.buildings[t].kind,'Factory');p.crates.push(1);
+ assert.equal(g.act('p','Player',{type:'upgrade',tile:t},start),'');assert.equal(g.buildings[t].level>=3,true);
+ const h=new EventGame(spec,tiles,start,g.save());assert.deepEqual(h.save(),g.save());
+});
+test('asset effects support production, spending, gifting, supply collection and ranged disruption',()=>{
+ const g=new EventGame(spec,tiles,start);
+ for(const [id,team] of [['a',1],['b',1],['c',2]])g.act(id,id,{type:'join',team},start);
+ const p=g.people.a;p.crates=[0,1,0,0];const own=g.world.grid.state.map(v=>v&4095);
+ const held=[];own.forEach((o,t)=>{if(o===1)held.push(t);});
+ for(const [i,kind] of ['Factory','Auto Collect','Gift','Missile Silo'].entries()){
+  assert.equal(g.act('a','a',{type:'build',kind,tile:held[i]},start),'');
+ }
+ const d=g.depots[0];g.world.grid.setOwner(d.tile,1);g.tick(start+1000);
+ assert.ok(p.soldiers>=1);assert.ok(p.crates.length);
+ assert.equal(g.act('a','a',{type:'recruit'},start+1000),'');
+ assert.equal(g.act('a','a',{type:'gift',to:'b',money:0,soldiers:3},start+1000),'');assert.equal(g.people.b.soldiers,3);
+ assert.ok(g.act('a','a',{type:'gift',to:'c',money:0,soldiers:1},start));
+ const enemy=g.world.grid.neighbors(spec.homes[1]).find(t=>g.world.grid.owner(t)===2);
+ assert.equal(g.act('a','a',{type:'launch',from:held[3],tile:enemy},start),'');assert.equal(g.world.grid.owner(enemy),0);
+ assert.ok(g.act('a','a',{type:'launch',from:held[3],tile:enemy},start));assert.equal(g.world.grid.owner(spec.homes[1]),2);
+ const scores=g.scores().slice(1);assert.ok(Math.min(...scores)>=.9*Math.max(...scores));
+});

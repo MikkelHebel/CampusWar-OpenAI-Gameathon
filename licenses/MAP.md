@@ -1,0 +1,9 @@
+# CampusWar credits
+
+Terrain adapted from OpenFront's North America map. © OpenFront and Contributors.
+Source revision: https://github.com/openfrontio/OpenFrontIO/tree/4b0fb01f2ce3b5bb817184f80e98c7018993b604/resources/maps/northamerica
+
+The terrain was cropped, reduced to a 160 × 94 grid and rendered in a new relief palette. The crop and relief are shared under Creative Commons Attribution-ShareAlike 4.0: https://creativecommons.org/licenses/by-sa/4.0/
+The upstream asset terms and original third-party acknowledgments are in OpenFront-assets.txt and OpenFront-credits.md in this directory.
+
+The server's grid and ownership operations are adapted from OpenFront's GameMapImpl at the same revision. CampusWar is an independent modified project with custom capture rules, networking, and interface. Its code is licensed under the attached AGPL version 3 with the upstream additional terms. The names of the universities and landmarks identify places and teams. The project is independently developed.
