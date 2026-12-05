@@ -4,7 +4,7 @@
 
 A four-person team built CampusWar in a three-hour Gameathon window on its existing ChatGPT Site. It is a competitive, OpenFront-inspired territory game on a fine-grained North America map. The design emphasizes quick onboarding and rapid clicking, with 2D pixel art that looks like 3D voxels. [Gameathon](https://openai-gameathon.pages.dev/) · [OpenFrontIO](https://github.com/openfrontio/OpenFrontIO)
 
-Waterloo and Berkeley compete in the December 5, 2026 Gameathon. The front-page lobby opens Sunlit Quad, a 15,000-tile North America map. Choose a campus and select **Start game** to enter the fullscreen battlefield at `/sunlit`. Returning players can resume, and spectators can watch before joining or after the event closes at 10 p.m. America/Toronto (03:00 UTC on December 6). The classic event keeps its own lobby at `/?world=classic` and battlefield at `/battle`.
+Waterloo and Berkeley compete in the December 5, 2026 Gameathon. On the front page, select Sunlit Quad or the classic battlefield, choose a campus and join its lobby. Enter the match to open the fullscreen map. Returning players can re-enter their campus’s match, and spectators can watch before joining or after the event closes at 10 p.m. America/Toronto (03:00 UTC on December 6).
 
 ## Run locally
 
@@ -21,7 +21,7 @@ Build with `npm run build`. Apply the repository's Drizzle migrations to the Sit
 
 ## Play
 
-Click along a shared edge to capture land. Territory clicks have no cooldown, and three net attacks flip an enemy tile. Each campus mascot gives a short tutorial on joining for the first time. King Warrior introduces Waterloo and Oski introduces Berkeley. The brief called for a simple tutorial under ten seconds, and the in-game prompt disappears after eight seconds.
+Click along a shared edge to capture land. Territory clicks have no cooldown, and three net attacks flip an enemy tile. Press **M**, right-click, or touch and hold the map to open match controls. The menu contains the command post, scores, landmarks, zoom controls and a link back to the lobby.
 
 ### Crates and buildings
 
@@ -45,7 +45,7 @@ The design brief called for a quick catch-up mechanism, with the trailing team s
 
 ## Sunlit Quad artwork
 
-Sunlit Quad opens with the full continent in view. Greenland is an ice-covered island beyond the playable mainland. The Landmarks menu lists 12 objectives with live ownership and takes the player to their capture tiles. **Find my front** zooms to the player's territory. The geographic artwork and its Blender generation steps are documented in [Sunlit Quad](design-review/Sunlit-Quad.md).
+Sunlit Quad has 15,000 playable tiles. Its opening view stretches the continent horizontally on wide screens while keeping Alaska, Greenland and Panama in frame. Greenland is an ice-covered island beyond the playable mainland. The Landmarks menu lists 12 objectives with live ownership and takes the player to their capture tiles. **Find my front** zooms to the player's territory. The geographic artwork and its Blender generation steps are documented in [Sunlit Quad](design-review/Sunlit-Quad.md).
 
 ## Verification
 

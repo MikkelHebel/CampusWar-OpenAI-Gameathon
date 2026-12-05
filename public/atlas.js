@@ -16,8 +16,12 @@ for(const radius of [40,54,70,87]){
 export function mapFit(spec,width,height){
   const [left,top,right,bottom]=spec.fitBounds??[0,0,spec.width,spec.height];
   const padding=spec.fitBounds?Math.min(26,Math.min(width,height)*.05):0;
-  return {center:[(left+right)/2,(top+bottom)/2],
-    scale:Math.min((width-2*padding)/(right-left),(height-2*padding)/(bottom-top))};
+  const fitX=(width-2*padding)/(right-left);
+  const fitY=(height-2*padding)/(bottom-top);
+  const uniform=Math.min(fitX,fitY);
+  // Keep the geographic bounds in view without flattening them on ultra-wide screens.
+  const scaleX=spec.fitBounds&&width>height?Math.min(fitX,uniform*2.35):uniform;
+  return {center:[(left+right)/2,(top+bottom)/2],scaleX,scaleY:uniform};
 }
 
 export class Atlas {
@@ -46,11 +50,11 @@ export class Atlas {
     const lx=clientX-r.left-this.left,ly=clientY-r.top-this.top;
     // At overview scales the landmark sprites offer a usable touch target.
     // At tactical scales the exact tile beneath the pointer wins instead.
-    if(this.cell<8){
+    if(Math.min(this.cellX,this.cellY)<8){
       const landmark=this.monumentHits?.findLast(({box:[l,t,r,b]})=>lx>=l&&lx<r&&ly>=t&&ly<b);
       if(landmark)return landmark.tile;
     }
-    const x=Math.floor(lx/this.cell), y=Math.floor(ly/this.cell);
+    const x=Math.floor(lx/this.cellX), y=Math.floor(ly/this.cellY);
     return x<0||y<0||x>=this.spec.width||y>=this.spec.height?-1:y*this.spec.width+x;
   }
   report(tile) {
@@ -75,16 +79,16 @@ export class Atlas {
       const priority=val>>2||ns.some(n=>(this.state[n]&3)===3-team)?dist-1e6:dist;
       if (priority<score){score=priority;best=t;}
     });
-    this.zoom=Math.min(10,Math.max(2.6,19/this.base));
+    this.zoom=Math.min(10,Math.max(2.6,19/Math.min(this.baseX,this.baseY)));
     this.center=[best%w+.5,Math.floor(best/w)+.5];
     this.cursor=best;this.draw();
   }
   scale(factor,px=this.cw/2,py=this.ch/2) {
     const next=Math.min(12,Math.max(1,this.zoom*factor));
     if(next===1){this.fit();return;}
-    const before=[(px-this.left)/this.cell,(py-this.top)/this.cell];
+    const before=[(px-this.left)/this.cellX,(py-this.top)/this.cellY];
     this.zoom=next;
-    this.center=[before[0]-(px-this.cw/2)/(this.base*next),before[1]-(py-this.ch/2)/(this.base*next)];
+    this.center=[before[0]-(px-this.cw/2)/(this.baseX*next),before[1]-(py-this.ch/2)/(this.baseY*next)];
     this.draw();
   }
   queueDraw(){if(!this.scheduled){this.scheduled=true;requestAnimationFrame(()=>{this.scheduled=false;this.draw();});}}
@@ -95,42 +99,47 @@ export class Atlas {
     const dpr=Math.min(2,window.devicePixelRatio||1);
     if(c.width!==Math.round(cw*dpr)||c.height!==Math.round(ch*dpr)){c.width=Math.round(cw*dpr);c.height=Math.round(ch*dpr);}
     const camera=mapFit(this.spec,cw,ch);
-    this.base=camera.scale;
-    const s=this.cell=this.base*this.zoom;
-    this.center=this.zoom===1?camera.center:this.center.map((v,i)=>{const size=i?h:w,half=(i?ch:cw)/(2*s);return half>=size/2?size/2:Math.max(half,Math.min(size-half,v));});
-    const left=this.left=cw/2-this.center[0]*s,top=this.top=ch/2-this.center[1]*s;
+    this.baseX=camera.scaleX;
+    this.baseY=camera.scaleY;
+    const sx=this.cellX=this.baseX*this.zoom, sy=this.cellY=this.baseY*this.zoom;
+    const detail=Math.min(sx,sy);
+    this.center=this.zoom===1?camera.center:this.center.map((v,i)=>{
+      const size=i?h:w,half=i?ch/(2*sy):cw/(2*sx);
+      return half>=size/2?size/2:Math.max(half,Math.min(size-half,v));
+    });
+    const left=this.left=cw/2-this.center[0]*sx,top=this.top=ch/2-this.center[1]*sy;
     g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#34788a';g.fillRect(0,0,cw,ch);
-    g.save();g.translate(left,top);g.drawImage(this.relief,0,0,w*s,h*s);
-    const gridStep=s>=12?1:8;
-    g.strokeStyle=s>=12?'#1423233b':'#c9d9bb20';g.lineWidth=.65;g.beginPath();
-    for(let x=0;x<=w;x+=gridStep){g.moveTo(x*s,0);g.lineTo(x*s,h*s);}
-    for(let y=0;y<=h;y+=gridStep){g.moveTo(0,y*s);g.lineTo(w*s,y*s);}g.stroke();
-    const xmin=Math.max(0,Math.floor(-left/s)), xmax=Math.min(w,Math.ceil((cw-left)/s));
-    const ymin=Math.max(0,Math.floor(-top/s)), ymax=Math.min(h,Math.ceil((ch-top)/s));
+    g.save();g.translate(left,top);g.drawImage(this.relief,0,0,w*sx,h*sy);
+    const gridStep=detail>=12?1:8;
+    g.strokeStyle=detail>=12?'#1423233b':'#c9d9bb20';g.lineWidth=.65;g.beginPath();
+    for(let x=0;x<=w;x+=gridStep){g.moveTo(x*sx,0);g.lineTo(x*sx,h*sy);}
+    for(let y=0;y<=h;y+=gridStep){g.moveTo(0,y*sy);g.lineTo(w*sx,y*sy);}g.stroke();
+    const xmin=Math.max(0,Math.floor(-left/sx)), xmax=Math.min(w,Math.ceil((cw-left)/sx));
+    const ymin=Math.max(0,Math.floor(-top/sy)), ymax=Math.min(h,Math.ceil((ch-top)/sy));
     for(let y=ymin;y<ymax;y++)for(let x=xmin;x<xmax;x++){
       const tile=y*w+x,v=this.state[tile],owner=v&3;
       if(!owner)continue;
-      g.fillStyle=colors[owner]+'bd';g.fillRect(x*s,y*s,s+.2,s+.2);
+      g.fillStyle=colors[owner]+'bd';g.fillRect(x*sx,y*sy,sx+.2,sy+.2);
       g.strokeStyle=colors[owner];g.lineWidth=1.6;g.beginPath();
-      const edge=(a,b,c,d)=>{g.moveTo((x+a)*s,(y+b)*s);g.lineTo((x+c)*s,(y+d)*s);};
+      const edge=(a,b,c,d)=>{g.moveTo((x+a)*sx,(y+b)*sy);g.lineTo((x+c)*sx,(y+d)*sy);};
       if(x===0||(this.state[tile-1]&3)!==owner)edge(0,0,0,1);
       if(x===w-1||(this.state[tile+1]&3)!==owner)edge(1,0,1,1);
       if(y===0||(this.state[tile-w]&3)!==owner)edge(0,0,1,0);
       if(y===h-1||(this.state[tile+w]&3)!==owner)edge(0,1,1,1);
       g.stroke();
       const steps=v>>2;
-      if(steps){g.strokeStyle=colors[3-owner];g.lineWidth=Math.max(2,s*.12);g.beginPath();g.arc((x+.5)*s,(y+.5)*s,s*.30,-Math.PI/2,(-.5+steps*2/3)*Math.PI);g.stroke();}
+      if(steps){g.strokeStyle=colors[3-owner];g.lineWidth=Math.max(2,detail*.12);g.beginPath();g.arc((x+.5)*sx,(y+.5)*sy,detail*.30,-Math.PI/2,(-.5+steps*2/3)*Math.PI);g.stroke();}
     }
     g.textAlign='center';
     if(this.zoom<2&&!this.spec.edition){
-      g.font='bold '+Math.max(9,Math.min(18,s*2.25))+'px Georgia,serif';g.fillStyle='#31443cbd';
-      for(const [name,x,y] of countries)g.fillText(name,x*s,y*s);
-      g.font='italic '+Math.max(10,Math.min(16,s*2))+'px Georgia,serif';g.fillStyle='#adc7c4af';
-      for(const [name,x,y] of seas)g.fillText(name,x*s,y*s);
+      g.font='bold '+Math.max(9,Math.min(18,detail*2.25))+'px Georgia,serif';g.fillStyle='#31443cbd';
+      for(const [name,x,y] of countries)g.fillText(name,x*sx,y*sy);
+      g.font='italic '+Math.max(10,Math.min(16,detail*2))+'px Georgia,serif';g.fillStyle='#adc7c4af';
+      for(const [name,x,y] of seas)g.fillText(name,x*sx,y*sy);
     }
     const viewport=[-left+3,-top+3,cw-left-3,ch-top-3],occupied=[];
     this.spec.homes.forEach((t,i)=>{
-      const x=(t%w+.5)*s,y=(Math.floor(t/w)+.5)*s;
+      const x=(t%w+.5)*sx,y=(Math.floor(t/w)+.5)*sy;
       g.strokeStyle=colors[i+1];g.fillStyle='#1c302e';g.lineWidth=2;g.beginPath();g.arc(x,y,5,0,2*Math.PI);g.fill();g.stroke();
       const name=teamNames[i+1];g.font='600 13px system-ui';const tw=g.measureText(name).width+18;
       const labelX=x-tw/2,labelY=y-34;
@@ -139,29 +148,29 @@ export class Atlas {
       occupied.push([labelX,labelY,labelX+tw,labelY+23]);
     });
     for(const o of this.objects??[]){
-      const x=(o.tile%w+.5)*s,y=(Math.floor(o.tile/w)+.5)*s;
-      if(o.kind&&drawBuilding(g,this.models,o.kind,x,y,Math.min(52,Math.max(13,s*1.8)),o.rarity,this.spec.buildingKinds))continue;
+      const x=(o.tile%w+.5)*sx,y=(Math.floor(o.tile/w)+.5)*sy;
+      if(o.kind&&drawBuilding(g,this.models,o.kind,x,y,Math.min(52,Math.max(13,detail*1.8)),o.rarity,this.spec.buildingKinds))continue;
       if(o.depot){
-        const k=Math.min(8,Math.max(4,s*.32));g.fillStyle=o.ready?'#bd8d4c':'#717b71';g.strokeStyle='#343b34';g.lineWidth=1;
+        const k=Math.min(8,Math.max(4,detail*.32));g.fillStyle=o.ready?'#bd8d4c':'#717b71';g.strokeStyle='#343b34';g.lineWidth=1;
         g.fillRect(x-k,y-k,k*2,k*2);g.strokeRect(x-k,y-k,k*2,k*2);
         g.fillStyle=o.ready?'#fbe1a0':'#abb9b2';g.fillRect(x-k*.26,y-k,k*.52,k*2);g.fillRect(x-k,y-k*.28,k*2,k*.4);
         continue;
       }
       g.fillStyle='#233236';g.fillRect(x-5,y-6,11,12);g.fillStyle='#ffe8a6';g.textAlign='center';g.font='bold 11px monospace';g.fillText(o.label,x,y+4);
     }
-    this.drawRegionLabels(g,s,occupied,viewport);
-    drawMonuments(this,g,s,occupied,viewport);
-    this.drawCities(g,s,occupied,viewport);
-    if(this.cursor>=0){g.strokeStyle='#faf8e4';g.lineWidth=1.5;g.strokeRect((this.cursor%w)*s+.5,Math.floor(this.cursor/w)*s+.5,s-1,s-1);}
+    this.drawRegionLabels(g,sx,sy,occupied,viewport);
+    drawMonuments(this,g,sx,sy,occupied,viewport);
+    this.drawCities(g,sx,sy,occupied,viewport);
+    if(this.cursor>=0){g.strokeStyle='#faf8e4';g.lineWidth=1.5;g.strokeRect((this.cursor%w)*sx+.5,Math.floor(this.cursor/w)*sy+.5,Math.max(0,sx-1),Math.max(0,sy-1));}
     g.restore();document.querySelector('#scale').textContent=this.zoom.toFixed(1)+'×';
     this.report(this.cursor);
   }
-  drawRegionLabels(g,s,occupied,viewport){
+  drawRegionLabels(g,sx,sy,occupied,viewport){
     const [left,top,right,bottom]=viewport;
     g.textAlign='center';g.textBaseline='middle';
     g.font='700 '+(this.cw<500?11:14)+'px system-ui';
     for(const {name,anchor:[col,row]} of this.spec.labels??[]){
-      const x=col*s,y=row*s;
+      const x=col*sx,y=row*sy;
       if(x<left||x>right||y<top||y>bottom)continue;
       const width=g.measureText(name).width+10;
       const box=placeMapBadge([x-width/2,y-8],width,16,occupied,viewport,[[0,0],[0,-12],[0,12]]);
@@ -173,7 +182,7 @@ export class Atlas {
     }
     g.textBaseline='alphabetic';
   }
-  drawCities(g,s,occupied,viewport){
+  drawCities(g,sx,sy,occupied,viewport){
     const cities=this.spec.cities;
     if(!cities)return;
     const major=new Set(['new-york','toronto','san-francisco','los-angeles','vancouver']);
@@ -181,7 +190,7 @@ export class Atlas {
     g.font='bold '+(this.cw<500?10:12)+'px system-ui';g.textAlign='left';g.textBaseline='middle';
     for(const city of [...cities].sort((a,b)=>Number(major.has(b.id))-Number(major.has(a.id)))){
       if(this.zoom<2&&!major.has(city.id))continue;
-      const x=city.position[0]*this.spec.width/64*s,y=city.position[1]*this.spec.height/40*s;
+      const x=city.position[0]*this.spec.width/64*sx,y=city.position[1]*this.spec.height/40*sy;
       if(x<left||x>right||y<top||y>bottom)continue;
       const textWidth=g.measureText(city.name).width;
       const box=placeMapBadge([x-textWidth/2-2,y-7],textWidth+4,14,occupied,viewport,cityOffsets);
@@ -201,25 +210,43 @@ export class Atlas {
   bindControls(){
     const c=this.canvas;
     let press=null;
+    const cancelPress=e=>{
+      if(press?.id!==e.pointerId)return;
+      clearTimeout(press.timer);
+      press=null;
+    };
     c.addEventListener('pointerdown',e=>{
       if(press||e.button!==0)return;
       c.setPointerCapture(e.pointerId);c.focus({preventScroll:true});
-      press={id:e.pointerId,x:e.clientX,y:e.clientY,center:[...this.center],drag:false};
+      const gesture=press={id:e.pointerId,x:e.clientX,y:e.clientY,center:[...this.center],drag:false};
+      if(e.pointerType==='touch'&&this.onMenu){
+        gesture.timer=setTimeout(()=>{
+          if(press!==gesture||gesture.drag||!this.onMenu)return;
+          gesture.menuOpened=true;
+          this.cursor=this.at(gesture.x,gesture.y);
+          this.onMenu(this.cursor,gesture.x,gesture.y);
+          this.queueDraw();
+        },550);
+      }
     });
     c.addEventListener('pointermove',e=>{
       if(press&&press.id===e.pointerId){
+        if(press.menuOpened)return;
         const dx=e.clientX-press.x,dy=e.clientY-press.y;
-        if(Math.hypot(dx,dy)>4)press.drag=true;
-        if(press.drag){this.center=[press.center[0]-dx/this.cell,press.center[1]-dy/this.cell];this.cursor=-1;this.draw();return;}
+        if(!press.drag&&Math.hypot(dx,dy)>4){press.drag=true;clearTimeout(press.timer);}
+        if(press.drag){this.center=[press.center[0]-dx/this.cellX,press.center[1]-dy/this.cellY];this.cursor=-1;this.draw();return;}
       }
       this.cursor=this.at(e.clientX,e.clientY);this.queueDraw();
     });
     c.addEventListener('pointerup',e=>{
       if(!press||press.id!==e.pointerId)return;
-      if(!press.drag){this.cursor=this.at(e.clientX,e.clientY);if(this.cursor>=0)this.onClick(this.cursor);}
-      press=null;this.queueDraw();
+      const click=!press.drag&&!press.menuOpened;
+      cancelPress(e);
+      if(click){this.cursor=this.at(e.clientX,e.clientY);if(this.cursor>=0)this.onClick(this.cursor);}
+      this.queueDraw();
     });
-    c.addEventListener('lostpointercapture',()=>{press=null;});
+    c.addEventListener('pointercancel',cancelPress);
+    c.addEventListener('lostpointercapture',cancelPress);
     c.addEventListener('pointerleave',()=>{if(!press){this.cursor=-1;this.queueDraw();}});
     c.addEventListener('wheel',e=>{e.preventDefault();const r=c.getBoundingClientRect();this.scale(Math.exp(-Math.sign(e.deltaY)*.18),e.clientX-r.left,e.clientY-r.top);},{passive:false});
     c.addEventListener('keydown',e=>{
@@ -228,7 +255,9 @@ export class Atlas {
       if(!d)return;e.preventDefault();
       const w=this.spec.width,t=this.cursor<0?this.spec.homes[(this.team||1)-1]:this.cursor;
       const x=Math.max(0,Math.min(w-1,t%w+d[0])),y=Math.max(0,Math.min(this.spec.height-1,Math.floor(t/w)+d[1]));
-      this.cursor=y*w+x;if(x*this.cell+this.left<0||(x+1)*this.cell+this.left>this.cw||y*this.cell+this.top<0||(y+1)*this.cell+this.top>this.ch)this.center=[x+.5,y+.5];this.draw();
+      this.cursor=y*w+x;
+      if(x*this.cellX+this.left<0||(x+1)*this.cellX+this.left>this.cw||y*this.cellY+this.top<0||(y+1)*this.cellY+this.top>this.ch)this.center=[x+.5,y+.5];
+      this.draw();
     });
   }
 }

@@ -32,7 +32,7 @@ export function monumentMarker(value,team) {
 export function jumpToMonument(atlas,tile){
   const w=atlas.spec.width;
   atlas.center=[tile%w+.5,Math.floor(tile/w)+.5];
-  atlas.zoom=Math.max(atlas.zoom||1,Math.min(12,40/atlas.base));
+  atlas.zoom=Math.max(atlas.zoom||1,Math.min(12,40/Math.min(atlas.baseX,atlas.baseY)));
   atlas.cursor=tile;
   atlas.draw();
   atlas.canvas.focus({preventScroll:true});
@@ -75,20 +75,20 @@ export function placeMapBadge(preferred,width,height,occupied,viewport,offsets=s
   return best;
 }
 
-export function layoutMonuments(atlas,s,occupied,viewport){
+export function layoutMonuments(atlas,sx,sy,occupied,viewport){
   const [left,top,right,bottom]=viewport;
   const w=atlas.spec.width;
   const mobile=atlas.cw<500;
-  const size=Math.max(mobile?26:34,Math.min(66,27+s*2.1));
+  const size=Math.max(mobile?26:34,Math.min(66,27+Math.min(sx,sy)*2.1));
   const placements=[];
   for(const {tile,art,anchor,marker} of atlas.monuments){
     const [col,row]=anchor??marker??[tile%w+.5,Math.floor(tile/w)+.5];
-    const x=col*s,y=row*s;
+    const x=col*sx,y=row*sy;
     if(x<left||x>right||y<top||y>bottom)continue;
     const image=atlas.monumentImages.get(art);
     const ratio=image?.naturalWidth?image.naturalWidth/image.naturalHeight:1;
-    const width=Math.max(size*.33,Math.min(size,size*ratio));
-    const height=Math.max(size*.32,Math.min(size,size/ratio));
+    const width=size*Math.min(1,ratio);
+    const height=size*Math.min(1,1/ratio);
     const pinRoom=13;
     const box=placeMapBadge([x-width/2-2,y-height-pinRoom],width+4,height+pinRoom+4,occupied,viewport);
     occupied.push(box);
@@ -119,8 +119,8 @@ function drawMarker(g,x,y,status){
   }
 }
 
-function drawSunlitMonuments(atlas,g,s,occupied,viewport){
-  const placements=layoutMonuments(atlas,s,occupied,viewport);
+function drawSunlitMonuments(atlas,g,sx,sy,occupied,viewport){
+  const placements=layoutMonuments(atlas,sx,sy,occupied,viewport);
   atlas.monumentHits=[];
   for(const {tile,x,y,box,image,width,height,pinRoom} of placements){
     const [left,top]=box;
@@ -154,13 +154,13 @@ function drawSunlitMonuments(atlas,g,s,occupied,viewport){
   }
 }
 
-export function drawMonuments(atlas,g,s,occupied=[],viewport){
-  if(atlas.spec.edition)return drawSunlitMonuments(atlas,g,s,occupied,viewport);
+export function drawMonuments(atlas,g,sx,sy,occupied=[],viewport){
+  if(atlas.spec.edition)return drawSunlitMonuments(atlas,g,sx,sy,occupied,viewport);
   const w=atlas.spec.width;
   const skylines=[];
   for(const {tile,art,marker} of atlas.monuments){
-    const x=(marker?.[0]??tile%w+.5)*s,y=(marker?.[1]??Math.floor(tile/w)+.5)*s;
-    const size=Math.max(20,Math.min(52,s*.92));
+    const x=(marker?.[0]??tile%w+.5)*sx,y=(marker?.[1]??Math.floor(tile/w)+.5)*sy;
+    const size=Math.max(20,Math.min(52,Math.min(sx,sy)*.92));
     const image=atlas.monumentImages.get(art);
     // At continental scale adjacent towns share a skyline; at closer zoom
     // their silhouettes separate. Every objective retains its own tile pin.

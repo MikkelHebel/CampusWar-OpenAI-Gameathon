@@ -42,6 +42,8 @@ test('the front page is a lobby and both match URLs open a dedicated battlefield
    assert.match(match,/<canvas id="atlas"/);
    assert.match(match,/href="\/game.css"/);
    assert.match(match,/src="\/site-client.js"/);
+   assert.match(match,/<main\b[^>]*>\s*<canvas\b[^>]*><\/canvas>\s*<\/main>/);
+   assert.match(match,/<dialog id="mapMenu"[^>]*>[\s\S]*?id="backLobby"[\s\S]*?<\/dialog>/);
    assert.doesNotMatch(match,/name="team"|src="\/lobby.js"/);
  }
  for(const asset of ['lobby.js','launch.js','lobby.css','site-client.js','game.css']){
