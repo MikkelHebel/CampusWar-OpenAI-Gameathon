@@ -3,10 +3,11 @@ const tickInterval = 4000;
 const presenceInterval = 15_000;
 const inactivityLimit = 10 * 60_000;
 const scoreInterval = 10 * 60_000;
+const humanColorCount = playerColors.length - botNames.length;
 
 function startingWorld(now) {
   const players = botNames.map((name, index) => ({
-    name, team: "bot:" + index, color: playerColors[index + 1], bot: true
+    name, team: "bot:" + index, color: playerColors[humanColorCount + index], bot: true
   }));
   const board = Array(boardWidth * boardHeight).fill(null);
   for (const cell of worldMap.cells) board[cell] = [0, 0, 0];
@@ -74,7 +75,7 @@ function joinWorld(state, user, clan, seat, now) {
   if (!spawnTerritory(state, index + 1, true)) return 0;
   state.players[index] = {
     id: user.id, clan: clan?.id ?? null, clanName: clan?.name ?? null,
-    color: clan ? clanColor(clan.id, clan.color) : playerColors[index % playerColors.length],
+    color: clan ? clanColor(clan.id, clan.color) : playerColors[(index - botNames.length) % humanColorCount],
     team: clan ? "clan:" + clan.id : "player:" + user.id, bot: false,
     seenAt: now, movedAt: 0
   };

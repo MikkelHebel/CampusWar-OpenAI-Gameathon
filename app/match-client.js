@@ -69,7 +69,7 @@ async function sendMove(body) {
   $("#battle-action").textContent = "";
   try {
     updateWorld(await requestJson("/api/world", body));
-    if (body.action === "join") mapCanvas.focus();
+    if (body.action === "join") mapCanvas.focus({ preventScroll: true });
   } catch (error) {
     $("#battle-action").textContent = error.message;
   } finally {
