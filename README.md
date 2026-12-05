@@ -1,4 +1,4 @@
-# Campus Front
+# CampusWar
 
 One live browser territory game shared by Waterloo and Berkeley players. Requires Node 22 or newer.
 

@@ -17,7 +17,7 @@ function serve(req, res) {
   const path = req.url.split('?')[0];
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405).end(); return; }
   if (path === '/source.tar.gz') {
-    res.writeHead(200, {'Content-Type':'application/gzip','Content-Disposition':'attachment; filename=campus-front-source.tar.gz'});
+    res.writeHead(200, {'Content-Type':'application/gzip','Content-Disposition':'attachment; filename=campuswar-source.tar.gz'});
     if (req.method === 'HEAD') { res.end(); return; }
     const tar = spawn('tar',['-czf','-','LICENSE','licenses','public','src','tools','test','README.md','package.json','package-lock.json'],{cwd:root});
     tar.stdout.pipe(res);
@@ -98,5 +98,5 @@ export function createArena(world = new World(spec, terrain)) {
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
   const arena = createArena();
   const port = Number(process.env.PORT || 4173);
-  arena.server.listen(port, process.env.HOST || '0.0.0.0',()=>console.log('Campus Front is live at http://localhost:'+arena.server.address().port));
+  arena.server.listen(port, process.env.HOST || '0.0.0.0',()=>console.log('CampusWar is live at http://localhost:'+arena.server.address().port));
 }
