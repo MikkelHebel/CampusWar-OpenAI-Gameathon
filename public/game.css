@@ -31,3 +31,15 @@ html:has(.match-page), .match-page { height: 100%; overflow: hidden; }
 .game-dialog .monument-row { min-height: 38px; margin: 0 !important; }
 .game-dialog .monument-owner { white-space: nowrap; }
 .game-dialog #focus { color: var(--gold); }
+
+#briefing {
+  position: fixed; left: 50%; bottom: max(4.25rem, env(safe-area-inset-bottom));
+  transform: translateX(-50%); z-index: 3; width: min(23rem, calc(100% - 2rem));
+  display: flex; align-items: center; gap: .7rem; padding: .7rem;
+  background: #182b34; color: var(--text); border: 1px solid var(--gold);
+  border-radius: .45rem; box-shadow: 0 .5rem 1.6rem #0005;
+}
+#briefing img { width: 3rem; image-rendering: pixelated; }
+#briefing strong { color: var(--gold); }
+#briefing p { margin-top: .2rem; font-size: .875rem; line-height: 1.4; }
+#dismissTip { align-self: flex-start; background: transparent; border: 0; font-size: 1.25rem; }

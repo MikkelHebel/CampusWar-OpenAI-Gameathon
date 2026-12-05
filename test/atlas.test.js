@@ -123,3 +123,45 @@ test('short touches still claim and dragging, cancellations and legacy touches n
   assert.deepEqual(menus,[]);
   assert.deepEqual(claims,[3438,3438]);
 });
+
+test('hover and keyboard selection move the cursor without repainting the map',()=>{
+  const {atlas,screen,pointer,key}=setup();
+  const reported=[];
+  atlas.report=tile=>reported.push(tile);
+  atlas.cursorMark={style:{}};
+  atlas.cursorLeft=atlas.left;
+  atlas.cursorTop=atlas.top;
+  atlas.draw=atlas.queueDraw=()=>assert.fail('unexpected map redraw');
+  const hover=screen(38.5,34.5);
+  pointer('pointermove',hover,'mouse');
+  pointer('pointermove',hover,'mouse');
+  key('ArrowRight');
+  assert.equal(atlas.cursorMark.style.transform,'translate('+(atlas.left+39*atlas.cellX)+'px,'+(atlas.top+34*atlas.cellY)+'px)');
+  pointer('pointerleave',hover,'mouse');
+  assert.equal(atlas.cursorMark.hidden,true);
+  assert.deepEqual(reported,[3438,3439,-1]);
+});
+
+test('the overview reuses territory pixels across camera draws and clears released tiles on update',()=>{
+  const width=3,height=3,stride=width*3,data=new Uint8ClampedArray(stride*height*3*4);
+  let uploads=0,draws=0;
+  const atlas=Object.assign(Object.create(Atlas.prototype),{
+    spec:{width,height},state:new Uint8Array(9).fill(1),overviewDirty:true,
+    overview:{width:stride},overviewCtx:{putImageData(){uploads++;}},overviewData:{data}
+  });
+  const g={save(){},restore(){},drawImage(){draws++;}};
+  const rgba=(x,y)=>Array.from(data.subarray((y*stride+x)*4,(y*stride+x)*4+4));
+  atlas.drawOverview(g,4,4);
+  assert.deepEqual(rgba(3,3),[244,193,93,189]);
+  assert.deepEqual(rgba(0,0),[244,193,93,255]);
+  atlas.drawOverview(g,5,4);
+  assert.equal(uploads,1);
+  atlas.state[0]=0;
+  atlas.state[4]=5;
+  atlas.overviewDirty=true;
+  atlas.drawOverview(g,5,4);
+  assert.equal(uploads,2);
+  assert.equal(draws,3);
+  assert.deepEqual(rgba(1,1),[0,0,0,0]);
+  assert.deepEqual(rgba(4,4),[118,189,255,255]);
+});

@@ -61,7 +61,9 @@ export function createArena(world = new World(spec, terrain)) {
         ws.send(JSON.stringify({type:'joined',team:ws.team}));
       } else if (msg.type === 'click' && ws.team && Number.isSafeInteger(msg.id) && msg.id > ws.lastClick) {
         ws.lastClick = msg.id;
-        if (world.click(ws.team,msg.tile)) ws.accepted = msg.id;
+        const neutral = world.grid.playable(msg.tile) && !world.grid.owner(msg.tile);
+        const applied = neutral ? world.captureArea(ws.team,msg.tile).length > 0 : world.click(ws.team,msg.tile);
+        if (applied) ws.accepted = msg.id;
       } else if (msg.type === 'sync') snapshot(ws);
     });
     ws.on('close',()=>{ if (ws.team) { players[ws.team]--; presenceChanged = true; } });

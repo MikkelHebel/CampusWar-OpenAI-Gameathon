@@ -1,0 +1,207 @@
+/* Shared sizing and control states for the five new front pages. */
+:root {
+  --control: var(--panel);
+  --button-ink: #fff;
+  --bar: var(--bg);
+  --score: var(--control);
+  --title-font: var(--body-font);
+  --body-font: system-ui, sans-serif;
+  font-family: var(--body-font);
+}
+body { min-width: 0; }
+.bar { background: var(--bar); }
+.bar-inner, main { width: min(82rem, calc(100% - 3.5rem)); }
+.brand-icon { color: var(--button-ink); }
+.top-nav a { padding-inline: .8rem; }
+#account a { font-weight: 650; text-underline-offset: .22em; }
+main { padding: 1.8rem 0 2rem; }
+.battle-top { margin-bottom: 1.1rem; align-items: end; }
+.battle-top h1 { font-family: var(--title-font); line-height: .95; }
+.battle-top .status { font-size: .88rem; padding-top: .55rem; }
+.arena-label { margin-bottom: .55rem; color: var(--muted); font-size: .74rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.battle-grid { grid-template-columns: minmax(0, 1fr) minmax(12.7rem, 17rem); gap: 1rem; }
+.map-panel { min-width: 0; padding: .65rem; }
+.map-heading { min-height: 2.15rem; display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; padding: .15rem .2rem .55rem; }
+.map-heading h2 { font-size: .86rem; }
+.map-heading span { color: var(--muted); font-size: .75rem; text-align: right; }
+#board { box-shadow: 0 0 0 1px var(--edge); }
+#tile-status { font-weight: 700; color: var(--text); }
+#tile-status, #battle-help { padding-inline: .25rem; }
+#battle-help { font-size: .84rem; }
+.side { padding: 1rem; }
+.side h2 { margin: 0; }
+.battle-score { background: var(--score); }
+button, input, select, textarea { background: var(--control); }
+button.primary, .sign-in-action { color: var(--button-ink); }
+.badge, .clan-card .card-tags .access { color: var(--muted); }
+.clan-card { background: var(--panel); }
+.hero h1, .hero p { color: #f5f6ed; }
+dialog { color: var(--text); }
+#username-message { color: var(--text); }
+
+/* Continental Desk */
+:root[data-design="continental"] {
+  --bg: #101b1e; --panel: #18272a; --edge: #465c5e; --text: #f4ede0;
+  --muted: #b3c5bb; --accent: #f3a67c; --button-ink: #291a12;
+  --control: #1d3032; --score: #223638; --title-font: Georgia, serif;
+}
+[data-design="continental"] .bar-inner { min-height: 3.9rem; }
+[data-design="continental"] .bar { border-bottom-color: #455a59; }
+[data-design="continental"] .wordmark { font-family: Georgia, serif; font-size: 1.25rem; letter-spacing: -.035em; }
+[data-design="continental"] .brand-icon { border-radius: 50%; font-size: .95rem; }
+[data-design="continental"] .battle-top { border-bottom: 1px solid #455a59; padding-bottom: 1rem; }
+[data-design="continental"] .battle-top h1 { font-weight: 400; font-size: clamp(2.85rem, 7vw, 6rem); letter-spacing: -.069em; }
+[data-design="continental"] .arena-label { color: var(--accent); }
+[data-design="continental"] .map-panel, [data-design="continental"] .side { border-radius: .12rem; }
+[data-design="continental"] .side h2 { font: 700 1.18rem/1.1 Georgia, serif; }
+[data-design="continental"] #board { border-radius: .1rem; }
+[data-design="continental"] .battle-score { padding: .5rem; font-size: .85rem; }
+
+/* Field Console */
+:root[data-design="field"] {
+  --bg: #0b151c; --panel: #101f2a; --edge: #2d5360; --text: #edf8f8;
+  --muted: #a8c5cc; --accent: #74ebde; --button-ink: #092421; --control: #122a35;
+  --body-font: "IBM Plex Mono", "Cascadia Mono", ui-monospace, monospace;
+}
+[data-design="field"] .bar { background: #0d1b23; }
+[data-design="field"] .bar-inner { min-height: 3.8rem; }
+[data-design="field"] .wordmark { letter-spacing: -.03em; text-transform: uppercase; }
+[data-design="field"] .brand-icon, [data-design="field"] button { border-radius: .16rem; }
+[data-design="field"] .battle-top h1 { font-size: clamp(1.85rem, 5vw, 4.55rem); letter-spacing: -.085em; }
+[data-design="field"] .arena-label { color: var(--accent); }
+[data-design="field"] .arena-label::before { content: "●"; margin-right: .45rem; }
+[data-design="field"] .map-panel, [data-design="field"] .side { border-radius: .25rem; }
+[data-design="field"] .map-heading { background: #112b36; margin: -.65rem -.65rem .58rem; padding: .7rem .75rem; }
+[data-design="field"] .map-heading h2, [data-design="field"] .side h2 { text-transform: uppercase; letter-spacing: .05em; font-size: .82rem; }
+[data-design="field"] #board { border-radius: .12rem; }
+[data-design="field"] .battle-score { font-size: .82rem; padding: .42rem .55rem; }
+[data-design="field"] #build-fort { width: 100%; }
+
+/* Varsity League */
+:root[data-design="varsity"] {
+  --bg: #111629; --panel: #1b2441; --edge: #455478; --text: #f6f1e4;
+  --muted: #bbc5dd; --accent: #f3c768; --button-ink: #272030; --control: #273556;
+  --score: #24304e; --bar: #171f39;
+  --title-font: "Arial Black", system-ui, sans-serif;
+}
+[data-design="varsity"] .bar { border-bottom: 4px solid #e9ab36; }
+[data-design="varsity"] .bar-inner { min-height: 4.1rem; }
+[data-design="varsity"] .wordmark { color: #fff6df; letter-spacing: .075em; text-transform: uppercase; }
+[data-design="varsity"] .brand-icon { background: #f7c154; color: #273353; border-radius: .12rem .12rem .6rem .6rem; }
+[data-design="varsity"] .top-nav a, [data-design="varsity"] #account a { color: #fff0c4; }
+[data-design="varsity"] .top-nav a[aria-current] { border-color: #f7c154; color: #f7c154; }
+[data-design="varsity"] #account button { color: #fff6df; background: #38446c; border-color: #61729c; }
+[data-design="varsity"] .battle-top h1 { font-size: clamp(2rem, 5.6vw, 4.9rem); font-weight: 950; letter-spacing: -.078em; }
+[data-design="varsity"] .battle-grid { grid-template-columns: minmax(0, 1fr); }
+[data-design="varsity"] .battle-info { grid-template-columns: minmax(0, 1fr) auto; }
+[data-design="varsity"] .map-panel { background: #283658; border: 0; padding: .55rem; background-image: linear-gradient(125deg, #394867, #1d2b4c); }
+[data-design="varsity"] .map-heading, [data-design="varsity"] .map-heading span,
+[data-design="varsity"] #tile-status, [data-design="varsity"] #battle-help { color: #fff3d0; }
+[data-design="varsity"] #board { max-width: 49rem; margin-inline: auto; }
+[data-design="varsity"] .side { border-top: 3px solid #dfa737; }
+[data-design="varsity"] #battle-scores { grid-template-columns: repeat(auto-fit, minmax(6.25rem, 1fr)); }
+[data-design="varsity"] .battle-score { min-height: 2.5rem; align-items: center; font-size: .82rem; }
+[data-design="varsity"] #build-fort { margin-top: 0; }
+
+/* War Room */
+:root[data-design="war-room"] {
+  --bg: #161321; --panel: #211b31; --edge: #4a3e60; --text: #faf3ff;
+  --muted: #c7b8d3; --accent: #ffc8a9; --button-ink: #34213b; --control: #302641;
+  --score: #2a223a; --bar: #1d172a;
+}
+[data-design="war-room"] .bar-inner, [data-design="war-room"] main { width: min(94rem, calc(100% - 2.5rem)); }
+[data-design="war-room"] .brand-icon { border-radius: 50%; }
+[data-design="war-room"] .wordmark { letter-spacing: .035em; }
+[data-design="war-room"] .battle-grid { grid-template-columns: minmax(11.5rem, 15rem) minmax(0, 1fr); grid-template-areas: "rail map"; }
+[data-design="war-room"] .battle-info { grid-area: rail; gap: .6rem; }
+[data-design="war-room"] .battle-info .side:first-child { order: 1; }
+[data-design="war-room"] .map-panel { grid-area: map; padding: .55rem; }
+[data-design="war-room"] .battle-top { margin-bottom: .8rem; }
+[data-design="war-room"] .battle-top h1 { font-size: clamp(2.2rem, 5.4vw, 4.7rem); font-weight: 900; letter-spacing: -.075em; }
+[data-design="war-room"] .arena-label { color: #ecae93; }
+[data-design="war-room"] .map-heading { padding: .35rem .55rem .65rem; }
+[data-design="war-room"] .side h2 { font-size: 1.05rem; }
+[data-design="war-room"] #join-battle, [data-design="war-room"] #build-fort { width: 100%; margin: 0; }
+[data-design="war-room"] #join-battle + #build-fort { margin-top: .55rem; }
+[data-design="war-room"] #join-battle[hidden] + #build-fort { margin-top: 0; }
+
+/* Pocket Campaign */
+:root[data-design="pocket"] {
+  --bg: #211923; --panel: #302334; --edge: #694c64; --text: #f7e9eb;
+  --muted: #d6bac9; --accent: #f1a5b7; --button-ink: #351d2e;
+  --control: #422e40; --score: #422d42;
+  --title-font: "Trebuchet MS", system-ui, sans-serif;
+}
+[data-design="pocket"] body { background: radial-gradient(ellipse at top right, #40263e, transparent 63%); }
+[data-design="pocket"] .bar { background: #2a1e2c; }
+[data-design="pocket"] .bar-inner { min-height: 4rem; }
+[data-design="pocket"] .wordmark { font-family: var(--title-font); letter-spacing: -.02em; }
+[data-design="pocket"] .brand-icon { border-radius: .65rem; box-shadow: 0 2px 0 #53283e; }
+[data-design="pocket"] .battle-top { background: #422a40; border: 1px solid #704e68; border-radius: 1.25rem; padding: .95rem 1rem 1.05rem; }
+[data-design="pocket"] .battle-top h1 { font-size: clamp(2.5rem, 5.7vw, 4.5rem); font-weight: 800; }
+[data-design="pocket"] .arena-label { color: var(--accent); }
+[data-design="pocket"] .battle-grid { grid-template-columns: minmax(0, 1fr) minmax(12.75rem, 15.5rem); }
+[data-design="pocket"] .map-panel, [data-design="pocket"] .side { border-radius: 1.25rem; box-shadow: 0 4px 0 #19131d; }
+[data-design="pocket"] .map-heading { padding: .35rem .5rem .7rem; }
+[data-design="pocket"] #board { border-radius: .93rem; }
+[data-design="pocket"] .battle-score, [data-design="pocket"] button { border-radius: .65rem; }
+[data-design="pocket"] .battle-score { padding: .45rem .6rem; }
+[data-design="pocket"] #join-battle { box-shadow: 0 3px 0 #582441; padding: .75rem 1.05rem; }
+
+@media (max-width: 720px) {
+  .bar-inner, main, [data-design="war-room"] .bar-inner, [data-design="war-room"] main { width: calc(100% - 1.5rem); }
+  main { padding-top: .9rem; }
+  .battle-grid, [data-design="pocket"] .battle-grid { grid-template-columns: minmax(0, 1fr); }
+  .battle-info { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  [data-design="war-room"] .battle-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "actions" "map" "standings"; }
+  [data-design="war-room"] .battle-info { display: contents; }
+  [data-design="war-room"] .battle-info .side:first-child { grid-area: standings; }
+  [data-design="war-room"] .battle-info .side:last-child { grid-area: actions; display: flex; gap: .55rem; flex-wrap: wrap; align-items: center; }
+  [data-design="war-room"] #join-battle, [data-design="war-room"] #build-fort { width: auto; margin: 0; }
+  [data-design="war-room"] #join-battle + #build-fort { margin: 0; }
+}
+@media (max-width: 500px) {
+  .battle-top:not(:has(button[hidden])) { flex-wrap: wrap; align-items: start; }
+  .battle-top h1 { max-width: 100%; }
+  .battle-grid { gap: .75rem; }
+  .battle-info, [data-design="varsity"] .battle-info { grid-template-columns: minmax(0, 1fr); }
+  #account a { font-size: .79rem; }
+  .map-heading { align-items: center; }
+}
+
+.top-nav #tutorial-toggle {
+  padding: .55rem .8rem; border: 0; border-bottom: 2px solid transparent; border-radius: 0;
+  background: transparent; color: var(--muted); font-weight: 700;
+}
+.top-nav #tutorial-toggle:hover, .top-nav #tutorial-toggle[aria-expanded="true"] { color: var(--accent); border-color: var(--accent); }
+#battle-tutorial {
+  display: grid; gap: .24rem; margin: 0 0 .85rem; padding: .75rem .85rem;
+  color: var(--text); background: var(--panel); border: 1px solid var(--edge);
+  border-left: 3px solid var(--accent); border-radius: .42rem;
+}
+#tutorial-step { font-size: .88rem; }
+#tutorial-instruction { color: var(--muted); font-size: .86rem; line-height: 1.45; }
+#welcome {
+  width: min(23rem, calc(100% - 2rem)); max-height: calc(100% - 2rem); overflow: auto;
+  margin: clamp(1rem, 7vh, 5rem) auto auto; padding: clamp(1rem, 3vw, 1.6rem);
+  background: var(--panel); border: 1px solid var(--edge); border-top: 3px solid var(--accent);
+  box-shadow: 0 1rem 4rem #0009;
+}
+#welcome::backdrop { background: #06090bc7; }
+#welcome h2 { font-family: var(--title-font); font-size: 1.6rem; line-height: 1.1; }
+#welcome-title:focus { outline: none; }
+#welcome p { margin: .7rem 0 1.2rem; color: var(--muted); line-height: 1.45; }
+.welcome-actions { display: grid; gap: .55rem; }
+.welcome-actions button, .welcome-actions a {
+  display: grid; place-items: center; min-height: 2.75rem; font-weight: 700;
+}
+.welcome-actions a {
+  background: var(--control); color: var(--text); text-decoration: none;
+  border: 1px solid var(--edge); border-radius: .42rem;
+}
+.welcome-actions a:hover { border-color: var(--accent); }
+@media (min-width: 521px) and (max-width: 710px) {
+  .bar-inner { flex-wrap: wrap; row-gap: 0; padding-top: .55rem; }
+  .top-nav { order: 3; flex-basis: 100%; }
+  .top-nav a { padding-block: .55rem; }
+}

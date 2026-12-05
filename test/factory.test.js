@@ -47,12 +47,27 @@ test('factory production follows elapsed whole seconds under uneven polling and 
 test('rare factory boosts successive clicks without a cooldown, using only the soldiers actually needed', () => {
   const { game, id, player } = fixture(2);
   player.soldiers = 6;
-  for (const [gained, remaining] of [[5, 2], [3, 0], [1, 0]]) {
+  for (const [gained, remaining] of [[12, 2], [10, 0], [8, 0]]) {
     const before = game.world.counts[1];
     game.act(id, 'Player', { type: 'click', tile: neutralFront(game) }, start);
     assert.equal(game.world.counts[1] - before, gained);
     assert.equal(player.soldiers, remaining);
   }
+});
+
+test('a player receives a depot reward found along a neutral area route', () => {
+  const { game, id, player } = fixture();
+  const grid = game.world.grid;
+  const target = neutralFront(game);
+  const route = Array.from({length:7}, (_, i) => target - i * spec.width);
+  const depotTile = route.find(tile => grid.playable(tile) && tile !== target && !grid.owner(tile));
+  assert.ok(Number.isInteger(depotTile));
+  game.depots = [{tile:depotTile, ready:0}];
+  game.act(id, 'Player', {type:'click',tile:target}, start);
+  assert.equal(grid.owner(depotTile), 1);
+  assert.equal(player.soldiers, 0);
+  assert.equal(player.crates.length, 1);
+  assert.ok(game.depots[0].ready > start);
 });
 
 test('upgrades increase output and click power; loss of the factory suspends both until recapture', () => {

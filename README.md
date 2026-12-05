@@ -4,7 +4,7 @@
 
 A four-person team built CampusWar in a three-hour Gameathon window on its existing ChatGPT Site. It is a competitive, OpenFront-inspired territory game on a fine-grained North America map. The design emphasizes quick onboarding and rapid clicking, with 2D pixel art that looks like 3D voxels. [Gameathon](https://openai-gameathon.pages.dev/) · [OpenFrontIO](https://github.com/openfrontio/OpenFrontIO)
 
-Waterloo and Berkeley compete in the December 5, 2026 Gameathon. On the front page, select Sunlit Quad or the classic battlefield, choose a campus and join its lobby. Enter the match to open the fullscreen map. Returning players can re-enter their campus’s match, and spectators can watch before joining or after the event closes at 10 p.m. America/Toronto (03:00 UTC on December 6).
+Waterloo and Berkeley compete in the December 5, 2026 Gameathon. In the Varsity League lobby, select Sunlit Quad or the classic battlefield, choose a campus and join its lobby. Enter the match to open the fullscreen map. Shared matches use WebSockets. The lobby also offers local bot practice and a mascot tutorial. Returning players can re-enter their campus’s match, and spectators can watch before joining or after the event closes at 10 p.m. America/Toronto (03:00 UTC on December 6).
 
 ## Run locally
 
@@ -21,7 +21,7 @@ Build with `npm run build`. Apply the repository's Drizzle migrations to the Sit
 
 ## Play
 
-Click along a shared edge to capture land. Territory clicks have no cooldown, and three net attacks flip an enemy tile. Press **M**, right-click, or touch and hold the map to open match controls. The menu contains the command post, scores, landmarks, zoom controls and a link back to the lobby.
+Click a neutral area to expand toward it from your closest connected border. An order claims up to eight tiles, and available soldiers can extend it. Water and enemy territory block the route. Contested enemy tiles still take three net attacks to flip. Press **M**, right-click, or touch and hold the map to open match controls. The menu contains the command post, scores, landmarks, zoom controls and a link back to the lobby.
 
 ### Crates and buildings
 

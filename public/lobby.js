@@ -1,4 +1,5 @@
 import { beginMatch } from './launch.js';
+import { setupMascotChooser } from './tutorial.js';
 
 const byId = id => document.getElementById(id);
 const root = byId('lobby');
@@ -24,13 +25,59 @@ let busy = false;
 let poll;
 
 if (classic) {
+  document.title = 'CampusWar · Classic battlefield lobby';
   byId('game-sunlit').removeAttribute('aria-current');
   byId('game-classic').setAttribute('aria-current', 'true');
   byId('active-game').textContent = 'Classic battlefield';
   byId('map-credit').textContent = 'Map data © OpenFront and Contributors';
 }
 watch.href = route;
-byId('sign-in').href = '/signin-with-chatgpt?return_to=' + encodeURIComponent(classic ? '/?world=classic' : '/');
+byId('welcomeLogin').href = byId('sign-in').href = '/signin-with-chatgpt?return_to=' + encodeURIComponent(classic ? '/?world=classic' : '/');
+
+const welcome = byId('welcome');
+const welcomeKey = 'campuswar-entry-seen';
+const chooseMascot = setupMascotChooser(byId('enlist'), async (team, tutorial) => {
+  const search = new URLSearchParams({ practice: String(team) });
+  if (tutorial) search.set('tutorial', '1');
+  await runLobbyAction('Opening local bot practice…', () => beginMatch(route + '?' + search), { practice: true });
+});
+
+function rememberWelcome() {
+  try { sessionStorage.setItem(welcomeKey, '1'); } catch {}
+}
+function hasSeenWelcome() {
+  try { return sessionStorage.getItem(welcomeKey) === '1'; } catch { return false; }
+}
+function openMascots(tutorial) {
+  if (busy) return;
+  rememberWelcome();
+  if (welcome.open) welcome.close();
+  chooseMascot(tutorial);
+}
+
+welcome.addEventListener('close', rememberWelcome);
+byId('welcomeLogin').addEventListener('click', rememberWelcome);
+byId('welcomeGuest').addEventListener('click', () => openMascots(false));
+byId('practiceGuest').addEventListener('click', () => openMascots(false));
+byId('welcomeTutorial').addEventListener('click', () => openMascots(true));
+byId('tutorialTab').addEventListener('click', () => openMascots(true));
+byId('browseLobbies').addEventListener('click', () => {
+  welcome.close();
+  document.querySelector('.game-option[aria-current]').focus();
+});
+
+// Offer onboarding once, after the host has identified a new visitor.
+let welcomeChecked = false;
+function showWelcome() {
+  if (welcomeChecked) return;
+  welcomeChecked = true;
+  if (snapshot?.authenticated || hasSeenWelcome() || document.activeElement !== document.body) return;
+  if (snapshot?.closed) {
+    byId('welcome-help').textContent = 'Multiplayer has ended. Browse the final boards or play locally against bots.';
+    byId('welcomeLogin').hidden = true;
+  }
+  welcome.showModal();
+}
 
 const selectedTeam = () => Number(form.querySelector('input:checked')?.value) || 0;
 
@@ -54,12 +101,12 @@ function render() {
     byId('entry-note').textContent = waterloo === berkeley ? 'The match ended in a tie.' :
       teams[waterloo > berkeley ? 1 : 2] + ' won the match.';
   } else if (team) {
-    const mascot = team === 1 ? 'King Warrior' : 'Oski';
-    byId('entry-note').textContent = 'You’re playing for ' + teams[team] + '. ' +
-      mascot + ' says, “Claim tiles along your border, capture a supply crate and place your first building.”';
+    byId('entry-note').textContent = 'You joined ' + teams[team] + '. Enter the game when you’re ready.';
+  } else if (!available) {
+    byId('entry-note').textContent = request ? 'Connecting to multiplayer…' : 'Multiplayer is unavailable.';
   } else {
-    byId('entry-note').textContent = knownGuest ? 'Sign in with ChatGPT to select a campus and join.' :
-      'Choose a campus to play on its side.';
+    byId('entry-note').textContent = knownGuest ? 'Sign in with ChatGPT to join a campus.' :
+      'Choose a campus to join this lobby.';
   }
 
   form.hidden = !signedIn || closed || Boolean(team);
@@ -74,6 +121,8 @@ function render() {
   watch.setAttribute('aria-disabled', String(busy));
   byId('retry').hidden = available || request !== null;
   byId('retry').disabled = busy;
+  byId('practiceGuest').disabled = busy;
+  byId('tutorialTab').disabled = busy;
   feedback.closest('.entry-panel').setAttribute('aria-busy', String(busy));
 
   if (!snapshot) return;
@@ -141,7 +190,10 @@ async function refresh() {
     clearTimeout(timeout);
     if (request === controller) {
       request = null;
-      if (root.isConnected) render();
+      if (root.isConnected) {
+        render();
+        showWelcome();
+      }
     }
   }
 }
@@ -164,8 +216,8 @@ async function join(team) {
   snapshot = validate(result);
 }
 
-async function runLobbyAction(label, action) {
-  if (busy || !available) return;
+async function runLobbyAction(label, action, { practice = false } = {}) {
+  if (busy || (!practice && !available)) return;
   busy = true;
   const activeRequest = request;
   request = null;
@@ -179,6 +231,10 @@ async function runLobbyAction(label, action) {
   } catch (error) {
     failed = true;
     if (!root.isConnected) return;
+    if (practice) {
+      message('');
+      throw error; // The mascot chooser displays the error and enables another attempt.
+    }
     message(error instanceof Error ? error.message : 'The battlefield did not open. Try again.');
   } finally {
     busy = false;

@@ -13,6 +13,11 @@
   <main class="battlefield" id="viewport" aria-label="Battlefield">
     <canvas id="atlas" tabindex="0" aria-label="North America territory map. Arrow keys select a tile. Enter claims it. Press M, right-click, or touch and hold for match controls." aria-keyshortcuts="M Shift+F10"></canvas>
   </main>
+  <div id="briefing" hidden>
+    <img id="guidePortrait" alt="">
+    <div role="status"><strong id="guideName"></strong><p id="guideTip"></p></div>
+    <button type="button" id="dismissTip" aria-label="Dismiss mascot tip">×</button>
+  </div>
   <button class="keyboard-menu" id="keyboardMenu" type="button" aria-haspopup="dialog">Open match controls</button>
   <span class="visually-hidden" id="gameMessage" role="status"></span>
   <dialog id="mapMenu" class="game-dialog" aria-labelledby="matchTitle">
@@ -59,7 +64,7 @@
     <form method="dialog"><button aria-label="Close field guide">×</button></form>
     <h2 id="guideTitle">Field guide</h2>
     <dl>
-      <dt>Claim land</dt><dd>Click a neutral tile that shares an edge with your territory. Water and diagonal gaps block expansion.</dd>
+      <dt>Claim land</dt><dd>Click neutral land to expand from your nearest reachable border. Each order claims up to eight connected tiles toward the target. Water, rival land and diagonal gaps block expansion.</dd>
       <dt>Contest a tile</dt><dd>Land three more clicks than the defenders to flip their tile. Each campus keeps a permanent home tile.</dd>
       <dt>Navigate the map</dt><dd>Drag to pan and scroll to zoom. Press M, right-click, or touch and hold to open zoom controls, landmarks and the command post. With the map focused, use the arrow keys to select a tile and Enter to claim it.</dd>
     </dl>

@@ -1,16 +1,25 @@
 import {Atlas} from './atlas.js';
+import {MatchSocket} from './match-socket.js';
+import {LiveBoard} from './live-board.js';
+import {World} from '/practice/world.js';
 import {modelNames} from './sunlit.js';
 import {setupMonumentGuide} from './monuments.js';
+import {setupMascotBriefing} from './tutorial.js';
 const $=id=>document.getElementById(id);
 const sunlit=location.pathname==='/sunlit';
 const lobbyPath=sunlit?'/':'/?world=classic';
-const matchName=sunlit?'Sunlit Quad':'Campus event';
+const params = new URLSearchParams(location.search);
+const practiceTeam = Number(params.get('practice'));
+const isPractice = practiceTeam === 1 || practiceTeam === 2;
+const tutorialPractice = isPractice && params.get('tutorial') === '1';
+const matchName=(sunlit?'Sunlit Quad':'Campus event') + (isPractice ? ' practice' : '');
 $('matchTitle').textContent=matchName;
 document.title=matchName+' · CampusWar';
 $('backLobby').href=$('chooseCampus').href=lobbyPath;
 const canvas=$('atlas'), mapMenu=$('mapMenu');
+let refreshPanels=()=>{};
 function openMapMenu(){
- if(!document.querySelector('dialog[open]'))mapMenu.showModal();
+ if(!document.querySelector('dialog[open]')){mapMenu.showModal();refreshPanels();}
 }
 function returnToMap(){
  document.querySelector('dialog[open]')?.close();
@@ -35,7 +44,7 @@ for(const dialog of document.querySelectorAll('dialog')){
  });
 }
 for(const [button,dialog] of [['commandMenu','command'],['landmarkMenu','landmarks'],['guideTab','guide']]){
- $(button).onclick=()=>{mapMenu.close();$(dialog).showModal();};
+ $(button).onclick=()=>{mapMenu.close();$(dialog).showModal();refreshPanels();};
 }
 function updateFullscreen(){
  const button=$('fullscreen');
@@ -60,8 +69,8 @@ const dataPath=sunlit?'/sunlit-data/':'/';
 const spec=await fetch(dataPath+'map.json').then(r=>r.json());
 const names=['','Waterloo','Berkeley'],rarities=['Common','Uncommon','Rare','Epic','Legendary'];
 const kinds=spec.buildingKinds??modelNames;
-let atlas,refreshGuide,view,mode=null,seq=0,pending=null,working=false;
-const queue=[],session=crypto.randomUUID();
+let atlas,refreshGuide,view,practice,matchSocket,liveBoard,mode=null;
+
 const panel=document.createElement('section');panel.className='side-panel works';panel.hidden=true;
 panel.innerHTML='<h2>Progression</h2><p id="funds"></p><button id="recruit">Recruit 5 soldiers · 10 credits</button><p id="crate"></p><div class="blueprint"><span id="buildingModel" role="img" aria-label="Building model"></span><label>Building<select id="kind" aria-label="Building"></select></label></div> <button id="place">Build</button> <button id="upgrade">Upgrade</button><p id="function"></p><button id="fire">Launch silo</button><details><summary>Gift a teammate</summary><select id="recipient" aria-label="Recipient"></select><label> Credits <input id="credits" type="number" min="0" value="0"></label><label> Soldiers <input id="troops" type="number" min="0" value="0"></label><button id="send">Send gift</button></details><p id="feedback" role="status"></p>';
 $('progression').append(panel);
@@ -80,6 +89,7 @@ if(spec.buildingKinds){
  $('buildingModel').classList.add('rarity-sprite');
  panel.querySelector('details').hidden=true;
 }
+if (isPractice) panel.querySelector('details').hidden = true;
 $('kind').onchange=buildingPreview;buildingPreview();
 function note(text){$('feedback').textContent=text;if(!$('command').open)displayMessage(text);}
 function selectMode(type,msg){mode={type};$('command').close();$('atlas').focus({preventScroll:true});note(msg);}
@@ -87,20 +97,51 @@ $('place').onclick=()=>selectMode('build','Choose any empty land tile. Buildings
 $('upgrade').onclick=()=>selectMode('upgrade','Click one of your buildings.');
 $('fire').onclick=()=>selectMode('silo','Click one of your missile silos.');
 $('send').onclick=()=>action({type:'gift',to:$('recipient').value,money:$('credits').valueAsNumber,soldiers:$('troops').valueAsNumber});
-function action(a){if(view?.closed)return;queue.push(a);void refresh();}
+function action(a){
+ if(!view?.me||view.closed)return;
+ if(practice){receive(practice.update([a]));return;}
+ if(!matchSocket?.submit(a)){note('Waiting for a live connection.');return;}
+ if(liveBoard.predict(a,view.me.team))atlas.queueDraw();
+}
 function tileClick(tile){
  if(!view?.me||view.closed||document.querySelector('dialog[open]'))return;
  if(mode?.type==='silo'){const b=view.buildings.find(b=>b.mine&&b.tile===tile&&b.kind==='Missile Silo');if(!b){note('Choose your missile silo.');return;}mode={type:'launch',from:tile};note('Click an enemy tile.');return;}
  const a=mode?{...mode,tile,kind:$('kind').value}:{type:'click',tile};mode=null;action(a);
 }
 const eventLabel=$('eventStatus');
-function paint(m){
- view=m;atlas.state=Uint8Array.from(atob(m.state),c=>c.charCodeAt(0));atlas.team=m.me?.team||0;
- atlas.objects=[...m.depots.map(d=>({tile:d.tile,depot:true,ready:d.ready<=m.now,label:d.ready<=m.now?'▣':'◷',name:d.ready<=m.now?'Ready crate':'Crate refills in '+Math.ceil((d.ready-m.now)/1000)+'s'})),...m.buildings.map(b=>({tile:b.tile,kind:b.kind,rarity:b.rarity,label:{Factory:'F',Hospital:'+',Gift:'G','Auto Collect':'A','Missile Silo':'M'}[b.kind],name:b.kind+' · level '+b.level}))];
- $('online').textContent=(m.players[1]+m.players[2])+' online · '+(m.bots[1]+m.bots[2])+' bots';$('connection').textContent=m.closed?'Final':'Live';document.body.classList.add('connected');
+let lastObjects='';
+function receive(frame,settled=[],error=''){
+ const changed=liveBoard.applyFrame(frame??{},settled);
+ let redraw=changed;
+ if(frame){
+  const wasTeam=atlas.team;
+  view={...view,...frame};
+  // Keep the encoded wire board out of subsequent UI updates.
+  delete view.state;delete view.tiles;
+  atlas.team=view.me?.team||0;
+  const objects=[...view.depots.map(d=>({tile:d.tile,depot:true,ready:d.ready<=view.now,name:d.ready<=view.now?'Ready crate':'Refilling depot'})),
+   ...view.buildings.map(b=>({tile:b.tile,kind:b.kind,rarity:b.rarity,name:b.kind+' · level '+b.level}))];
+  const key=JSON.stringify(objects);
+  if(key!==lastObjects){lastObjects=key;atlas.objects=objects;redraw=true;}
+  if(wasTeam!==atlas.team)redraw=true;
+  $('connection').textContent=isPractice?'Guest practice':view.closed?'Final':'Live';
+  document.body.classList.add('connected');
+  if(document.querySelector('dialog[open]'))refreshPanels();
+ }
+ if(redraw)atlas.queueDraw();
+ if(error||frame?.error)note(error||frame.error);
+ else if(settled.some(a=>a.type!=='click'))note('Action applied.');
+}
+refreshPanels=()=>{
+ if(!view)return;
+ const m=view;
+ if($('landmarks').open){refreshGuide(atlas.state);return;}
+ const bots = m.bots[1] + m.bots[2];
+ $('online').textContent = (isPractice ? '' : (m.players[1]+m.players[2]) + ' online · ') + bots + ' bots';
  $('wCount').textContent=m.scores[1]+' pts';$('bCount').textContent=m.scores[2]+' pts';
  const winner=m.scores[1]===m.scores[2]?'Tie':names[m.scores[1]>m.scores[2]?1:2]+' wins';
  eventLabel.textContent=m.closed?'Final score · '+winner+' · Waterloo '+m.scores[1]+' — Berkeley '+m.scores[2]:(sunlit?'Sunlit Quad':'Campus event')+' · Ends Dec 5 at 10:00 p.m. Toronto time';
+ if (isPractice) eventLabel.textContent = 'Guest practice · Played in this tab';
  $('spectator').hidden=!!m.me||m.closed;
  $('joined').hidden=!m.me;panel.hidden=!m.me||m.closed;$('front').hidden=!m.me;
  if(m.me){
@@ -111,23 +152,18 @@ function paint(m){
   const prev=$('recipient').value;$('recipient').replaceChildren(...m.teammates.map(p=>new Option(p.name,p.id)));
   if(m.teammates.some(p=>p.id===prev))$('recipient').value=prev;
  }
- if(m.error)note(m.error);refreshGuide(atlas.state);atlas.queueDraw();
-}
-async function refresh(){
- if(working||!atlas)return;working=true;
- if(!pending&&queue.length)pending={session,seq:++seq,edition:spec.edition,actions:queue.splice(0,100)};
- try{
-  const response=await fetch(sunlit?'/api/sunlit':'/api/live',pending?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(pending)}:{});
-  if(!response.ok){if(response.status<500)pending=null;throw Error('Connection interrupted');}
-  const m=await response.json();if(sunlit&&m.edition!==spec.edition){pending=null;queue.length=0;note('The map changed. Reload to continue.');return;}if(pending&&!m.error&&pending.actions.some(a=>a.type!=='click'))note('Action applied.');
-  pending=null;paint(m);
- }catch{$('connection').textContent='Reconnecting';}finally{working=false;}
- if(queue.length&&!pending)setTimeout(refresh,0);
-}
-const terrain=await fetch(dataPath+'terrain.bin').then(r=>r.arrayBuffer());
-const image=new Image();image.src=dataPath+'sunlit-board.webp';await image.decode();
-const models=new Image();models.src=spec.buildingKinds?dataPath+'building-rarities.webp':'/sunlit-buildings.webp';await models.decode();
-atlas=new Atlas($('atlas'),spec,new Uint8Array(terrain),image,tileClick);atlas.models=models;atlas.onMenu=openMapMenu;
+};
+const getImage=async url=>{
+ const image=new Image();image.src=url;await image.decode();return image;
+};
+const [terrain,image,models]=await Promise.all([
+ fetch(dataPath+'terrain.bin').then(r=>r.arrayBuffer()),
+ getImage(dataPath+'sunlit-board.webp'),
+ getImage(spec.buildingKinds?dataPath+'building-rarities.webp':'/sunlit-buildings.webp')
+]);
+const bytes=new Uint8Array(terrain);
+atlas=new Atlas(canvas,spec,bytes,image,tileClick);atlas.models=models;atlas.onMenu=openMapMenu;
+liveBoard=new LiveBoard(spec,bytes,atlas.state,World);
 refreshGuide=setupMonumentGuide(atlas,$('landmarkList'));
 const list=$('landmarkList').querySelector('details');
 list.open=true;list.querySelector('summary').hidden=true;
@@ -160,7 +196,21 @@ if(spec.buildingKinds){
  legend.textContent='▣ Ready depot · ◷ Refilling. Gold monument markers are neutral. Red markers belong to rivals. Your campus’s markers clear on capture.';
 }
 if(!document.querySelector('dialog[open]'))canvas.focus({preventScroll:true});
-await refresh();setInterval(()=>{if(!view?.closed&&!document.hidden)void refresh();},700);
+if(isPractice){
+ const {GuestPractice}=await import('/practice/practice.js');
+ practice=new GuestPractice(spec,bytes);
+ receive(practice.update([{type:'join',team:practiceTeam}]));
+ if(tutorialPractice){atlas.focus(practiceTeam);setupMascotBriefing($)(practiceTeam);}
+ setInterval(()=>{if(!document.hidden)receive(practice.update());},1000);
+}else{
+ const path=sunlit?'/api/sunlit/socket':'/api/live/socket';
+ matchSocket=new MatchSocket(path,spec.edition,receive,status=>{
+  $('connection').textContent=status;
+  document.body.classList.remove('connected');
+ });
+ window.addEventListener('pagehide',()=>matchSocket.stop());
+ window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
+}
 }
 startBattle().catch(error=>{
  $('connection').textContent='Map unavailable';

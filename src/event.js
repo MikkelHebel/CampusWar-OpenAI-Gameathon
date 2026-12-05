@@ -1,4 +1,4 @@
-import { World } from './world.js';
+import { World, neutralClaimSize } from './world.js';
 import { botCounts, botTurn } from './bots.js';
 
 // December 5, 2026 at 22:00 America/Toronto (EST).
@@ -120,15 +120,20 @@ export class EventGame {
     const count=[0,0,0];for(const p of Object.values(this.people))if(now-p.seen<30000)count[p.team]++;
     return count;
   }
-  reinforce(id,origin,now){
+  reinforcementBudget(id){
     const player=this.people[id], grid=this.world.grid;
+    if(!player.soldiers)return 0;
     let power=1; // Recruited or gifted soldiers can reinforce without a factory.
     for(const [at,asset] of Object.entries(this.buildings)){
       if(asset.kind==='Factory'&&asset.player===id&&grid.owner(+at)===player.team){
         power=Math.max(power,asset.level);
       }
     }
-    let remaining=Math.min(power,player.soldiers);
+    return Math.min(power,player.soldiers);
+  }
+  reinforce(id,origin,now){
+    const player=this.people[id], grid=this.world.grid;
+    let remaining=this.reinforcementBudget(id);
     const spend=tile=>{
       if(!this.world.click(player.team,tile))return false;
       remaining--;
@@ -169,6 +174,15 @@ export class EventGame {
       const depot=this.depots.find(d=>d.tile===t);
       if(depot&&this.award(p,depot,now))return '';
       const owner=g.owner(t);
+      if(!owner){
+        const captured=this.world.captureArea(p.team,t,neutralClaimSize+this.reinforcementBudget(id));
+        const spent=captured.length-neutralClaimSize;
+        if(spent>0)p.soldiers-=spent;
+        for(const readyDepot of this.depots){
+          if(captured.includes(readyDepot.tile))this.award(p,readyDepot,now);
+        }
+        return '';
+      }
       if(!this.world.click(p.team,t))return '';
       if(p.soldiers>0&&owner!==p.team)this.reinforce(id,t,now);
       if(depot)this.award(p,depot,now);
@@ -194,10 +208,12 @@ export class EventGame {
       const area=new Set([t]);let cleared=0;
       for(const tile of area){
         if(g.owner(tile)!==3-p.team||this.spec.homes.includes(tile))continue;
-        g.setOwner(tile,0);this.world.counts[3-p.team]--;this.world.progress[tile]=0;
+        g.setOwner(tile,0);this.world.counts[3-p.team]--;this.world.progress[tile]=0;this.world.dirty.add(tile);
         for(const n of g.neighbors(tile)){
           area.add(n);
-          if(this.world.progress[n]&&!this.world.hasNeighbor(n,3-g.owner(n)))this.world.progress[n]=0;
+          if(this.world.progress[n]&&!this.world.hasNeighbor(n,3-g.owner(n))){
+            this.world.progress[n]=0;this.world.dirty.add(n);
+          }
         }
         if(++cleared>=1+silo.level*2)break;
       }

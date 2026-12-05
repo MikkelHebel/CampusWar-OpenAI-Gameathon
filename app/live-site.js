@@ -4,27 +4,43 @@ const cachedTerrain=Uint8Array.from(atob(campusTerrain),c=>c.charCodeAt(0));
 const sunlitSpec=JSON.parse(siteAssets['sunlit-data/map.json']);
 const sunlitTerrain=Uint8Array.from(atob(siteAssets['sunlit-data/terrain.bin']),c=>c.charCodeAt(0));
 function reply(data,status=200){return Response.json(data,{status,headers:{'Cache-Control':'no-store'}});}
-async function live(request,env,sunlit=false,lobby=false){
-  const spec=sunlit?sunlitSpec:campusMap, terrain=sunlit?sunlitTerrain:cachedTerrain;
-  const table=sunlit?"sunlit_world":"campus_event", key=sunlit?spec.edition:1;
+const classicMatch={spec:campusMap,terrain:cachedTerrain,table:'campus_event',key:1};
+const sunlitMatch={spec:sunlitSpec,terrain:sunlitTerrain,table:'sunlit_world',key:sunlitSpec.edition};
+const matchFor=sunlit=>sunlit?sunlitMatch:classicMatch;
+
+async function liveIdentity(request){
   const uid=request.headers.get('oai-authenticated-user-id');
   const name=request.headers.get('oai-authenticated-user-full-name')||'Player';
   const id=uid?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(uid))),x=>x.toString(16).padStart(2,'0')).join(''):'';
-  let cmd=null;
-  if(lobby&&request.method!=='GET')return reply({error:'Method unavailable'},405);
-  if(request.method==='POST'){
-    if(!id)return reply({error:'Sign in to join'},401);
-    if(request.headers.get('Origin')&&request.headers.get('Origin')!==new URL(request.url).origin)return reply({error:'Invalid origin'},403);
-    if(!request.headers.get('Content-Type')?.startsWith('application/json'))return reply({error:'Expected JSON'},415);
-    const raw=await request.text();if(raw.length>32000)return reply({error:'Batch too large'},413);
-    try{cmd=JSON.parse(raw);}catch{return reply({error:'Invalid JSON'},400);}
-    if(sunlit && cmd?.edition!==spec.edition)return reply({error:'The map changed. Reload to continue.'},409);
-    if(!cmd||!Array.isArray(cmd.actions)||!cmd.actions.length||cmd.actions.length>100||!/^[a-f0-9-]{36}$/.test(cmd.session)||!Number.isSafeInteger(cmd.seq)||cmd.seq<1)return reply({error:'Invalid move batch'},400);
-  }else if(request.method!=='GET')return reply({error:'Method unavailable'},405);
+  return {id,name};
+}
+
+function crossOrigin(request){
+  const origin=request.headers.get('Origin');
+  return !!origin&&origin!==new URL(request.url).origin;
+}
+
+function parseMatchMessage(raw,match){
+  if(typeof raw!=='string')return {status:415,error:'Expected JSON'};
+  if(raw.length>32000)return {status:413,error:'Batch too large'};
+  let cmd;
+  try{cmd=JSON.parse(raw);}catch{return {status:400,error:'Invalid JSON'};}
+  const ack=typeof cmd?.session==='string'&&/^[a-f0-9-]{36}$/.test(cmd.session)&&
+      Number.isSafeInteger(cmd.seq)&&cmd.seq>=1?{session:cmd.session,seq:cmd.seq}:undefined;
+  if(cmd?.type==='sync')return {sync:true};
+  if(match.spec.edition!==undefined&&cmd?.edition!==match.spec.edition)
+    return {status:409,error:'The map changed. Reload to continue.',ack};
+  if(!ack||!Array.isArray(cmd.actions)||!cmd.actions.length||cmd.actions.length>100)
+    return {status:400,error:'Invalid move batch',ack};
+  return {cmd,ack};
+}
+
+async function advanceMatch(env,{spec,terrain,table,key},{id,name},cmd){
   for(let attempt=0;attempt<8;attempt++){
     const row=await env.DB.prepare(`SELECT revision, state FROM ${table} WHERE id=?`).bind(key).first();
     const now=Date.now(),closed=now>=deadline;
-    const game=new EventGame(spec,terrain,now,row?JSON.parse(row.state):null);
+    const persisted=row?JSON.parse(row.state):null;
+    const game=new EventGame(spec,terrain,now,persisted);
     let changed=game.tick(now),lastError='';
     const player=game.people[id];
     if(player&&!closed&&now-player.seen>=10000){player.seen=now;changed=true;}
@@ -38,27 +54,173 @@ async function live(request,env,sunlit=false,lobby=false){
       }
     }
     let saved,revision=row?.revision??0;
-    if(!row||changed){
+    if(!closed&&(!row||changed)){
       saved=game.save();
       const json=JSON.stringify(saved);
       const result=row?await env.DB.prepare(`UPDATE ${table} SET state=?,revision=revision+1 WHERE id=? AND revision=? AND unixepoch()< ?`).bind(json,key,revision,deadline/1000).run()
-        :await env.DB.prepare(`INSERT OR IGNORE INTO ${table}(id,revision,state) VALUES (?,1,?)`).bind(key,json).run();
+        :await env.DB.prepare(`INSERT OR IGNORE INTO ${table}(id,revision,state) SELECT ?,1,? WHERE unixepoch()< ?`).bind(key,json,deadline/1000).run();
       if(!result.meta.changes)continue;
       revision++;
     }
-    const me=game.people[id];const players=game.online(now);
-    if(lobby)return reply({edition:spec.edition,closed,deadline,authenticated:!!uid,
-      me:me?{team:me.team}:null,land:game.world.land,players,scores:game.scores()});
-    return reply({edition:spec.edition,revision,closed,deadline,now,authenticated:!!uid,error:closed&&cmd?'Match finished':lastError,
-      state:(saved??game.save()).board,land:game.world.land,counts:game.world.counts,scores:game.scores(),players,bots:closed?[0,0,0]:botCounts(players),
-      depots:game.depots,buildings:Object.entries(game.buildings).map(([tile,b])=>({tile:+tile,kind:b.kind,level:b.level,rarity:b.rarity??0,ready:b.ready,mine:b.player===id})),
-      me:me?{team:me.team,money:me.money,soldiers:me.soldiers,crates:me.crates}:null,
-      teammates:me?Object.entries(game.people).filter(([key,p])=>key!==id&&p.team===me.team).map(([key,p])=>({id:key,name:p.name})):[]});
+    return {game,board:(saved??persisted??game.save()).board,revision,now,error:closed&&cmd?'Match finished':lastError};
   }
-  return reply({error:'World busy; retry this batch'},503);
+  return null;
 }
-export default {async fetch(request,env){
+
+function matchView(result,id){
+  return {...eventView(result.game,result.board,id,result.now),revision:result.revision,authenticated:!!id};
+}
+
+// Socket groups only accelerate delivery inside this instance. A sync always
+// checks D1, so clients converge even when the host assigns different isolates.
+const matchConnections=new WeakMap();
+const sendBufferLimit=512*1024;
+
+function connectionGroup(env,match){
+  let matches=matchConnections.get(env.DB);
+  if(!matches){matches=new Map();matchConnections.set(env.DB,matches);}
+  if(!matches.has(match))matches.set(match,{peers:new Set(),latest:null});
+  return matches.get(match);
+}
+
+function boardDelta(previous,next){
+  if(previous.board===next.board)return [];
+  if(next.revision!==previous.revision+1)return null;
+  const comparisons=next.comparisons??=new WeakMap();
+  if(comparisons.has(previous))return comparisons.get(previous);
+  const before=previous.bytes??=atob(previous.board),after=next.bytes??=atob(next.board);
+  let tiles=[];
+  if(before.length!==after.length)return null;
+  for(let tile=0;tile<after.length;tile++){
+    const packed=after.charCodeAt(tile);
+    if(before.charCodeAt(tile)!==packed)tiles.push([tile,packed]);
+  }
+  if(JSON.stringify(tiles).length+32>=next.board.length)tiles=null;
+  comparisons.set(previous,tiles);
+  return tiles;
+}
+
+function sendMatchFrame(peer,result,ack,error=''){
+  const socket=peer.socket;
+  if(socket.readyState!==1)return false;
+  if(socket.bufferedAmount>sendBufferLimit){
+    peer.previous=null;
+    if(ack)socket.close(1013,'Match send buffer full');
+    return false;
+  }
+  const previous=peer.previous;
+  const tiles=previous&&result.revision>=previous.revision?boardDelta(previous,result):null;
+  const {state,...view}=matchView(result,peer.id);
+  const frame=tiles?{...view,type:'delta',baseRevision:previous.revision,tiles,error,ack}:
+    {...view,type:'snapshot',state,error,ack};
+  try{socket.send(JSON.stringify(frame));}catch{
+    // A Worker host may disallow pushes across request contexts. Leave this
+    // connection's baseline intact and its own heartbeat will catch it up.
+    return false;
+  }
+  peer.previous=result;
+  return true;
+}
+
+function publishMatch(env,match,result,origin,ack){
+  const group=connectionGroup(env,match);
+  const previous=group.latest;
+  const newer=!previous||result.revision>previous.revision;
+  if(newer||(result.revision===previous.revision&&result.now>=previous.now))group.latest=result;
+  const latest=group.latest;
+  if(origin)sendMatchFrame(origin,latest,ack,result.error);
+  if(newer){
+    for(const peer of group.peers){
+      if(peer!==origin)sendMatchFrame(peer,latest);
+    }
+  }
+}
+
+export function authorizeMatchSocket(request){
+  if(request.method!=='GET')return reply({error:'Method unavailable'},405);
+  if(crossOrigin(request))return reply({error:'Invalid origin'},403);
+  if(!request.headers.get('oai-authenticated-user-id'))return reply({error:'Sign in to join'},401);
+  return null;
+}
+
+// Accepts an already-open server socket from WebSocketPair or the local shim.
+export function connectMatchSocket(request,env,socket,sunlit=false){
+  if(authorizeMatchSocket(request)){socket.close(1008,'Match authentication required');return Promise.resolve();}
+  const match=matchFor(sunlit),group=connectionGroup(env,match);
+  const identity=liveIdentity(request);
+  const peer={socket,id:'',previous:null};
+  let ended=false,pending=0,queue=Promise.resolve();
+  const remove=()=>{ended=true;group.peers.delete(peer);};
+  const fail=(status,error,ack)=>{
+    if(socket.readyState!==1)return;
+    try{socket.send(JSON.stringify({type:'error',status,error,...ack}));}catch{remove();}
+  };
+  const update=async(cmd,ack)=>{
+    const result=await advanceMatch(env,match,await identity,cmd);
+    if(result)publishMatch(env,match,result,ended?undefined:peer,ack);
+    else fail(503,'World busy; retry this batch',ack);
+  };
+  const enqueue=(job,ack)=>{
+    if(ended)return queue;
+    if(pending>=16){remove();socket.close(1013,'Match request queue full');return queue;}
+    pending++;
+    queue=queue.then(async()=>{
+      if(!ended)await job();
+    }).catch(error=>{
+      console.error('Match socket request failed',error);
+      fail(503,'World unavailable; try again',ack);
+    }).finally(()=>pending--);
+    return queue;
+  };
+  socket.addEventListener('close',remove);
+  socket.addEventListener('error',remove);
+  socket.addEventListener('message',({data})=>{
+    const parsed=parseMatchMessage(data,match);
+    enqueue(()=>parsed.error?fail(parsed.status,parsed.error,parsed.ack):update(parsed.cmd,parsed.ack),parsed.ack);
+  });
+  return enqueue(async()=>{
+    peer.id=(await identity).id;
+    await update();
+    if(!ended&&peer.previous)group.peers.add(peer);
+  });
+}
+
+async function live(request,env,sunlit=false,lobby=false){
+  const match=matchFor(sunlit);
+  const identity=await liveIdentity(request);
+  let cmd;
+  if(request.method==='POST'&&!lobby){
+    if(!identity.id)return reply({error:'Sign in to join'},401);
+    if(crossOrigin(request))return reply({error:'Invalid origin'},403);
+    if(!request.headers.get('Content-Type')?.startsWith('application/json'))return reply({error:'Expected JSON'},415);
+    const parsed=parseMatchMessage(await request.text(),match);
+    if(!parsed.cmd)return reply({error:parsed.error??'Invalid move batch'},parsed.status??400);
+    cmd=parsed.cmd;
+  }else if(request.method!=='GET')return reply({error:'Method unavailable'},405);
+  const result=await advanceMatch(env,match,identity,cmd);
+  if(!result)return reply({error:'World busy; retry this batch'},503);
+  publishMatch(env,match,result);
+  if(lobby){
+    const {game,now}=result, me=game.people[identity.id];
+    return reply({edition:match.spec.edition,closed:now>=deadline,deadline,authenticated:!!identity.id,
+      me:me?{team:me.team}:null,land:game.world.land,players:game.online(now),scores:game.scores()});
+  }
+  return reply({...matchView(result,identity.id),error:result.error});
+}
+
+export default {async fetch(request,env,ctx){
   const path=new URL(request.url).pathname;
+  if(path==='/api/live/socket'||path==='/api/sunlit/socket'){
+    const denial=authorizeMatchSocket(request); if(denial)return denial;
+    if(request.headers.get('Upgrade')?.toLowerCase()!=='websocket')
+      return new Response('Expected WebSocket upgrade',{status:426,headers:{Upgrade:'websocket'}});
+    if(typeof WebSocketPair==='undefined')return reply({error:'WebSocket upgrade unavailable'},501);
+    const {0:client,1:server}=new WebSocketPair();
+    server.accept();
+    const connected=connectMatchSocket(request,env,server,path==='/api/sunlit/socket');
+    ctx?.waitUntil(connected);
+    return new Response(null,{status:101,webSocket:client});
+  }
   if(path==='/api/live')return live(request,env);
   if(path==='/api/sunlit')return live(request,env,true);
   if(path==='/api/live/lobby')return live(request,env,false,true);

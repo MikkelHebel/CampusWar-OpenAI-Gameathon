@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#141d20">
+  <meta name="theme-color" content="#171f39">
   <title>CampusWar · Match lobby</title>
   <link rel="icon" href="/mark.svg">
   <link rel="stylesheet" href="/lobby.css">
@@ -12,50 +12,48 @@
 <body>
   <header class="site-header">
     <div class="header-inner">
-      <a class="brand" href="/" aria-label="CampusWar home"><img src="/mark.svg" alt=""><span>Campus<b>War</b></span></a>
+      <a class="brand" href="/" aria-label="CampusWar home"><span class="school-mark" aria-hidden="true">C</span>CampusWar</a>
+      <nav class="top-nav" aria-label="CampusWar">
+        <a href="#field" aria-current="page">Lobby</a>
+        <button id="tutorialTab" type="button" aria-haspopup="dialog">Tutorial</button>
+      </nav>
       <span id="connection" class="connection" data-state="loading" role="status">Connecting</span>
     </div>
   </header>
 
   <main id="lobby">
     <div class="lobby-heading">
-      <p class="event-name">Berkeley × Waterloo</p>
+      <p class="event-name">Varsity League · Berkeley × Waterloo</p>
       <h1>Match lobby</h1>
-      <p class="lede">Choose a battlefield, join a campus, then enter the game.</p>
+      <p class="lede">Choose a battlefield and join your campus in multiplayer.</p>
     </div>
 
     <div class="lobby-grid">
-      <div class="lobby-browser">
-        <section class="game-list" aria-labelledby="games-title">
-          <h2 id="games-title">Battlefields</h2>
-          <a id="game-sunlit" class="game-option" href="/" data-world="sunlit" aria-current="true">
-            <img src="/sunlit-data/sunlit-board.webp" alt="">
-            <span class="game-copy">
-              <strong>Sunlit Quad</strong>
-              <span id="sunlit-tiles">15,000 playable tiles</span>
-              <span class="game-description">Landmarks from Alaska to Panama</span>
-            </span>
-            <span class="game-arrow" aria-hidden="true">→</span>
-          </a>
-          <a id="game-classic" class="game-option" href="/?world=classic" data-world="classic">
-            <img src="/sunlit-board.webp" alt="">
-            <span class="game-copy">
-              <strong>Classic battlefield</strong>
-              <span id="classic-tiles">Original capture grid</span>
-              <span class="game-description">The original North America match</span>
-            </span>
-            <span class="game-arrow" aria-hidden="true">→</span>
-          </a>
-        </section>
-        <section class="control-guide" aria-labelledby="controls-title">
-          <h2 id="controls-title">Match controls</h2>
-          <p>Press <kbd>M</kbd>, right-click, or touch and hold the map to open match controls.</p>
-          <p>Scroll or use the zoom buttons to zoom.</p>
-        </section>
-      </div>
+      <section id="field" class="game-list" aria-labelledby="games-title">
+        <h2 id="games-title">Battlefields</h2>
+        <a id="game-sunlit" class="game-option" href="/" data-world="sunlit" aria-current="true">
+          <img src="/sunlit-data/sunlit-board.webp" alt="">
+          <span class="game-copy">
+            <strong>Sunlit Quad</strong>
+            <span id="sunlit-tiles">15,000 playable tiles</span>
+            <span class="game-description">Landmarks from Alaska to Panama</span>
+          </span>
+          <span class="game-arrow" aria-hidden="true">→</span>
+        </a>
+        <a id="game-classic" class="game-option" href="/?world=classic" data-world="classic">
+          <img src="/sunlit-board.webp" alt="">
+          <span class="game-copy">
+            <strong>Classic battlefield</strong>
+            <span id="classic-tiles">Original capture grid</span>
+            <span class="game-description">The original North America match</span>
+          </span>
+          <span class="game-arrow" aria-hidden="true">→</span>
+        </a>
+      </section>
 
-      <section class="entry-panel" aria-labelledby="active-game">
+      <section class="entry-panel" id="entry" aria-labelledby="active-game">
         <div class="entry-head">
+          <p class="section-label">Multiplayer lobby</p>
           <h2 id="active-game">Sunlit Quad</h2>
           <p id="entry-note">Connecting to the match…</p>
         </div>
@@ -88,10 +86,18 @@
 
         <button id="enter" class="main-action" type="button" hidden>Enter game <span aria-hidden="true">→</span></button>
         <a id="sign-in" class="main-action" href="/signin-with-chatgpt?return_to=%2F" target="_top" hidden>Sign in to join <span aria-hidden="true">→</span></a>
-        <a id="watch" class="watch-action" href="/sunlit" hidden>Watch match <span aria-hidden="true">↗</span></a>
+        <div class="entry-links">
+          <a id="watch" class="watch-action" href="/sunlit" hidden>Watch match <span aria-hidden="true">↗</span></a>
+          <button id="practiceGuest" class="watch-action" type="button">Local bot practice</button>
+        </div>
         <button id="retry" class="watch-action" type="button" hidden>Retry connection</button>
         <p id="feedback" class="feedback" aria-live="polite"></p>
         <noscript><p class="feedback">Enable JavaScript to connect to CampusWar.</p></noscript>
+      </section>
+      <section class="control-guide" aria-labelledby="controls-title">
+        <h2 id="controls-title">Match controls</h2>
+        <p>Press <kbd>M</kbd>, right-click, or touch and hold the map to open match controls.</p>
+        <p>Scroll or use the zoom buttons to zoom.</p>
       </section>
     </div>
   </main>
@@ -103,5 +109,32 @@
       <a href="/source.tar.gz" download>Source code</a>
     </nav>
   </footer>
+  <dialog id="welcome" aria-labelledby="welcome-title" aria-describedby="welcome-help" closedby="any">
+    <h2 id="welcome-title" tabindex="-1" autofocus>Welcome to CampusWar</h2>
+    <p id="welcome-help">Join Waterloo or Berkeley in multiplayer, or play locally against bots as a guest.</p>
+    <div class="welcome-actions">
+      <a id="welcomeLogin" class="dialog-action" href="/signin-with-chatgpt?return_to=%2F" target="_top">Sign in with ChatGPT</a>
+      <button id="welcomeGuest" class="main-action" type="button">Guest bot practice</button>
+      <button id="welcomeTutorial" class="dialog-action" type="button">Tutorial</button>
+    </div>
+    <button id="browseLobbies" class="watch-action" type="button">Browse lobbies →</button>
+  </dialog>
+
+  <dialog id="enlist" aria-labelledby="enlistTitle" aria-describedby="enlist-help" closedby="any">
+    <h2 id="enlistTitle" tabindex="-1" autofocus>Choose your mascot</h2>
+    <p id="enlist-help">Pick a campus guide for a short guest practice walkthrough.</p>
+    <div class="mascot-options">
+      <button type="button" data-team="1">
+        <img src="/goose.svg" alt="" width="88" height="77">
+        <strong>Waterloo Goose</strong><small>Waterloo</small>
+      </button>
+      <button type="button" data-team="2">
+        <img src="/bear.svg" alt="" width="88" height="77">
+        <strong>Oski the Bear</strong><small>Berkeley</small>
+      </button>
+    </div>
+    <p class="join-status" role="status"></p>
+    <button class="dialog-action" id="spectate" type="button">Back to lobby</button>
+  </dialog>
 </body>
 </html>
