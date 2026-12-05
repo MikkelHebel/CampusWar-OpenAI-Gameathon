@@ -27,16 +27,6 @@ function json(data, status = 200) {
   return Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
 }
 
-function identity(request) {
-  const id = request.headers.get("oai-authenticated-user-id");
-  if (!id) return null;
-  let name = request.headers.get("oai-authenticated-user-full-name");
-  if (name && request.headers.get("oai-authenticated-user-full-name-encoding") === "percent-encoded-utf-8") {
-    try { name = decodeURIComponent(name); } catch { name = null; }
-  }
-  return { id, name: (name?.trim() || "Player").slice(0, 40) };
-}
-
 async function seedSchoolClans(db) {
   const existing = await db.prepare("SELECT COUNT(*) AS count FROM groups WHERE owner_id = '' AND kind = 'clan'").first();
   if (existing.count === schools.length) return;
@@ -60,18 +50,22 @@ async function list(db, user) {
         CASE WHEN g.kind = 'clan' THEN COUNT(m.user_id) END DESC,
         CASE WHEN g.kind = 'clan' THEN g.name END COLLATE NOCASE ASC,
         isMember DESC, g.created_at DESC, g.id`).bind(user.id, user.id),
-    db.prepare(`SELECT group_id, display_name, user_id = ? AS isYou
+    db.prepare(`SELECT group_id, user_id, user_id = ? AS isYou
       FROM members WHERE group_id IN (SELECT group_id FROM members WHERE user_id = ?)
-      ORDER BY display_name COLLATE NOCASE`).bind(user.id, user.id)
+      `).bind(user.id, user.id)
   ]);
   for (const group of groups) {
     if (group.kind === "clan") {
       group.color = clanColor(group.id, group.color);
       group.secondary = schools.find(school => school.id === group.id)?.secondary ?? null;
     }
-    if (group.isMember) group.members = members.filter(member => member.group_id === group.id);
+    if (group.isMember) {
+      group.members = members.filter(member => member.group_id === group.id).map(member => ({
+        display_name: animalName(member.user_id), isYou: member.isYou
+      })).sort((left, right) => left.display_name.localeCompare(right.display_name));
+    }
   }
-  return json({ user: { name: user.name }, groups });
+  return json({ user: clientProfile(user), groups });
 }
 
 async function create(db, user, body) {
@@ -106,14 +100,9 @@ async function create(db, user, body) {
     json({ error: "Leave your current group first, or choose a unique clan name." }, 409);
 }
 
-async function hashCode(code) {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(code));
-  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
-}
-
 async function invite(db, user, id, revoke) {
   const code = revoke ? null : crypto.randomUUID().replaceAll("-", "");
-  const digest = code ? await hashCode(code) : null;
+  const digest = code ? await sha256Hex(code) : null;
   const result = await db.prepare(
     "UPDATE groups SET invite_hash = ? WHERE id = ? AND kind = 'clan' AND join_policy = 'invite' AND owner_id = ?"
   ).bind(digest, id, user.id).run();
@@ -124,7 +113,7 @@ async function join(db, user, id, code) {
   const group = await db.prepare("SELECT join_policy FROM groups WHERE id = ?").bind(id).first();
   if (!group) return json({ error: "This group is closed." }, 404);
   const digest = typeof code === "string" && /^[a-f0-9]{32}$/i.test(code.trim())
-    ? await hashCode(code.trim().toLowerCase()) : null;
+    ? await sha256Hex(code.trim().toLowerCase()) : null;
   const result = await db.prepare(`INSERT OR IGNORE INTO members (group_id, kind, user_id, display_name)
     SELECT g.id, g.kind, ?, ? FROM groups g WHERE g.id = ?
     AND (g.join_policy = 'open' OR g.invite_hash = ?)
@@ -169,12 +158,15 @@ export default {
     const url = new URL(request.url);
     try {
       if (url.pathname.startsWith("/api/")) {
-        const user = identity(request);
-        if (!user) return json({ error: "Sign in with ChatGPT to continue." }, 401);
+        const user = await identity(request);
+        if (!user) return json({ error: "Reload CampusWar with cookies enabled to play as a guest." }, 401);
         if (["/api/matches", "/api/matches/queue", "/api/matches/play"].includes(url.pathname)) {
           return await routeMatches(request, env.DB, user, url);
         }
-        if (request.method === "GET" && url.pathname === "/api/groups") return await list(env.DB, user);
+        if (request.method === "GET" && url.pathname === "/api/groups") {
+          return user.authenticated ? await list(env.DB, user) : json({ user: clientProfile(user), groups: [] });
+        }
+        if (!user.authenticated) return json({ error: "Sign in with ChatGPT to manage clans or custom lobbies." }, 403);
         if (request.method !== "POST" || url.pathname !== "/api/groups") return json({ error: "Not found." }, 404);
         if (request.headers.get("Origin") && request.headers.get("Origin") !== url.origin) {
           return json({ error: "Request origin is invalid." }, 403);
@@ -201,13 +193,15 @@ export default {
 
       const path = url.pathname === "/" ? "/index.html" : url.pathname;
       if (!Object.hasOwn(contentTypes, path)) return new Response("Not found", { status: 404 });
-      return new Response(assets[path], {
-        headers: {
-          "Content-Type": contentTypes[path],
-          "Cache-Control": "no-cache",
-          "X-Content-Type-Options": "nosniff"
-        }
+      const isPage = path === "/index.html";
+      const headers = new Headers({
+        "Content-Type": contentTypes[path],
+        "Cache-Control": isPage ? "private, no-store" : "no-cache",
+        "X-Content-Type-Options": "nosniff"
       });
+      const cookie = isPage ? pageGuestCookie(request) : null;
+      if (cookie) headers.append("Set-Cookie", cookie);
+      return new Response(assets[path], { headers });
     } catch (error) {
       console.error(error);
       return json({ error: "CampusWar is temporarily unavailable. Try again shortly." }, 503);

@@ -1,10 +1,11 @@
-function matchesResponse(state, seat, mapId, startsAt, now) {
+function matchesResponse(state, seat, mapId, startsAt, now, authenticated) {
   const owners = new Map();
   const scores = territoryScores(state);
   const players = state.players.map((player, index) => {
     if (!owners.has(player.team)) owners.set(player.team, index + 1);
-    return { seat: index + 1, team: owners.get(player.team), name: player.name,
-      clan: player.clanName, color: player.color, bot: player.bot, territory: scores.get(player.team) ?? 0 };
+    const clan = authenticated ? player.clanName : schools.find(school => school.id === player.clan)?.name;
+    return { seat: index + 1, team: owners.get(player.team), name: player.bot ? player.name : animalName(player.id),
+      clan, color: player.color, bot: player.bot, territory: scores.get(player.team) ?? 0 };
   });
   return json({ mapId, name: gameMaps[mapId].name, startsAt, now,
     endsAt: startsAt + matchDuration, width: boardWidth, height: boardHeight, board: state.board,
@@ -120,7 +121,7 @@ async function play(db, user, mapId, startsAt, body) {
     if (!row.finished && (state.done || body || JSON.stringify(state) !== row.state)) {
       if (!await saveMatch(db, mapId, startsAt, row.revision, state)) continue;
     }
-    return matchesResponse(state, seat, mapId, startsAt, now);
+    return matchesResponse(state, seat, mapId, startsAt, now, user.authenticated);
   }
 
   return json({ error: "The match changed. Try again." }, 409);

@@ -184,9 +184,16 @@ function openInviteDialog(group) {
   joinDialog.showModal();
 }
 
+function updateAccountView() {
+  const guest = state.user?.authenticated === false;
+  $("#account-layout").hidden = guest;
+  $("#guest-clans").hidden = !guest || state.kind !== "clan";
+}
+
 function tab(kind) {
   state.kind = kind;
   $("#scheduled").hidden = kind !== "lobby";
+  updateAccountView();
   for (const value of ["lobby", "clan"]) {
     const link = $("#tab-" + value);
     if (value === kind) link.setAttribute("aria-current", "page");
@@ -206,7 +213,7 @@ function tab(kind) {
 
 async function payload(response) {
   const contentType = response.headers.get("Content-Type") || "";
-  if (!contentType.includes("application/json")) throw new Error("Sign in with ChatGPT to access your lobby.");
+  if (!contentType.includes("application/json")) throw new Error("Couldn’t reach CampusWar. Reload and try again.");
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || "Couldn’t reach CampusWar.");
   return data;
@@ -218,16 +225,20 @@ async function refresh() {
   try {
     const data = await payload(await fetch("/api/groups"));
     const changed = !state.ready || JSON.stringify(state.groups) !== JSON.stringify(data.groups);
-    if (state.user?.name !== data.user.name) {
+    if (state.user?.name !== data.user.name || state.user?.authenticated !== data.user.authenticated ||
+        state.user?.displayName !== data.user.displayName) {
       const account = $("#account");
-      const signOut = element("a", "Sign out");
-      signOut.href = "/signout-with-chatgpt?return_to=%2F";
-      signOut.target = "_top";
-      account.replaceChildren(element("span", data.user.name + " · "), signOut);
+      const signedIn = data.user.authenticated;
+      const link = element("a", signedIn ? "Sign out" : "Sign in with ChatGPT");
+      link.href = signedIn ? "/signout-with-chatgpt?return_to=%2F" : "/signin-with-chatgpt?return_to=%2F";
+      link.target = "_top";
+      const name = signedIn ? data.user.displayName : data.user.name + " (guest)";
+      account.replaceChildren(element("span", name + " · "), link);
     }
     state.user = data.user;
     state.groups = data.groups;
     state.ready = true;
+    updateAccountView();
     if ($("#status").dataset.connectionError || $("#status").textContent === "Connecting to CampusWar…") {
       $("#status").textContent = "";
       delete $("#status").dataset.connectionError;

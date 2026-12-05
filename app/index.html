@@ -36,7 +36,12 @@
       <p id="queue-status" class="status" role="status">Loading scheduled matches…</p>
       <div id="match-tickets" class="match-tickets"></div>
     </section>
-    <div class="layout">
+    <section id="guest-clans" class="directory guest-clans" hidden aria-labelledby="guest-clan-title">
+      <h2 id="guest-clan-title">Join a clan</h2>
+      <p class="muted">Sign in with ChatGPT to join a clan and earn clan wins. Guests can play scheduled matches from Lobbies.</p>
+      <a class="primary sign-in-action" href="/signin-with-chatgpt?return_to=%2F%23clans" target="_top">Sign in with ChatGPT</a>
+    </section>
+    <div id="account-layout" class="layout">
       <section class="directory" aria-labelledby="directory-title">
         <div class="toolbar">
           <div><h2 id="directory-title">Open lobbies</h2><p id="directory-count"></p></div>

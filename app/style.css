@@ -172,3 +172,16 @@ input[type="color"] { width: 5rem; height: 2.35rem; cursor: pointer; padding: .2
   .battle-top { grid-template-columns: 1fr auto; gap: .4rem; }
   #battle-close { grid-column: 1 / -1; }
 }
+
+.layout[hidden], .guest-clans[hidden] { display: none; }
+.guest-clans { margin-top: 1.25rem; }
+.guest-clans p { margin: .45rem 0 .9rem; }
+.sign-in-action {
+  display: inline-block;
+  padding: .55rem .8rem;
+  border-radius: .42rem;
+  background: var(--accent);
+  color: #162309;
+  font-weight: 700;
+  text-decoration: none;
+}
