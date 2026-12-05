@@ -4,7 +4,7 @@
 
 A four-person team built CampusWar in a three-hour Gameathon window on its existing ChatGPT Site. It is a competitive, OpenFront-inspired territory game on a fine-grained North America map. The design emphasizes quick onboarding and rapid clicking, with 2D pixel art that looks like 3D voxels. [Gameathon](https://openai-gameathon.pages.dev/) · [OpenFrontIO](https://github.com/openfrontio/OpenFrontIO)
 
-Waterloo and Berkeley compete in the December 5, 2026 Gameathon. In the Varsity League lobby, select Sunlit Quad or the classic battlefield, choose a campus and join its lobby. Enter the match to open the fullscreen map. Shared matches use WebSockets. First-time players can take a mascot tutorial or start local bot practice. Open **Clans** in the lobby to join a school or custom clan with your signed-in account. Returning players can re-enter their campus’s match, and spectators can watch before joining or after the event closes at 10 p.m. America/Toronto (03:00 UTC on December 6).
+Waterloo and Berkeley compete in the December 5, 2026 Gameathon. Choose a campus in the lobby to join the shared 15,000-tile North America match. Enter the match to open the fullscreen map. Shared matches use WebSockets. First-time players can take a mascot tutorial or start local bot practice. Open **Clans** in the lobby to join a school or custom clan. Returning players can re-enter their campus’s match, and spectators can watch before joining or after the event closes at 10 p.m. America/Toronto (03:00 UTC on December 6).
 
 ## Run locally
 
@@ -53,4 +53,10 @@ Sunlit Quad has 15,000 playable tiles. Its opening view stretches the continent 
 
 ## Verification
 
-Run `npm test` for capture, progression, multiplayer, persistence, lobby routing and deadline tests. `npm run test:load` exercises the earlier WebSocket transport in src/server.js. Map credits cover Natural Earth for Sunlit Quad and OpenFront for the classic battlefield. [Map credits](licenses/MAP.md)
+Run `npm test` for capture, progression, multiplayer, persistence, lobby routing and deadline tests. `npm run test:load` exercises the earlier WebSocket transport in src/server.js. The load test measures the WebSocket transport locally. Map credits cover Natural Earth for Sunlit Quad and OpenFront for the classic battlefield. [Map credits](licenses/MAP.md)
+
+## GitHub releases for a separate public Site
+
+On pushes to main, the CampusWar main release workflow tests the game and uploads a source ZIP pinned to that commit. The ZIP keeps the DB binding and omits the original Site project ID, so it can be used to create a separate ChatGPT Site. Its SOURCE_COMMIT lets the Site build identify the revision even outside a Git checkout.
+
+Create the new public Site from that release in ChatGPT Sites. For later releases, open the same new Site and publish its next saved version. Configure the GitHub Actions repository variable CAMPUSWAR_SITE_URL with its public HTTPS origin. The workflow checks /release.json against the main build and requests the public game state from /api/live. A successful check creates a GitHub deployment on the verified commit with the public URL. Verification runs after pushes, manually, and twice an hour. Publishing a Site version is a separate operation.

@@ -50,11 +50,15 @@ test('the front page is a lobby and both match URLs open a dedicated battlefield
    const lobby=await page(path);
    assert.match(lobby,/src="\/lobby.js"/);
    assert.match(lobby,/name="team"/);
-   assert.match(lobby,/id="tutorialTab"/);
-   assert.match(lobby,/href="\/clans"/);
-   assert.match(lobby,/id="welcomeGuest"[^>]*>Play as Guest<\/button>/);
-   assert.match(lobby,/id="standings-title">Territory standings[\s\S]*id="games-title">Field of play/);
+   assert.doesNotMatch(lobby,/id="tutorialTab"/);
+   assert.doesNotMatch(lobby,/id="welcome(?:Tutorial)?"/);
+   assert.match(lobby,/<dialog id="enlist"/);
+   assert.match(lobby,/id="standings-title">Territory standings/);
+   assert.doesNotMatch(lobby,/id="(?:games-title|welcomeLogin|sign-in|game-(?:sunlit|classic))"|world=classic|Players online|Varsity League/i);
+   const header=lobby.match(/<header\b[^>]*>[\s\S]*?<\/header>/)?.[0]??'';
+   assert.match(header,/<[^>]*\bid="audio-controls"[^>]*>/);
    assert.doesNotMatch(lobby,/id="(?:browseLobbies|entryLink|connection)"|<footer\b/);
+   assert.match(lobby,/href="\/clans"/);
    assert.doesNotMatch(lobby,/Build fort/);
    assert.doesNotMatch(lobby,/<canvas|src="\/site-client.js"/);
  }
@@ -63,8 +67,9 @@ test('the front page is a lobby and both match URLs open a dedicated battlefield
    assert.match(match,/<canvas id="atlas"/);
    assert.match(match,/href="\/game.css"/);
    assert.match(match,/src="\/site-client.js"/);
-   assert.match(match,/<main\b[^>]*>\s*<canvas\b[^>]*><\/canvas>\s*<\/main>/);
-   assert.match(match,/<dialog id="mapMenu"[^>]*>[\s\S]*?id="backLobby"[\s\S]*?<\/dialog>/);
+   assert.match(match,/<aside id="command"/);
+   assert.match(match,/<div id="mapAudio">\s*<div id="audio-controls"/);
+   assert.match(match,/<dialog id="mapMenu"[\s\S]*?id="menuAudio"/);
    assert.doesNotMatch(match,/name="team"|src="\/lobby.js"/);
  }
  for(const asset of ['lobby.js','launch.js','lobby.css','site-client.js','game.css','tutorial.js','goose.svg','bear.svg','practice/practice.js']){
@@ -161,7 +166,6 @@ test('clans use the existing school rows, access policies, colors and profile na
  assert.equal((await call('groups','visitor')).data.groups[0].isOwner,1);
 });
 
-
 test('a browser guest keeps their match, profile and clan on reload', async t => {
  const DB=localDB();t.after(()=>DB.close());
  t.mock.method(Date,'now',()=>deadline-60_000);
@@ -177,9 +181,10 @@ test('a browser guest keeps their match, profile and clan on reload', async t =>
  assert.equal((await fetchPage('/clans',{headers:{cookie}})).headers.get('set-cookie'),null);
  assert.match((await fetchPage('/battle')).headers.get('set-cookie'),/^__Host-CampusWarGuest=/);
  const move={session,seq:1,actions:[{type:'join',team:2}]};
- for(const [path,body] of [['live',move],['profile',{name:'Guest Fox'}],['groups',{action:'join'}]]){
+ for(const [path,body] of [['live',move],['profile',{name:'Guest Fox'}],['groups',{action:'join'}],['onboarding',{team:2}]]){
    assert.equal((await call(path,body,'')).status,401);
  }
+ assert.equal((await (await call('onboarding',{team:2})).json()).team,2);
  assert.equal((await (await call('live',move)).json()).me.team,2);
  assert.equal((await (await call('live/lobby')).json()).me.team,2);
  const named=await (await call('profile',{name:'Guest Fox'})).json();
@@ -189,4 +194,22 @@ test('a browser guest keeps their match, profile and clan on reload', async t =>
  assert.ok((await (await call('groups')).json()).groups[0].members.some(member=>member.display_name==='Guest Fox'&&member.isYou));
  const other=(await fetchPage('/')).headers.get('set-cookie').split(';')[0];
  assert.equal((await (await call('live/lobby',null,other)).json()).me,null);
+});
+
+test('welcome is offered once per account and one campus applies across both maps', async t=>{
+ t.mock.method(Date,'now',()=>deadline-60000);
+ const DB=localDB();t.after(()=>DB.close());const env={DB};
+ const headers={'oai-authenticated-user-id':'one-campus','content-type':'application/json'};
+ const post=async(path,data)=>worker.fetch(new Request('https://campus.test'+path,{method:'POST',headers,body:JSON.stringify(data)}),env).then(r=>r.json());
+ const offers=await Promise.all([post('/api/onboarding',{welcome:true}),post('/api/onboarding',{welcome:true})]);
+ assert.equal(offers.filter(x=>x.first).length,1);
+ assert.equal((await post('/api/onboarding',{team:2})).team,2);
+ assert.equal((await post('/api/onboarding',{team:1})).team,2);
+ for(const path of ['/api/live','/api/sunlit']){
+  const lobby=await worker.fetch(new Request('https://campus.test'+path+'/lobby',{headers}),env).then(r=>r.json());
+  assert.equal(lobby.campus,2);
+  const join=team=>post(path,{edition:lobby.edition,session,seq:team,actions:[{type:'join',team}]});
+  assert.equal((await join(1)).error,'Your campus is already set');
+  assert.equal((await join(2)).me.team,2);
+ }
 });

@@ -11,65 +11,82 @@
 </head>
 <body class="match-page">
   <main class="battlefield" id="viewport" aria-label="Battlefield">
-    <canvas id="atlas" tabindex="0" aria-label="North America territory map. Arrow keys select a tile. Enter claims it. Press M, right-click, or touch and hold for match controls." aria-keyshortcuts="M Shift+F10"></canvas>
-  </main>
-  <div id="audio-controls" role="group" aria-label="Audio"></div>
-  <div id="briefing" hidden>
-    <img id="guidePortrait" alt="">
-    <div role="status"><strong id="guideName"></strong><p id="guideTip"></p></div>
-    <button type="button" id="dismissTip" aria-label="Dismiss mascot tip">×</button>
-  </div>
-  <button class="keyboard-menu" id="keyboardMenu" type="button" aria-haspopup="dialog">Open match controls</button>
-  <span class="visually-hidden" id="gameMessage" role="status"></span>
-  <dialog id="mapMenu" class="game-dialog" aria-labelledby="matchTitle">
-    <form method="dialog"><button aria-label="Return to map">×</button></form>
-    <p class="menu-label">Match controls</p>
-    <h1 id="matchTitle">CampusWar</h1>
-    <p><span id="connection">Connecting</span><span id="botCount"></span></p>
-    <div class="game-scores" aria-label="Campus scores">
-      <span>Waterloo <strong id="wCount">—</strong></span>
-      <span>Berkeley <strong id="bCount">—</strong></span>
+    <canvas id="atlas" aria-keyshortcuts="M Shift+F10" tabindex="0" aria-label="North America territory map. Drag to pan or scroll to zoom. Use arrow keys to select a tile and Enter to claim it."></canvas>
+    <div class="match-bar">
+      <div class="game-title hud">
+        <a class="hud-button" id="backLobby" href="/" aria-label="Back to lobby" title="Back to lobby">← <span>Lobby</span></a>
+        <div><h1 id="matchTitle">CampusWar</h1><div class="game-status"><b class="dot"></b><span id="connection" role="status">Connecting</span><span id="botCount"></span></div></div>
+      </div>
+      <div id="mapAudio"><div id="audio-controls" role="group" aria-label="Audio"></div></div>
+      <section class="game-scores hud" aria-label="Campus scores">
+        <div class="score-side score-waterloo"><span>Waterloo</span><strong id="wCount">—</strong></div>
+        <div class="mascot-duel" aria-hidden="true">
+          <img id="gooseRival" src="/goose.svg" alt=""><img id="bearRival" src="/bear.svg" alt="">
+        </div>
+        <div class="score-side score-berkeley"><span>Berkeley</span><strong id="bCount">—</strong></div>
+        <div class="score-balance" aria-hidden="true"><i id="scoreShare"></i></div>
+      </section>
     </div>
-    <div class="menu-tools">
-      <button id="commandMenu" type="button" aria-haspopup="dialog">Command post</button>
-      <button id="landmarkMenu" type="button" aria-haspopup="dialog">Landmarks</button>
+    <div class="match-actions hud" aria-label="Battle menus">
+      <button id="keyboardMenu" type="button" aria-haspopup="dialog">Match controls</button>
       <button id="guideTab" type="button" aria-haspopup="dialog">Field guide</button>
-      <button id="front" type="button" hidden>Find my front</button>
     </div>
-    <div class="camera-tools" aria-label="Map view">
-      <button id="zoomOut" type="button" aria-label="Zoom out">−</button>
-      <output id="scale" aria-label="Zoom level">1.0×</output>
-      <button id="zoomIn" type="button" aria-label="Zoom in">+</button>
-      <button id="fit" type="button">Fit map</button>
-      <button id="fullscreen" type="button" hidden>Fullscreen</button>
+    <div class="map-position hud"><span id="scale">1.0×</span><span id="tileReadout"></span></div>
+    <div class="camera-actions hud" aria-label="Map controls">
+      <button id="zoomOut" type="button" title="Zoom out" aria-label="Zoom out">−</button>
+      <button id="zoomIn" type="button" title="Zoom in" aria-label="Zoom in">+</button>
+      <button id="fit" type="button" title="Show whole map" aria-label="Show whole map">⤢</button>
+      <button id="front" type="button" title="Find my front" aria-label="Find my front" hidden>◎</button>
+      <button id="fullscreen" type="button" title="Enter fullscreen" aria-label="Enter fullscreen" hidden>⛶</button>
     </div>
-    <p id="tileReadout"></p>
+    <div id="briefing" hidden>
+      <img id="guidePortrait" alt="">
+      <div role="status"><strong id="guideName"></strong><p id="guideTip"></p></div>
+      <button type="button" id="dismissTip" aria-label="Dismiss mascot tip">×</button>
+    </div>
+    <p id="gameMessage" role="status" class="game-message" hidden></p>
+  </main>
+  <aside id="command" class="command-dock" aria-labelledby="commandTitle">
+    <div class="command-identity">
+      <h2 id="commandTitle">Command post</h2>
+      <div id="joined" hidden><span id="teamTitle"></span> <button id="focus" type="button">Find my front</button></div>
+      <p id="spectator" hidden>Watching · <a id="chooseCampus" href="/">Choose a campus</a></p>
+    </div>
+    <section id="progression" aria-label="Campus resources and buildings" hidden>
+      <div class="command-unit">
+        <p id="funds"></p>
+        <button id="recruit" data-game-order type="button">Recruit 5 · 10 credits</button>
+      </div>
+      <div class="command-construction">
+        <div class="blueprint"><span id="buildingModel" role="img" aria-label="Building model"></span><label><small id="crate"></small><select id="kind" aria-label="Building"></select></label></div>
+        <div class="command-actions"><button id="place" type="button">Build</button><button id="upgrade" type="button">Upgrade</button><button id="fire" type="button">Launch silo</button></div>
+      </div>
+      <details><summary>Gift a teammate</summary><select id="recipient" aria-label="Recipient"></select><label>Credits <input id="credits" type="number" min="0" value="0"></label><label>Soldiers <input id="troops" type="number" min="0" value="0"></label><button id="send" data-game-order type="button">Send gift</button></details>
+    </section>
+  </aside>
+  <dialog id="mapMenu" class="game-dialog" aria-labelledby="mapMenuTitle">
+    <form method="dialog"><button aria-label="Return to map">×</button></form>
+    <h2 id="mapMenuTitle">Match controls</h2>
+    <div id="menuAudio"></div>
     <p id="menuMessage" role="status"></p>
-    <a id="backLobby" href="/">Return to lobby</a>
-  </dialog>
-  <dialog id="command" class="game-dialog" aria-labelledby="commandTitle">
-    <form method="dialog"><button aria-label="Close command post">×</button></form>
-    <h2 id="commandTitle">Command post</h2>
-    <p id="eventStatus"></p>
-    <section id="joined" hidden><h3 id="teamTitle"></h3><button id="focus" type="button" class="action">Find my front</button></section>
-    <p id="spectator" hidden>Watching the battlefield. <a id="chooseCampus" href="/">Choose a campus in the lobby</a></p>
-    <div id="progression"></div>
-  </dialog>
-  <dialog id="landmarks" class="game-dialog" aria-labelledby="landmarksTitle">
-    <form method="dialog"><button aria-label="Close landmarks">×</button></form>
-    <h2 id="landmarksTitle">Landmarks</h2>
-    <p>Choose a landmark to find its capture tile.</p>
-    <div id="landmarkList"></div>
   </dialog>
   <dialog id="guide" class="game-dialog" aria-labelledby="guideTitle">
     <form method="dialog"><button aria-label="Close field guide">×</button></form>
     <h2 id="guideTitle">Field guide</h2>
-    <dl>
-      <dt>Claim land</dt><dd>Click neutral land to expand from your nearest reachable border. Each order claims up to eight connected tiles toward the target. Water, rival land and diagonal gaps block expansion.</dd>
-      <dt>Contest a tile</dt><dd>Land three more clicks than the defenders to flip their tile. Each campus keeps a permanent home tile.</dd>
-      <dt>Navigate the map</dt><dd>Drag to pan and scroll to zoom. Press M, right-click, or touch and hold to open zoom controls, landmarks and the command post. With the map focused, use the arrow keys to select a tile and Enter to claim it.</dd>
-    </dl>
-    <p><a href="/licenses/MAP.md" target="_blank" rel="noopener">Map credits</a> · <a href="/source.tar.gz" download>Source code</a></p>
+    <ol class="guide-tiles">
+      <li><div class="guide-art claim-art" aria-hidden="true"></div><h3>Grow your border</h3><p>Tap neutral land. Expand up to eight connected tiles toward it.</p></li>
+      <li><div class="guide-art contest-art" aria-hidden="true"></div><h3>Flip a rival tile</h3><p>Outclick its defenders by three to capture it.</p></li>
+      <li><div class="guide-art build-art" aria-hidden="true"></div><h3>Turn crates into buildings</h3><p>Claim a ready depot. Choose Build or Upgrade below the map.</p></li>
+      <li><div class="guide-art landmark-art" aria-hidden="true"></div><h3>Score with landmarks</h3><p>Hold a landmark to add bonus points to your territory score.</p></li>
+    </ol>
+    <details class="guide-reference">
+      <summary>Map controls &amp; crate tiers</summary>
+      <p>Drag to pan. Scroll or use + and − to zoom. Press M or hold a tile for match controls. Use arrow keys to move and Enter to claim.</p>
+      <p>Water, diagonal gaps, and campus home tiles block captures. Gray depots are refilling.</p>
+      <p>Common → Uncommon → Rare → Epic → Legendary. Each tier doubles build strength. Rare or better: at least 20%. Legendary: at least 1%.</p>
+      <div id="guideModels"></div>
+      <p id="eventStatus" hidden></p>
+    </details>
   </dialog>
   <script type="module" src="/site-client.js"></script>
 </body>

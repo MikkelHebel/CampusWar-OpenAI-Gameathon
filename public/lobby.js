@@ -1,15 +1,13 @@
 import { beginMatch } from './launch.js';
-import { setupMascotChooser } from './tutorial.js';
+import { setupMascotChooser, guestCampus, onboardingRequest, practiceCampus, queueFirstBriefing } from './tutorial.js';
 import { mountAudio } from './audio.js';
 import { playActionEffects, playEffect } from './effects.js';
 
 const byId = id => document.getElementById(id);
 const root = byId('lobby');
 const setMusicScene = mountAudio(byId('audio-controls'));
-const search = new URLSearchParams(location.search);
-const classic = search.get('world') === 'classic';
-const route = classic ? '/battle' : '/sunlit';
-const endpoint = classic ? '/api/live' : '/api/sunlit';
+const route = '/sunlit';
+const endpoint = '/api/sunlit';
 const teams = { 1: 'Waterloo', 2: 'Berkeley' };
 const number = new Intl.NumberFormat('en-US');
 const eventTime = new Intl.DateTimeFormat('en-US', {
@@ -28,22 +26,17 @@ let available = false;
 let busy = false;
 let poll;
 
-if (classic) {
-  document.title = 'CampusWar · Classic battlefield lobby';
-  byId('game-sunlit').removeAttribute('aria-current');
-  byId('game-classic').setAttribute('aria-current', 'true');
-  byId('active-game').textContent = 'Classic battlefield';
-}
 watch.href = route;
-byId('welcomeLogin').href = byId('sign-in').href = '/signin-with-chatgpt?return_to=' + encodeURIComponent(classic ? '/?world=classic' : '/');
 
-const welcome = byId('welcome');
 const welcomeKey = 'campuswar-welcome-v1';
-const chooseMascot = setupMascotChooser(byId('enlist'), async (team, tutorial) => {
+async function startPractice(choice,tutorial){
+  const account=await onboardingRequest();
+  const team=await practiceCampus(choice,account);
   const search = new URLSearchParams({ practice: String(team) });
-  if (tutorial) search.set('tutorial', '1');
+  if(tutorial)queueFirstBriefing(team);
   await runLobbyAction('Opening local bot practice…', () => beginMatch(route + '?' + search), { practice: true });
-});
+}
+const chooseMascot=setupMascotChooser(byId('enlist'),startPractice);
 
 function rememberWelcome() {
   try {
@@ -62,50 +55,26 @@ function hasSeenWelcome() {
 function openMascots(tutorial) {
   if (busy) return;
   rememberWelcome();
-  if (welcome.open) welcome.close();
+  const team=snapshot?.campus||snapshot?.me?.team||guestCampus();
+  if(team){void startPractice(team,tutorial).catch(error=>message(error.message));return;}
   chooseMascot(tutorial);
 }
 
-welcome.addEventListener('close', rememberWelcome);
-byId('welcomeLogin').addEventListener('click', rememberWelcome);
-byId('welcomeGuest').addEventListener('click', () => openMascots(false));
 byId('practiceGuest').addEventListener('click', () => openMascots(false));
-byId('welcomeTutorial').addEventListener('click', () => openMascots(true));
-byId('tutorialTab').addEventListener('click', () => openMascots(true));
-
-// Preserve the earlier session-only preference and honor the tutorial link from Clans.
-if (hasSeenWelcome()) rememberWelcome();
-if (search.get('tutorial') === '1') {
-  const url = new URL(location.href);
-  url.searchParams.delete('tutorial');
-  history.replaceState(history.state, '', url);
+async function offerWelcome(){
+  if(!root.isConnected||busy||!snapshot||snapshot.me||snapshot.campus||guestCampus()||hasSeenWelcome())return;
+  if(snapshot.authenticated&&!(await onboardingRequest({welcome:true})).first){rememberWelcome();return;}
+  if(!root.isConnected||busy||document.querySelector('dialog[open]')||hasSeenWelcome())return;
   openMascots(true);
-}
-
-// Give returning campus members direct access to their match.
-let welcomeChecked = false;
-function showWelcome() {
-  if (welcomeChecked) return;
-  welcomeChecked = true;
-  if (hasSeenWelcome()) return;
-  rememberWelcome();
-  if (snapshot?.me || document.activeElement !== document.body) return;
-  byId('welcomeLogin').hidden = Boolean(snapshot?.authenticated || snapshot?.closed);
-  if (snapshot?.closed) {
-    byId('welcome-help').textContent = 'Multiplayer has ended. Browse the final boards or play locally against bots.';
-  }
-  welcome.showModal();
 }
 
 const selectedTeam = () => Number(form.querySelector('input:checked')?.value) || 0;
 
 function render() {
-  const team = snapshot?.me?.team;
+  const team = snapshot?.me?.team || snapshot?.campus || guestCampus();
   const closed = Boolean(snapshot?.closed);
   setMusicScene(closed ? 'results' : 'lobby');
-  const signedIn = Boolean(snapshot?.authenticated);
-  const knownGuest = available && snapshot && !signedIn && !closed;
-  const canEnter = available && signedIn && !closed && !busy;
+  const canEnter = available && !closed && !busy;
   const watching = available && (!team || closed);
   const feedback = byId('feedback');
   const entryNote = byId('entry-note');
@@ -116,34 +85,29 @@ function render() {
     note = waterloo === berkeley ? 'The match ended in a tie.' :
       teams[waterloo > berkeley ? 1 : 2] + ' won the match.';
   } else if (team) {
-    note = 'You joined ' + teams[team] + '. Enter the game when you’re ready.';
+    note = snapshot?.me ? 'You joined ' + teams[team] + '. Enter the game when you’re ready.' : 'Your campus is ' + teams[team] + '.';
   } else if (!available) {
     note = request ? 'Connecting to multiplayer…' : 'Multiplayer is unavailable.';
   } else {
-    note = knownGuest ? 'Sign in with ChatGPT to join a campus.' :
-      'Choose a campus to join this lobby.';
+    note = 'Choose a campus to join this lobby.';
   }
 
   if (entryNote.textContent !== note) entryNote.textContent = note;
-  form.hidden = !signedIn || closed || Boolean(team);
+  form.hidden = !available || closed || Boolean(snapshot?.me);
+  campusChoices.hidden=Boolean(team);
   campusChoices.disabled = !canEnter || Boolean(team);
-  joinButton.disabled = campusChoices.disabled || !selectedTeam();
-  enterButton.hidden = !team || closed;
+  joinButton.disabled = !canEnter || !!snapshot?.me || !(team || selectedTeam());
+  enterButton.hidden = !snapshot?.me || closed;
   enterButton.disabled = !canEnter;
-  byId('sign-in').hidden = !knownGuest;
-  byId('sign-in').setAttribute('aria-disabled', String(busy));
   watch.hidden = !watching;
   watch.firstChild.textContent = closed ? 'View final board ' : 'Watch match ';
   watch.setAttribute('aria-disabled', String(busy));
   byId('retry').hidden = available || request !== null;
   byId('retry').disabled = busy;
   byId('practiceGuest').disabled = busy;
-  byId('tutorialTab').disabled = busy;
   feedback.closest('.entry-panel').setAttribute('aria-busy', String(busy));
 
   if (!snapshot) return;
-  byId(classic ? 'classic-tiles' : 'sunlit-tiles').textContent = number.format(snapshot.land) + ' playable tiles';
-  byId('online').textContent = number.format(snapshot.players[1] + snapshot.players[2]);
   byId('waterloo-score').textContent = number.format(snapshot.scores[1]);
   byId('berkeley-score').textContent = number.format(snapshot.scores[2]);
 
@@ -175,7 +139,7 @@ function validate(payload) {
       typeof payload.closed !== 'boolean' || !Number.isSafeInteger(payload.land) ||
       ![payload.players, payload.scores].every(values =>
         Number.isFinite(values?.[1]) && Number.isFinite(values?.[2])) ||
-      (!classic && typeof payload.edition !== 'string')) {
+      typeof payload.edition !== 'string') {
     throw new Error('The lobby returned an invalid snapshot.');
   }
   return payload;
@@ -196,6 +160,7 @@ async function refresh() {
     snapshot = result;
     available = true;
     if (snapshot.closed) clearInterval(poll);
+    await offerWelcome();
   } catch {
     if (request !== controller || !root.isConnected) return;
     available = false;
@@ -206,7 +171,6 @@ async function refresh() {
       request = null;
       if (root.isConnected) {
         render();
-        showWelcome();
       }
     }
   }
@@ -265,7 +229,7 @@ form.addEventListener('change', render);
 form.addEventListener('submit', event => {
   event.preventDefault();
   if (joinButton.disabled || snapshot?.me) return;
-  const team = selectedTeam();
+  const team = snapshot?.campus || guestCampus() || selectedTeam();
   void runLobbyAction('Joining ' + teams[team] + '…', () => join(team)).then(() => {
     if (root.isConnected && snapshot?.me && !enterButton.hidden) enterButton.focus();
   });
@@ -283,9 +247,6 @@ watch.addEventListener('click', event => {
   if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
   enter();
-});
-byId('sign-in').addEventListener('click', event => {
-  if (busy) event.preventDefault();
 });
 byId('retry').addEventListener('click', () => void refresh());
 document.addEventListener('visibilitychange', () => {

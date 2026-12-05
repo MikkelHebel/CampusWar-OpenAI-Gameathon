@@ -1,4 +1,5 @@
 import { mkdir, readFile, writeFile, readdir } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { join, relative, sep } from 'node:path';
@@ -25,6 +26,20 @@ const modules = eventModules.map(name => assets['practice/' + name]
 for (const name of ['identity', 'profile', 'clans', 'live-site']) {
   modules.push(await read('app/' + name + '.js', 'utf8'));
 }
+// Archives exported for Sites carry the original revision even without .git.
+let commit;
+try { commit=(await read('SOURCE_COMMIT','utf8')).trim(); } catch(error) {
+  if(error.code!=='ENOENT')throw error;
+  try { commit=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim(); }
+  catch { commit='unversioned'; }
+}
+if(commit!=='unversioned'&&!/^[a-f0-9]{40}$/.test(commit))throw Error('Invalid source revision');
+const digest=createHash('sha256');
+for(const name of Object.keys(assets).sort()){
+  if(name!=='source.tar.gz')digest.update(JSON.stringify([name,assets[name]]));
+}
+digest.update(JSON.stringify(modules));
+assets['release.json']=JSON.stringify({application:'CampusWar',commit,digest:digest.digest('hex')});
 const prelude='const siteAssets='+JSON.stringify(assets)+';\nconst campusMap=JSON.parse(siteAssets["map.json"]),campusTerrain=siteAssets["terrain.bin"];\n';
 await mkdir(new URL('dist/server/',import.meta.url),{recursive:true});
 await writeFile(new URL('dist/server/index.js',import.meta.url),prelude+modules.join('\n'));

@@ -15,6 +15,27 @@ async function liveIdentity(request){
   return {id:await sha256Hex(user.id),name:request.headers.get('oai-authenticated-user-full-name')||'Player'};
 }
 
+async function campusMembership(db,id){
+  return id?await db.prepare('SELECT team, welcomed FROM campus_membership WHERE user_id=?').bind(id).first():null;
+}
+async function lockCampus(db,id,team){
+  await db.prepare('INSERT INTO campus_membership(user_id,team,welcomed) VALUES (?,?,1) ON CONFLICT(user_id) DO UPDATE SET team=excluded.team, welcomed=1 WHERE campus_membership.team IS NULL').bind(id,team).run();
+  return (await campusMembership(db,id)).team;
+}
+async function onboarding(request,db){
+  const id=(await liveIdentity(request)).id;
+  if(request.method==='GET')return reply({authenticated:!!id, team:(await campusMembership(db,id))?.team??null});
+  if(request.method!=='POST')return reply({error:'Method unavailable'},405);
+  if(!id)return reply({error:'Reload CampusWar with cookies enabled to choose a campus.'},401);
+  const body=await postBody(request,new URL(request.url));
+  if(body instanceof Response)return body;
+  if(body?.welcome===true){
+    const result=await db.prepare('INSERT INTO campus_membership(user_id,welcomed) VALUES (?,1) ON CONFLICT(user_id) DO UPDATE SET welcomed=1 WHERE campus_membership.welcomed=0').bind(id).run();
+    return reply({first:!!result.meta.changes});
+  }
+  if(![1,2].includes(body?.team))return reply({error:'Choose a campus'},400);
+  return reply({team:await lockCampus(db,id,body.team)});
+}
 function crossOrigin(request){
   const origin=request.headers.get('Origin');
   return !!origin&&origin!==new URL(request.url).origin;
@@ -43,6 +64,10 @@ async function advanceMatch(env,{spec,terrain,table,key},{id,name},cmd){
     const game=new EventGame(spec,terrain,now,persisted);
     let changed=game.tick(now),lastError='',cues;
     const player=game.people[id];
+    if(player&&!closed&&!player.campusVerified){
+      const membership=await campusMembership(env.DB,id);
+      if(membership?.team){player.team=membership.team;player.campusVerified=true;changed=true;}
+    }
     if(player&&!closed&&now-player.seen>=10000){player.seen=now;changed=true;}
     if(cmd&&!closed){
       const prev=player?.sessions?.[cmd.session];
@@ -51,7 +76,16 @@ async function advanceMatch(env,{spec,terrain,table,key},{id,name},cmd){
         if(cmd.seq===prev.seq)cues=prev.cues;
       }
       else{
-        ({error:lastError,cues}=game.applyActions(id,name,cmd.actions,now));
+        cues=[];
+        for(const action of cmd.actions){
+          if(action?.type==='join'&&[1,2].includes(action.team)&&await lockCampus(env.DB,id,action.team)!==action.team){
+            lastError='Your campus is already set';cues.push('blocked');continue;
+          }
+          const outcome=game.applyActions(id,name,[action],now);
+          if(outcome.error)lastError=outcome.error;
+          else if(action.type==='join')game.people[id].campusVerified=true;
+          cues.push(...outcome.cues);
+        }
         const p=game.people[id];if(p){p.sessions??={};p.sessions[cmd.session]={seq:cmd.seq,error:lastError,cues};}
         changed=true;
       }
@@ -211,7 +245,7 @@ async function live(request,env,sunlit=false,lobby=false){
   publishMatch(env,match,result);
   if(lobby){
     const {game,now}=result, me=game.people[identity.id];
-    return reply({edition:match.spec.edition,closed:now>=deadline,deadline,authenticated:!!identity.id,
+    return reply({campus:me?.team??(await campusMembership(env.DB,identity.id))?.team??null,edition:match.spec.edition,closed:now>=deadline,deadline,authenticated:!!identity.id,
       me:me?{team:me.team}:null,land:game.world.land,players:game.online(now),scores:game.scores()});
   }
   return reply({...matchView(result,identity.id),error:result.error,...(cmd?{cues:result.cues??[]}: {})});
@@ -233,6 +267,7 @@ async function clanAccount(request, url, db) {
 
 export default {async fetch(request,env,ctx){
   const url=new URL(request.url),path=url.pathname;
+  if(path==='/api/onboarding')return onboarding(request,env.DB);
   if(path==='/api/groups'||path==='/api/profile')return clanAccount(request,url,env.DB);
   if(path==='/api/live/socket'||path==='/api/sunlit/socket'){
     const denial=authorizeMatchSocket(request); if(denial)return denial;
