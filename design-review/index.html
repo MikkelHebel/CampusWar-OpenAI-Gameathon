@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CampusWar — Territory Design Review</title>
+<link rel="stylesheet" href="review.css">
+<script src="rules.js" defer></script>
+<script src="projection.js" defer></script>
+<script src="review.js" defer></script>
+</head>
+<body>
+<header class="masthead">
+  <a href="#top" class="wordmark" aria-label="CampusWar design review">CampusWar <span>DESIGN REVIEW</span></a>
+  <nav aria-label="Review sections"><a href="sunlit.html">Sunlit Quad</a><a href="voxel.html">Voxel variations</a><a href="#directions">Directions</a><a href="#sandbox">Playtest</a><a href="#findings">Findings</a></nav>
+</header>
+<main id="top">
+<section class="hero">
+  <div>
+    <p class="eyebrow">BERKELEY × WATERLOO</p>
+    <h1>Five looks for<br>one territory game</h1>
+    <p class="lede">Five Blender art directions on the same North America board. Swap between them mid-match to see what changes when you claim land, read a border or build a fort.</p>
+    <a class="cta" href="#sandbox">Open the playtest <span aria-hidden="true">↘</span></a>
+    <a class="hero-link" href="voxel.html">See the five new Voxel Commons designs ↗</a>
+  </div>
+  <div class="hero-art">
+    <img src="art/voxel.png" alt="A floating voxel continent with a bear and a goose on small islands">
+    <p>01 / VOXEL COMMONS</p>
+  </div>
+</section>
+
+<section id="directions" class="section">
+  <div class="section-head"><p class="eyebrow">ART DIRECTION</p><h2>Explore the five boards</h2></div>
+  <div class="cards" id="cards"></div>
+</section>
+
+<section id="sandbox" class="section">
+  <div class="section-head"><p class="eyebrow">INTERACTIVE COMPARISON</p><h2>Play the same front five ways</h2></div>
+  <div class="lab">
+    <div class="theme-bar" id="themes" aria-label="Art direction"></div>
+    <div class="toolbar">
+      <div><span class="map-name">North America</span><span id="clock" class="clock" aria-label="Time remaining"></span></div>
+      <div class="actions">
+        <button type="button" id="fixture" aria-pressed="false">Crowded front</button>
+        <button type="button" id="reset">Reset</button>
+        <button type="button" id="play" class="primary" aria-pressed="false">Run clock</button>
+      </div>
+    </div>
+    <div class="board-scroll">
+      <canvas width="1440" height="840" id="board" tabindex="0" aria-label="North America territory board. Use arrow keys to move and Enter to select or deploy."></canvas>
+    </div>
+    <div class="board-meta">
+      <div><p id="selection" class="selection"></p><p id="message" role="status"></p></div>
+      <button type="button" id="fort" disabled>Build fort <small>10 troops</small></button>
+    </div>
+  </div>
+  <p class="mobile-hint">Swipe across the board to see the full map.</p>
+  <div class="lab-notes"><ul id="scores" aria-label="Territory leaderboard"></ul><p>Pick a tile marked <strong>Y</strong>, then choose a highlighted destination to send half its troops. Arrow keys and Enter work on the board. Run the clock to play against four bots.</p></div>
+</section>
+
+<section id="findings" class="section findings">
+  <div class="section-head"><p class="eyebrow">DESIGN DECISION</p><h2>Which direction should we build?</h2></div>
+  <div class="verdict"><div><p class="eyebrow">MATCH BOARD</p><h3>Territory Atlas</h3><p>The top-down view gives borders and numbers the most room on a busy front. Use the crisp coastline and continuous ownership fills as the baseline.</p></div>
+  <div><p class="eyebrow">GAME IDENTITY</p><h3>Voxel Commons</h3><p>The bear, goose and layered cliffs give the game a distinct Berkeley × Waterloo look. Use this richer treatment on the lobby and match-intro screens.</p></div></div>
+  <div class="alternatives">
+    <h3>Where the other directions fit</h3>
+    <dl>
+      <div><dt>Pocket Pixel</dt><dd>The tiny fort has a distinctive silhouette. Height compresses the space between the fort and its troop count.</dd></div>
+      <div><dt>Cut-Paper Coast</dt><dd>Coast layers separate land from water. The pale board gives yellow territory less contrast at its edge.</dd></div>
+      <div><dt>Signal Grid</dt><dd>Bright outlines make contact between factions easy to spot. Muted fills put more weight on border color.</dd></div>
+    </dl>
+  </div>
+  <h3>What to look for in a team playtest</h3>
+  <p>Start on the crowded front. Find one place you can capture, read the opposing force and build a fort. Repeat with the same state in another style. Record time to first correct move and any misread borders or forts.</p>
+  <p class="method">These are visual and interaction prototypes for the repository’s current rules. The review uses the North America map, two seeded scenarios and four local bots. Browser checks covered captures, forts and style switches across all five directions. Human playtest results are pending.</p>
+</section>
+</main>
+<footer>CampusWar design studies <a href="https://openfront.io/">Territory-map reference ↗</a></footer>
+</body>
+</html>

@@ -7,10 +7,32 @@ const kinds = ['Factory','Missile Silo','Auto Collect','Hospital','Gift'];
 const depotDelay = 30000;
 const tileCode = a => btoa(String.fromCharCode(...a));
 
+// Players, bots and factory reinforcements all apply their hits through World.click.
+class EventWorld extends World {
+  constructor(spec, bytes, event) {
+    super(spec, bytes);
+    this.event = event;
+  }
+
+  click(team, tile) {
+    const owner = this.grid.owner(tile);
+    if (owner && team === 3 - owner && this.grid.playable(tile) &&
+        !this.homes.includes(tile) && this.hasNeighbor(tile, team)) {
+      const hospital = this.event.coveringHospital(tile, owner);
+      if (hospital) {
+        // Six incoming hits cause five points of damage (+20% effective defense).
+        hospital.defenseHits = ((hospital.defenseHits ?? 0) + 1) % 6;
+        if (hospital.defenseHits === 0) return true;
+      }
+    }
+    return super.click(team, tile);
+  }
+}
+
 export class EventGame {
   constructor(spec, bytes, now, saved) {
     this.spec=spec;
-    this.world=new World(spec,bytes);
+    this.world=new EventWorld(spec,bytes,this);
     this.people=Object.assign(Object.create(null),saved?.people);
     this.buildings=saved?.buildings??{};
     this.lastTick=saved?.lastTick??now;
@@ -38,6 +60,20 @@ export class EventGame {
   distance(a,b){
     const w=this.spec.width;return Math.abs(a%w-b%w)+Math.abs(Math.floor(a/w)-Math.floor(b/w));
   }
+  coveringHospital(tile, team) {
+    let nearest = null;
+    let bestDistance = Infinity;
+    for (const [location, building] of Object.entries(this.buildings)) {
+      if (building.kind !== 'Hospital' || this.people[building.player].team !== team ||
+          this.world.grid.owner(Number(location)) !== team) continue;
+      const distance = this.distance(Number(location), tile);
+      if (distance <= 2 + building.level && distance < bestDistance) {
+        nearest = building;
+        bestDistance = distance;
+      }
+    }
+    return nearest;
+  }
   territoryScores(){
     const scores=[...this.world.counts];
     for(const l of this.spec.landmarks){const owner=this.world.grid.owner(l.tile);if(owner)scores[owner]+=l.points??10;}
@@ -56,12 +92,19 @@ export class EventGame {
   }
   tick(now){
     if(now>=deadline||now-this.lastTick<1000)return false;
-    this.lastTick=now;const humans=this.online(now);
+    const seconds=Math.floor((now-this.lastTick)/1000);
+    this.lastTick+=seconds*1000;
+    // Credit the preceding interval to factories held before this bot turn.
+    for(const [at,factory] of Object.entries(this.buildings)){
+      if(factory.kind!=='Factory')continue;
+      const producer=this.people[factory.player];
+      if(this.world.grid.owner(+at)===producer.team)producer.soldiers+=factory.level*seconds;
+    }
+    const humans=this.online(now);
     botTurn(this.world,botCounts(humans));
     for(const [at,b] of Object.entries(this.buildings)){
       const p=this.people[b.player];
       if(this.world.grid.owner(+at)!==p.team)continue;
-      if(b.kind==='Factory')p.soldiers+=b.level;
       if(b.kind==='Auto Collect')for(const d of this.depots){
         if(this.distance(+at,d.tile)<=2+b.level)this.award(p,d,now);
       }
@@ -71,6 +114,37 @@ export class EventGame {
   online(now){
     const count=[0,0,0];for(const p of Object.values(this.people))if(now-p.seen<30000)count[p.team]++;
     return count;
+  }
+  reinforce(id,origin,now){
+    const player=this.people[id], grid=this.world.grid;
+    let power=1; // Recruited or gifted soldiers can reinforce without a factory.
+    for(const [at,asset] of Object.entries(this.buildings)){
+      if(asset.kind==='Factory'&&asset.player===id&&grid.owner(+at)===player.team){
+        power=Math.max(power,asset.level);
+      }
+    }
+    let remaining=Math.min(power,player.soldiers);
+    const spend=tile=>{
+      if(!this.world.click(player.team,tile))return false;
+      remaining--;
+      player.soldiers--;
+      const depot=this.depots.find(d=>d.tile===tile);
+      if(depot)this.award(player,depot,now);
+      return true;
+    };
+    // Concentrate on the clicked enemy first. Expand only from land captured
+    // by this press, so reinforcements cannot skip a coast or an enemy tile.
+    while(remaining>0&&grid.owner(origin)!==player.team){
+      if(!spend(origin))return;
+    }
+    const captured=[origin];
+    for(const from of captured){
+      if(!remaining)break;
+      for(const neighbor of grid.neighbors(from)){
+        if(!remaining)break;
+        if(grid.playable(neighbor)&&!grid.owner(neighbor)&&spend(neighbor))captured.push(neighbor);
+      }
+    }
   }
   act(id,name,a,now){
     if(now>=deadline)return 'Match finished';
@@ -90,16 +164,8 @@ export class EventGame {
       const depot=this.depots.find(d=>d.tile===t);
       if(depot&&this.award(p,depot,now))return '';
       const owner=g.owner(t);
-      if(owner&&owner!==p.team&&this.world.hasNeighbor(t,p.team)&&Object.entries(this.buildings).some(([at,h])=>h.kind==='Hospital'&&this.people[h.player].team===owner&&g.owner(+at)===owner&&this.distance(+at,t)<=2+h.level)){
-        // One extra absorbed hit for every five ordinary attack points.
-        p.hospitalHits=((p.hospitalHits??0)+1)%6;
-        if(!p.hospitalHits)return '';
-      }
       if(!this.world.click(p.team,t))return '';
-      if(p.soldiers>0&&owner!==p.team){
-        const target=g.owner(t)===p.team?g.neighbors(t).find(n=>g.playable(n)&&!g.owner(n)):t;
-        if(target!==undefined&&this.world.click(p.team,target))p.soldiers--;
-      }
+      if(p.soldiers>0&&owner!==p.team)this.reinforce(id,t,now);
       if(depot)this.award(p,depot,now);
       return '';
     }

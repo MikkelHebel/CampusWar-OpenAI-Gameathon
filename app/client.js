@@ -7,6 +7,8 @@ const dialog = $("#create-dialog");
 const form = $("#create-form");
 const joinDialog = $("#join-dialog");
 const joinForm = $("#join-form");
+const colorDialog = $("#color-dialog");
+const colorForm = $("#color-form");
 let selectedClan = null;
 let displayedInvite = null;
 
@@ -15,6 +17,16 @@ function element(tag, text, className) {
   if (text) node.textContent = text;
   if (className) node.className = className;
   return node;
+}
+
+function contrastingInk(hex) {
+  const value = Number.parseInt(hex.slice(1), 16);
+  const channel = (shift) => {
+    const normalized = ((value >> shift) & 255) / 255;
+    return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
+  };
+  const luminance = 0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0);
+  return luminance > 0.179 ? "#000000" : "#ffffff";
 }
 
 function options(select, values, label) {
@@ -49,7 +61,7 @@ function directory() {
 
   const container = $("#groups");
   container.replaceChildren();
-  container.classList.toggle("clan-cards", kind === "clan");
+  container.classList.toggle("clan-list", kind === "clan");
   if (!ready) return;
   if (!matches.length) {
     const label = available.length ? "No results match your filters." :
@@ -60,35 +72,47 @@ function directory() {
   }
 
   for (const group of matches) {
-    const row = element("article", "", "row");
-    if (kind === "clan") row.classList.add("clan-card");
-    if (group.isSchool) row.classList.add("school", "school-" + group.name.toLowerCase());
+    const isClan = group.kind === "clan";
+    const full = !isClan && group.count >= group.capacity;
+    const needsCode = group.joinPolicy === "invite";
+    const row = element("article", "", isClan ? "clan-card" : "row");
     const copy = element("div", "", "row-copy");
-    copy.append(element("h3", group.name));
+    if (!isClan) copy.append(element("h3", group.name));
     if (group.description) copy.append(element("p", group.description, "muted"));
-    const access = group.joinPolicy === "invite" ? "Invite only" : "Open";
     const metadata = element("div", "", "card-tags");
     metadata.append(element("span", group.isSchool ? "University" : group.category, "badge"));
-    if (kind === "clan") metadata.append(element("span", access, "badge access"));
+    if (isClan) metadata.append(element("span", needsCode ? "Invite only" : "Open", "badge access"));
     copy.append(metadata);
+
     const actions = element("div", "", "row-actions");
-    const count = (group.isSchool ? group.count : group.count + "/" + group.capacity) +
-      (kind === "lobby" ? " players" : " members");
+    const count = isClan ? group.count + (group.count === 1 ? " member" : " members") :
+      group.count + "/" + group.capacity + " players";
     actions.append(element("span", count, "muted"));
-    if (kind === "clan") actions.append(element("span", (group.wins ?? 0) + " wins", "win-total"));
+    if (isClan) actions.append(element("span", (group.wins ?? 0) + " wins", "win-total"));
     if (group.isMember) {
       actions.append(element("span", "Joined", "badge"));
     } else {
-      const full = group.count >= group.capacity;
-      const label = full ? "Full" : group.joinPolicy === "invite" ? "Enter code" : "Join";
+      const label = full ? "Full" : needsCode ? "Enter code" : "Join";
       const join = actionButton(label, () => {
-        if (group.joinPolicy === "invite") openInviteDialog(group);
+        if (needsCode) openInviteDialog(group);
         else act({ action: "join", id: group.id });
       }, full || Boolean(membership(kind)));
       join.setAttribute("aria-label", label + " " + group.name);
       actions.append(join);
     }
-    row.append(copy, actions);
+
+    if (isClan) {
+      const banner = element("header", "", "clan-banner");
+      banner.style.setProperty("--clan-color", group.color);
+      banner.style.setProperty("--clan-ink", contrastingInk(group.color));
+      if (group.secondary) banner.style.setProperty("--clan-secondary", group.secondary);
+      banner.append(element("h3", group.name));
+      const body = element("div", "", "clan-body");
+      body.append(copy, actions);
+      row.append(banner, body);
+    } else {
+      row.append(copy, actions);
+    }
     container.append(row);
   }
 }
@@ -112,6 +136,13 @@ function memberships() {
       actionButton(close ? "Close lobby" : "Leave " + kind, () => {
         if (!close || window.confirm("Close this lobby for everyone?")) act({ action: "leave", id: group.id });
       }));
+    if (kind === "clan" && group.isOwner) {
+      container.append(actionButton("Change clan color", () => {
+        colorForm.elements.color.value = group.color;
+        $("#color-message").textContent = "";
+        colorDialog.showModal();
+      }));
+    }
     if (group.isOwner && group.joinPolicy === "invite") {
       const actions = element("div", "", "invite-controls");
       actions.append(
@@ -177,7 +208,7 @@ async function payload(response) {
   const contentType = response.headers.get("Content-Type") || "";
   if (!contentType.includes("application/json")) throw new Error("Sign in with ChatGPT to access your lobby.");
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error || "Couldn’t reach Gameathon.");
+  if (!response.ok) throw new Error(data.error || "Couldn’t reach CampusWar.");
   return data;
 }
 
@@ -197,7 +228,7 @@ async function refresh() {
     state.user = data.user;
     state.groups = data.groups;
     state.ready = true;
-    if ($("#status").dataset.connectionError || $("#status").textContent === "Connecting to Gameathon…") {
+    if ($("#status").dataset.connectionError || $("#status").textContent === "Connecting to CampusWar…") {
       $("#status").textContent = "";
       delete $("#status").dataset.connectionError;
     }
@@ -225,6 +256,7 @@ async function act(body, message = $("#status")) {
     }));
     if (dialog.open) dialog.close();
     if (joinDialog.open) joinDialog.close();
+    if (colorDialog.open) colorDialog.close();
     if (body.action === "leave" && displayedInvite?.id === body.id) displayedInvite = null;
     if (!state.refreshing) await refresh();
     return result;
@@ -244,12 +276,19 @@ joinForm.addEventListener("submit", (event) => {
 });
 $("#filter").addEventListener("change", directory);
 $("#search").addEventListener("input", directory);
+$("#cancel-color").addEventListener("click", () => colorDialog.close());
+colorForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const clan = membership("clan");
+  if (clan?.isOwner) act({ action: "color", id: clan.id, color: colorForm.elements.color.value }, $("#color-message"));
+});
 $("#cancel-create").addEventListener("click", () => dialog.close());
 $("#new-group").addEventListener("click", () => {
   form.reset();
   $("#dialog-title").textContent = "Create " + state.kind;
   $("#capacity-label").hidden = state.kind === "clan";
   $("#access-label").hidden = state.kind !== "clan";
+  $("#clan-color-label").hidden = state.kind !== "clan";
   $("#form-message").textContent = "";
   options(form.elements.category, categories[state.kind]);
   dialog.showModal();

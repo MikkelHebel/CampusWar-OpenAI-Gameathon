@@ -21,6 +21,10 @@ Click along a shared edge to capture land. Three net attacks flip an enemy tile.
 
 Points come from land, monuments, and technology locations. Nearby places can share one grid tile. The campus rally bonus raises the trailing score to at least 90% of the leader's points. A trailing campus also refills collected depots sooner. Bots fill team vacancies while the match is watched. The final scoreboard can show a tie.
 
+## Sunlit Quad artwork
+
+The live map uses the design branch’s Sunlit Quad terrain and voxel models. The map texture follows the production capture grid so existing territory and inventories load at their original positions. The landmark guide shows live ownership and focuses each objective. To regenerate the live artwork from the gallery assets, run `python3 tools/sunlit-board.py` and `python3 tools/make-monument-sprites.py` with Pillow and NumPy installed.
+
 ## Verification
 
 Run `npm test` for capture, progression, multiplayer, persistence and deadline tests. `npm run test:load` exercises the earlier WebSocket transport in src/server.js. It does not benchmark hosted D1 capacity. The game map uses OpenFront terrain; see licenses/MAP.md and the source download in the footer.

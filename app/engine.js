@@ -10,11 +10,17 @@ function nextMatch(now) {
 }
 
 function roundBoard(map, entries, start) {
-  const players = entries.map((entry, i) => ({
-    id: entry.user_id, name: entry.display_name, clan: entry.clan_id, clanName: entry.clan_name,
-    team: entry.clan_id ? "clan:" + entry.clan_id : "seat:" + i,
-    color: playerColors[i], bot: false, movedAt: 0
-  }));
+  const teamColors = new Map();
+  const players = entries.map((entry, i) => {
+    if (entry.clan_id && !teamColors.has(entry.clan_id)) {
+      teamColors.set(entry.clan_id, clanColor(entry.clan_id, entry.clan_color));
+    }
+    return {
+      id: entry.user_id, name: entry.display_name, clan: entry.clan_id, clanName: entry.clan_name,
+      team: entry.clan_id ? "clan:" + entry.clan_id : "seat:" + i,
+      color: teamColors.get(entry.clan_id) ?? playerColors[i], bot: false, movedAt: 0
+    };
+  });
   for (let i = 0; i < 4; i++) {
     const seat = players.length;
     players.push({ name: ["Flint", "Moss", "Cinder", "Reef"][i], team: "seat:" + seat,

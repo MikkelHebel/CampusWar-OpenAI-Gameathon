@@ -167,6 +167,7 @@ function renderBoard() {
   context.font = "600 11px system-ui";
   context.textAlign = "center";
   context.textBaseline = "middle";
+  const inks = match.players.map(player => contrastingInk(player.color));
   for (const [index, tile] of match.board.entries()) {
     if (!tile) continue;
     const [owner, troops, fort] = tile;
@@ -174,14 +175,14 @@ function renderBoard() {
     const x = index % match.width * cellSize;
     const y = Math.floor(index / match.width) * cellSize;
     context.fillStyle = player?.color ?? ((index + Math.floor(index / match.width)) % 2 ? "#344645" : "#3a4c49");
-    context.globalAlpha = player && player.team !== self.team ? 0.75 : 1;
     context.fillRect(x + 0.6, y + 0.6, cellSize - 1.2, cellSize - 1.2);
-    context.globalAlpha = 1;
     if (player) {
-      context.fillStyle = "#101818";
+      context.fillStyle = inks[owner - 1];
       context.fillText(String(troops), x + cellSize / 2, y + cellSize / 2 + (fort ? 2 : 0));
       if (fort) context.fillRect(x + 9, y + 3, 9, 3);
-      if (player.team === self.team && owner !== match.seat) context.fillRect(x + 2, y + cellSize - 5, 4, 3);
+      if (player.team === self.team) {
+        context.fillRect(x + 3, y + cellSize - 5, owner === match.seat ? 7 : 3, 2);
+      }
     }
     if (index === game.source || index === game.cursor) {
       context.strokeStyle = index === game.source ? "#fff6b0" : "#ffffff";

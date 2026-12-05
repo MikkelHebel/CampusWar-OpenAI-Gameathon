@@ -33,13 +33,13 @@ async function adjustQueue(db, user, action, mapId, startsAt, now) {
     return json({ ok: true });
   }
 
-  const result = await db.prepare(`INSERT INTO match_entries (starts_at, user_id, map_id, display_name, clan_id, clan_name)
-    SELECT ?, ?, ?, ?, g.id, g.name FROM (SELECT 1) seed
+  const result = await db.prepare(`INSERT INTO match_entries (starts_at, user_id, map_id, display_name, clan_id, clan_name, clan_color)
+    SELECT ?, ?, ?, ?, g.id, g.name, g.color FROM (SELECT 1) seed
     LEFT JOIN members m ON m.user_id = ? AND m.kind = 'clan'
     LEFT JOIN groups g ON m.group_id = g.id
     WHERE (SELECT COUNT(*) FROM match_entries WHERE map_id = ? AND starts_at = ? AND user_id <> ?) < ?
     ON CONFLICT (starts_at, user_id) DO UPDATE SET map_id = excluded.map_id,
-      display_name = excluded.display_name, clan_id = excluded.clan_id, clan_name = excluded.clan_name`)
+      display_name = excluded.display_name, clan_id = excluded.clan_id, clan_name = excluded.clan_name, clan_color = excluded.clan_color`)
     .bind(startsAt, user.id, mapId, user.name, user.id, mapId, startsAt, user.id, maxHumans).run();
   return result.meta.changes ? json({ ok: true }) : json({ error: "That match is full." }, 409);
 }
@@ -49,7 +49,7 @@ async function loadMatch(db, mapId, startsAt) {
     .bind(mapId, startsAt).first();
   if (match) return match;
   const { results: entries } = await db.prepare(
-    "SELECT user_id, display_name, clan_id, clan_name FROM match_entries WHERE map_id = ? AND starts_at = ? ORDER BY user_id"
+    "SELECT user_id, display_name, clan_id, clan_name, clan_color FROM match_entries WHERE map_id = ? AND starts_at = ? ORDER BY user_id"
   ).bind(mapId, startsAt).all();
   if (!entries.length) return null;
   const initial = roundBoard(gameMaps[mapId], entries, startsAt);

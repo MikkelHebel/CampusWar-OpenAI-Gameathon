@@ -9,7 +9,7 @@ for(const name of await readdir(new URL('public/',import.meta.url))){
   assets[name]=await read('public/'+name,/\.(bin|webp)$/.test(name)?'base64':'utf8');
 }
 for(const name of ['MAP.md','OpenFront-assets.txt','OpenFront-credits.md'])assets['licenses/'+name]=await read('licenses/'+name,'utf8');
-assets['source.tar.gz']=execFileSync('tar',['-czf','-','LICENSE','licenses','public','src','app','tools','test','drizzle','build.mjs','README.md','package.json','package-lock.json'],{cwd:root}).toString('base64');
+assets['source.tar.gz']=execFileSync('tar',['-czf','-','LICENSE','licenses','public','src','app','tools','test','drizzle',...['terrain-15000','factory','fort','rail-depot','campus-hall','townhouse','toronto','golden-gate','niagara','san-francisco'].map(name=>'design-review/sunlit-art/'+name+'.webp'),'build.mjs','README.md','package.json','package-lock.json'],{cwd:root,maxBuffer:8*1024*1024}).toString('base64');
 assets['index.html']=assets['index.html'].replace('src="/app.js"','src="/site-client.js"');
 const modules=[];
 for(const name of ['src/grid.js','src/world.js','src/bots.js','src/event.js','app/live-site.js']){

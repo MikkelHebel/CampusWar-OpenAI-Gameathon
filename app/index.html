@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Gameathon | Multiplayer lobby</title>
+  <title>CampusWar | Multiplayer lobby</title>
   <link rel="stylesheet" href="/style.css">
   <script src="/client.js" defer></script>
   <script src="/match-client.js" defer></script>
@@ -11,8 +11,8 @@
 <body>
   <header class="bar">
     <div class="bar-inner">
-      <a class="wordmark" href="/"><span class="brand-icon" aria-hidden="true">G</span> GAMEATHON</a>
-      <nav class="top-nav" aria-label="Gameathon">
+      <a class="wordmark" href="/"><span class="brand-icon" aria-hidden="true">C</span> CampusWar</a>
+      <nav class="top-nav" aria-label="CampusWar">
         <a id="tab-lobby" href="#lobbies" aria-current="page">Lobbies</a>
         <a id="tab-clan" href="#clans">Clans</a>
       </nav>
@@ -48,7 +48,7 @@
           <label class="sr-only" for="filter">Filter by category</label>
           <select id="filter"><option value="">All categories</option></select>
         </div>
-        <p id="status" class="status" role="status">Connecting to Gameathon…</p>
+        <p id="status" class="status" role="status">Connecting to CampusWar…</p>
         <div id="groups"></div>
       </section>
       <aside aria-label="Your memberships">
@@ -64,6 +64,7 @@
       <label>Description <span class="muted">(optional)</span><textarea name="description" rows="3" maxlength="140"></textarea></label>
       <label>Category<select name="category" required></select></label>
       <label id="access-label" hidden>Clan access<select name="joinPolicy"><option value="open">Open</option><option value="invite">Invite only</option></select></label>
+      <label id="clan-color-label" hidden>Clan color<input type="color" name="color" value="#c2f672"></label>
       <label id="capacity-label">Players<select name="capacity"><option>2</option><option>4</option><option selected>8</option><option>12</option></select></label>
       <p id="form-message" role="status"></p>
       <div class="dialog-actions"><button type="button" id="cancel-create">Cancel</button><button class="primary" type="submit">Create</button></div>
@@ -75,6 +76,14 @@
       <label>Invite code<input name="code" required maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
       <p id="join-message" role="status"></p>
       <div class="dialog-actions"><button type="button" id="cancel-join">Cancel</button><button class="primary" type="submit">Join clan</button></div>
+    </form>
+  </dialog>
+  <dialog id="color-dialog" aria-labelledby="color-title">
+    <form id="color-form">
+      <h2 id="color-title">Change clan color</h2>
+      <label>Clan color<input type="color" name="color" required></label>
+      <p id="color-message" role="status"></p>
+      <div class="dialog-actions"><button type="button" id="cancel-color">Cancel</button><button class="primary" type="submit">Save color</button></div>
     </form>
   </dialog>
   <dialog id="battle" aria-labelledby="battle-title">

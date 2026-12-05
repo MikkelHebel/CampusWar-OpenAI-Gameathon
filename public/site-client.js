@@ -1,16 +1,18 @@
 import {Atlas} from './atlas.js';
+import {modelNames} from './sunlit.js';
+import {setupMonumentGuide} from './monuments.js';
 const $=id=>document.getElementById(id);
 const names=['','Waterloo','Berkeley'],rarities=['Common','Uncommon','Rare','Epic','Legendary'];
-const kinds=['Factory','Missile Silo','Auto Collect','Hospital','Gift'];
-let atlas,view,mode=null,seq=0,pending=null,working=false,lastTeam=0,lastTutorial=0;
+const kinds=modelNames;
+let atlas,refreshGuide,view,mode=null,seq=0,pending=null,working=false,lastTeam=0,lastTutorial=0;
 const queue=[],session=crypto.randomUUID();
-const panel=document.createElement('section');panel.className='side-panel';panel.hidden=true;
-panel.innerHTML='<h2>Progression</h2><p id="funds"></p><button id="recruit">Recruit 5 soldiers · 10 credits</button><p id="crate"></p><select id="kind" aria-label="Building"></select> <button id="place">Build</button> <button id="upgrade">Upgrade</button><p id="function"></p><button id="fire">Launch silo</button><details><summary>Gift a teammate</summary><select id="recipient" aria-label="Recipient"></select><label> Credits <input id="credits" type="number" min="0" value="0"></label><label> Soldiers <input id="troops" type="number" min="0" value="0"></label><button id="send">Send gift</button></details><p id="feedback" role="status"></p>';
+const panel=document.createElement('section');panel.className='side-panel works';panel.hidden=true;
+panel.innerHTML='<h2>Progression</h2><p id="funds"></p><button id="recruit">Recruit 5 soldiers · 10 credits</button><p id="crate"></p><div class="blueprint"><span id="buildingModel" role="img" aria-label="Building model"></span><label>Building<select id="kind" aria-label="Building"></select></label></div> <button id="place">Build</button> <button id="upgrade">Upgrade</button><p id="function"></p><button id="fire">Launch silo</button><details><summary>Gift a teammate</summary><select id="recipient" aria-label="Recipient"></select><label> Credits <input id="credits" type="number" min="0" value="0"></label><label> Soldiers <input id="troops" type="number" min="0" value="0"></label><button id="send">Send gift</button></details><p id="feedback" role="status"></p>';
 document.querySelector('aside').append(panel);
 $('recruit').onclick=()=>action({type:'recruit'});
-const tips={Factory:'Produces soldiers. One soldier powers an extra expansion step per click.',Hospital:'Nearby defenders absorb one in six incoming attack points (+20% effective defense).','Missile Silo':'Select your silo, then an enemy tile. Recharges in 30 seconds.','Auto Collect':'Collects ready crates from nearby depots your campus holds.',Gift:'Transfer up to 50 credits and soldiers per station level to a teammate.'};
+const tips={Factory:'Each active factory produces one soldier per level per second. Your strongest active factory sets how many soldiers a click can spend.',Hospital:'Defenders within 2 + level tiles gain 20% effective defense while your campus controls the hospital.','Missile Silo':'Select your silo, then an enemy tile. Recharges in 30 seconds.','Auto Collect':'Collects ready crates from nearby depots your campus holds.',Gift:'Transfer up to 50 credits and soldiers per station level to a teammate.'};
 for(const k of kinds)$('kind').add(new Option(k,k));
-$('kind').onchange=()=>{$('function').textContent=tips[$('kind').value];};$('kind').onchange();
+$('kind').onchange=()=>{$('buildingModel').style.backgroundPositionX=(25*kinds.indexOf($('kind').value))+'%';$('function').textContent=tips[$('kind').value];};$('kind').onchange();
 function note(text){$('feedback').textContent=text;}
 function selectMode(type,msg){mode={type};note(msg);}
 $('place').onclick=()=>selectMode('build','Choose any empty land tile. Buildings operate on land your campus holds.');
@@ -25,7 +27,7 @@ function tileClick(tile){
 }
 const eventLabel=document.createElement('p');eventLabel.className='event-status';document.querySelector('.page-heading').after(eventLabel);
 for(let team=1;team<=2;team++){
- const b=document.createElement('button');b.className='campus '+(team===2?'blue':'');b.textContent='Join '+names[team];b.disabled=true;b.onclick=()=>action({type:'join',team});$('teams').append(b);
+ const b=document.createElement('button');b.className='campus '+(team===2?'blue':'');b.innerHTML='<small>'+(team===1?'Ontario':'California')+'</small><strong>'+names[team]+'</strong><span aria-hidden="true">→</span>';b.setAttribute('aria-label','Join '+names[team]);b.disabled=true;b.onclick=()=>action({type:'join',team});$('teams').append(b);
 }
 const sign=document.createElement('a');sign.href='/signin-with-chatgpt?return_to=%2F';sign.target='_top';sign.textContent='Sign in with ChatGPT to play';sign.hidden=true;$('choose').append(sign);
 const tutorial=document.createElement('div');tutorial.className='side-panel mascot';tutorial.hidden=true;tutorial.setAttribute('role','status');$('viewport').append(tutorial);
@@ -36,7 +38,7 @@ function showTutorial(team){if(lastTutorial===team)return;lastTutorial=team;
 }
 function paint(m){
  view=m;atlas.state=Uint8Array.from(atob(m.state),c=>c.charCodeAt(0));atlas.team=m.me?.team||0;
- atlas.objects=[...m.depots.map(d=>({tile:d.tile,label:d.ready<=m.now?'▣':'◷',name:d.ready<=m.now?'Ready crate':'Crate refills in '+Math.ceil((d.ready-m.now)/1000)+'s'})),...m.buildings.map(b=>({tile:b.tile,label:{Factory:'F',Hospital:'+',Gift:'G','Auto Collect':'A','Missile Silo':'M'}[b.kind],name:b.kind+' · level '+b.level}))];
+ atlas.objects=[...m.depots.map(d=>({tile:d.tile,depot:true,ready:d.ready<=m.now,label:d.ready<=m.now?'▣':'◷',name:d.ready<=m.now?'Ready crate':'Crate refills in '+Math.ceil((d.ready-m.now)/1000)+'s'})),...m.buildings.map(b=>({tile:b.tile,kind:b.kind,label:{Factory:'F',Hospital:'+',Gift:'G','Auto Collect':'A','Missile Silo':'M'}[b.kind],name:b.kind+' · level '+b.level}))];
  $('online').textContent=(m.players[1]+m.players[2])+' online · '+(m.bots[1]+m.bots[2])+' bots';$('connection').textContent=m.closed?'Final':'Live';document.body.classList.add('connected');
  $('wCount').textContent=m.scores[1]+' pts';$('bCount').textContent=m.scores[2]+' pts';
  $('wm').style.width=(m.counts[1]/m.land*100)+'%';$('bm').style.width=(m.counts[2]/m.land*100)+'%';
@@ -55,7 +57,7 @@ function paint(m){
   const prev=$('recipient').value;$('recipient').replaceChildren(...m.teammates.map(p=>new Option(p.name,p.id)));
   if(m.teammates.some(p=>p.id===prev))$('recipient').value=prev;
  }
- if(m.error)note(m.error);atlas.queueDraw();
+ if(m.error)note(m.error);refreshGuide(atlas.state);atlas.queueDraw();
 }
 async function refresh(){
  if(working||!atlas)return;working=true;
@@ -70,8 +72,9 @@ async function refresh(){
 }
 $('fit').textContent='⤢';$('front').textContent='◎';
 const spec=await fetch('/map.json').then(r=>r.json());const terrain=await fetch('/terrain.bin').then(r=>r.arrayBuffer());
-const image=new Image();image.src='/relief.webp';await image.decode();
-atlas=new Atlas($('atlas'),spec,new Uint8Array(terrain),image,tileClick);
+const image=new Image();image.src='/sunlit-board.webp';await image.decode();
+const models=new Image();models.src='/sunlit-buildings.webp';await models.decode();
+atlas=new Atlas($('atlas'),spec,new Uint8Array(terrain),image,tileClick);atlas.models=models;refreshGuide=setupMonumentGuide(atlas,document.querySelector('aside'));
 $('zoomIn').onclick=()=>atlas.scale(1.4);$('zoomOut').onclick=()=>atlas.scale(1/1.4);$('fit').onclick=$('battleTab').onclick=()=>atlas.fit();$('front').onclick=$('focus').onclick=()=>atlas.focus(atlas.team);
 $('guideTab').onclick=()=>$('guide').showModal();
 const odds=document.createElement('p');odds.textContent='Crate tiers: Common, Uncommon, Rare, Epic and Legendary. Rare or better: at least 20%. Legendary: at least 1%. Each tier doubles your build or upgrade strength.';$('guide').append(odds);

@@ -1,3 +1,5 @@
+import {groupMonuments,loadMonumentImages,drawMonuments} from './monuments.js';
+import {drawBuilding} from './sunlit.js';
 const colors = ['','#f4c15d','#76bdff'];
 const teamNames = ['','Waterloo','Berkeley'];
 const countries = [['C A N A D A',78,11],['U N I T E D   S T A T E S',85,53],['M E X I C O',78,80]];
@@ -6,6 +8,8 @@ const seas = [['Pacific Ocean',17,63],['Gulf of Mexico',98,76],['Atlantic Ocean'
 export class Atlas {
   constructor(canvas,spec,terrain,relief,onClick) {
     Object.assign(this,{canvas,spec,terrain,relief,onClick});
+    this.monuments=groupMonuments(spec.landmarks);
+    this.monumentImages=loadMonumentImages(this.monuments,()=>this.queueDraw());
     this.ctx=canvas.getContext('2d');
     this.state=new Uint8Array(terrain.length);
     this.team=0;
@@ -72,7 +76,7 @@ export class Atlas {
     const s=this.cell=this.base*this.zoom;
     this.center=this.center.map((v,i)=>{const size=i?h:w,half=(i?ch:cw)/(2*s);return half>=size/2?size/2:Math.max(half,Math.min(size-half,v));});
     const left=this.left=cw/2-this.center[0]*s,top=this.top=ch/2-this.center[1]*s;
-    g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#183540';g.fillRect(0,0,cw,ch);
+    g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#34788a';g.fillRect(0,0,cw,ch);
     g.save();g.translate(left,top);g.drawImage(this.relief,0,0,w*s,h*s);
     const gridStep=s>=12?1:8;
     g.strokeStyle=s>=12?'#1423233b':'#c9d9bb20';g.lineWidth=.65;g.beginPath();
@@ -109,16 +113,16 @@ export class Atlas {
       g.fillStyle='#19272bea';g.beginPath();g.roundRect(labelX,labelY,tw,23,4);g.fill();
       g.fillStyle=colors[i+1];g.fillText(name,x,labelY+16);
     });
-    const labels=new Map();
-    for(const l of this.spec.landmarks){const row=labels.get(l.tile)||[];row.push(l.name);labels.set(l.tile,row);}
-    for(const [tile,names] of labels){
-      const x=(tile%w+.5)*s,y=(Math.floor(tile/w)+.5)*s;
-      g.fillStyle='#fff4bf';g.fillRect(x-2,y-2,4,4);
-      if(this.zoom>=2){g.font='italic 10px Georgia';g.textAlign='left';g.strokeStyle='#203336';g.lineWidth=2;
-        g.strokeText(names.join(' / '),x+4,y+13);g.fillText(names.join(' / '),x+4,y+13);}
-    }
+    drawMonuments(this,g,s);
     for(const o of this.objects??[]){
       const x=(o.tile%w+.5)*s,y=(Math.floor(o.tile/w)+.5)*s;
+      if(o.kind&&drawBuilding(g,this.models,o.kind,x,y,Math.min(52,Math.max(13,s*1.8))))continue;
+      if(o.depot){
+        const k=Math.min(8,Math.max(4,s*.32));g.fillStyle=o.ready?'#bd8d4c':'#717b71';g.strokeStyle='#343b34';g.lineWidth=1;
+        g.fillRect(x-k,y-k,k*2,k*2);g.strokeRect(x-k,y-k,k*2,k*2);
+        g.fillStyle=o.ready?'#fbe1a0':'#abb9b2';g.fillRect(x-k*.26,y-k,k*.52,k*2);g.fillRect(x-k,y-k*.28,k*2,k*.4);
+        continue;
+      }
       g.fillStyle='#233236';g.fillRect(x-5,y-6,11,12);g.fillStyle='#ffe8a6';g.textAlign='center';g.font='bold 11px monospace';g.fillText(o.label,x,y+4);
     }
     if(this.cursor>=0){g.strokeStyle='#faf8e4';g.lineWidth=1.5;g.strokeRect((this.cursor%w)*s+.5,Math.floor(this.cursor/w)*s+.5,s-1,s-1);}

@@ -11,7 +11,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const spec = JSON.parse(readFileSync(resolve(root,'public/map.json')));
 const terrain = readFileSync(resolve(root,'public/terrain.bin'));
 const types = {'.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.json':'application/json', '.webp':'image/webp', '.txt':'text/plain', '.md':'text/plain', '.svg':'image/svg+xml'};
-const publicFiles = new Set(['index.html','style.css','app.js','atlas.js','map.json','relief.webp','terrain.bin','mark.svg']);
+const publicFiles = new Set(['index.html','style.css','app.js','atlas.js','map.json','relief.webp','terrain.bin','mark.svg','sunlit.js','monuments.js','monument-toronto.webp','monument-golden-gate.webp','monument-niagara.webp','monument-campus-hall.webp','monument-san-francisco.webp']);
 
 function serve(req, res) {
   const path = req.url.split('?')[0];
