@@ -1,5 +1,5 @@
 // Build injects siteAssets, campusMap and campusTerrain into the worker module.
-const assetTypes={html:'text/html',css:'text/css',js:'text/javascript',json:'application/json',webp:'image/webp',svg:'image/svg+xml',bin:'application/octet-stream',gz:'application/gzip',md:'text/plain',txt:'text/plain'};
+const assetTypes={html:'text/html',css:'text/css',js:'text/javascript',json:'application/json',webp:'image/webp',png:'image/png',mp3:'audio/mpeg',svg:'image/svg+xml',bin:'application/octet-stream',gz:'application/gzip',md:'text/plain',txt:'text/plain'};
 const cachedTerrain=Uint8Array.from(atob(campusTerrain),c=>c.charCodeAt(0));
 const sunlitSpec=JSON.parse(siteAssets['sunlit-data/map.json']);
 const sunlitTerrain=Uint8Array.from(atob(siteAssets['sunlit-data/terrain.bin']),c=>c.charCodeAt(0));
@@ -214,7 +214,7 @@ async function live(request,env,sunlit=false,lobby=false){
     return reply({edition:match.spec.edition,closed:now>=deadline,deadline,authenticated:!!identity.id,
       me:me?{team:me.team}:null,land:game.world.land,players:game.online(now),scores:game.scores()});
   }
-  return reply({...matchView(result,identity.id),error:result.error});
+  return reply({...matchView(result,identity.id),error:result.error,...(cmd?{cues:result.cues??[]}: {})});
 }
 
 async function clanAccount(request, url, db) {
@@ -256,6 +256,6 @@ export default {async fetch(request,env,ctx){
   const file=path==='/'?'index.html':
     path==='/sunlit'||path==='/battle'?'game.html':path==='/clans'?'clans.html':path.slice(1);
   const data=siteAssets[file];if(!Object.hasOwn(siteAssets,file))return new Response('Not found',{status:404});
-  const ext=file.split('.').pop();const bytes=['webp','bin','gz'].includes(ext)?Uint8Array.from(atob(data),x=>x.charCodeAt(0)):data;
+  const ext=file.split('.').pop();const bytes=['webp','png','bin','gz','mp3'].includes(ext)?Uint8Array.from(atob(data),x=>x.charCodeAt(0)):data;
   return new Response(bytes,{headers:{'Content-Type':assetTypes[ext]||'text/plain','Cache-Control':'no-cache'}});
 }};

@@ -39,26 +39,14 @@ a:focus-visible, button:focus-visible, label:has(input:focus-visible) {
   gap: 16px;
 }
 .brand {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-  color: var(--ink);
-  font-size: 1rem;
-  font-weight: 850;
-  letter-spacing: .075em;
-  text-transform: uppercase;
-  text-decoration: none;
+  min-height: 44px;
 }
-.school-mark {
-  display: grid;
-  place-items: center;
-  width: 1.8rem;
-  height: 1.9rem;
-  border-radius: .12rem .12rem .65rem .65rem;
-  background: var(--sun);
-  color: #171f39;
-  font-weight: 900;
-  letter-spacing: 0;
+.brand img {
+  display: block;
+  width: clamp(9.75rem, 16vw, 12rem);
+  height: auto;
 }
 .top-nav { display: flex; align-self: stretch; gap: .35rem; }
 .top-nav a, .top-nav button {
@@ -141,6 +129,22 @@ h1 {
 .control-guide { padding: 15px 19px 16px; background: #171f39; }
 .control-guide h2 { margin-bottom: 6px; font-size: 14px; }
 .control-guide p { margin-top: 4px; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.lobby-audio { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .7rem; }
+.lobby-audio:empty { display: none; }
+.lobby-audio .sfx-toggle {
+  min-height: 44px;
+  padding: .4rem .7rem;
+  border: 1px solid var(--edge);
+  border-radius: .35rem;
+  background: #24304e;
+  color: var(--muted);
+  font-size: .78rem;
+  font-weight: 680;
+}
+.lobby-audio .sfx-toggle:hover, .lobby-audio .sfx-toggle[aria-pressed="true"] {
+  border-color: var(--sun);
+  color: var(--sun);
+}
 kbd {
   padding: 0 4px;
   border: 1px solid var(--edge);

@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#171f39">
   <title>CampusWar · Match lobby</title>
-  <link rel="icon" href="/mark.svg">
+  <link rel="icon" type="image/png" href="/campuswar-icon.png">
   <link rel="stylesheet" href="/lobby.css">
   <script type="module" src="/lobby.js"></script>
 </head>
 <body>
   <header class="site-header">
     <div class="header-inner">
-      <a class="brand" href="/" aria-label="CampusWar home"><span class="school-mark" aria-hidden="true">C</span>CampusWar</a>
+      <a class="brand" href="/" aria-label="CampusWar home"><img src="/campuswar-logo.png" width="1436" height="368" alt="CampusWar"></a>
       <nav class="top-nav" aria-label="CampusWar">
         <a href="#field" aria-current="page">Lobby</a>
         <a href="/clans">Clans</a>
@@ -98,6 +98,7 @@
         <h2 id="controls-title">Match controls</h2>
         <p>Press <kbd>M</kbd>, right-click, or touch and hold the map to open match controls.</p>
         <p>Scroll or use the zoom buttons to zoom.</p>
+        <div id="audio-controls" class="lobby-audio" role="group" aria-label="Audio settings"></div>
       </section>
     </div>
   </main>

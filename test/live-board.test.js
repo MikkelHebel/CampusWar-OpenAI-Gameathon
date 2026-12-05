@@ -132,7 +132,7 @@ test('guest practice paints a snapshot once, then only changed tiles for claims 
   const claim = practice.update([click(34)]);
   assert.equal(claim.state, undefined);
   assert.equal(claim.tiles.length, 8);
-  assert.deepEqual(claim.cues, ['claim']);
+  assert.deepEqual(claim.cues, ['capture']);
   board.applyFrame(claim);
   practice.game.people.guest.crates.push(0);
   const build = practice.update([{type:'build',tile:1,kind:'Missile Silo'}]);

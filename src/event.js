@@ -165,16 +165,20 @@ export class EventGame {
       const before=action?.type==='click' && player && this.world.grid.playable(action.tile) && {
         land:this.world.counts[player.team],
         crates:player.crates.length,
-        tile:this.world.packed(action.tile)
+        tile:this.world.packed(action.tile),
+        neutralOrRivalLandmarks:this.spec.landmarks.filter(({tile})=>this.world.grid.owner(tile)!==player.team)
       };
       const message=this.act(id,name,action,now);
-      if(message){error=message;return null;}
-      if(action.type==='join')return null;
+      if(message){error=message;return 'blocked';}
+      if(action.type==='join')return player?null:'confirm';
+      if(action.type==='build' && action.kind==='Factory')return 'build-factory';
+      if(action.type==='recruit' || action.type==='gift')return 'confirm';
       if(!before)return action.type;
-      if(player.crates.length>before.crates)return 'reward';
-      if(this.world.counts[player.team]>before.land)return 'claim';
-      if(this.world.packed(action.tile)!==before.tile)return 'contest';
-      return null;
+      if(before.neutralOrRivalLandmarks.some(({tile})=>this.world.grid.owner(tile)===player.team))return 'landmark';
+      if(player.crates.length>before.crates)return 'crate';
+      if(this.world.counts[player.team]>before.land)return 'capture';
+      if(this.world.packed(action.tile)!==before.tile)return 'hit';
+      return 'blocked';
     });
     return {error,cues};
   }

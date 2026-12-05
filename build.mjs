@@ -10,10 +10,12 @@ const assets={};
 for (const entry of await readdir(new URL('public/', import.meta.url), { recursive: true, withFileTypes: true })) {
   if (!entry.isFile()) continue;
   const name = relative(publicDir,join(entry.parentPath,entry.name)).split(sep).join('/');
-  assets[name] = await read('public/' + name, /\.(bin|webp)$/.test(name) ? 'base64' : 'utf8');
+  assets[name] = await read('public/' + name, /\.(bin|webp|mp3)$/.test(name) ? 'base64' : 'utf8');
 }
+const brandAssets = ['campuswar-icon.png', 'campuswar-logo.png'];
+for (const name of brandAssets) assets[name] = await read('design-review/branding/' + name, 'base64');
 for(const name of ['MAP.md','OpenFront-assets.txt','OpenFront-credits.md'])assets['licenses/'+name]=await read('licenses/'+name,'utf8');
-assets['source.tar.gz']=execFileSync('tar',['-czf','-','LICENSE','licenses','public','src','app','tools','test','drizzle',...['terrain-15000','factory','fort','rail-depot','campus-hall','townhouse','toronto','golden-gate','niagara','san-francisco','denali','space-needle','banff','grand-canyon','rushmore','gateway-arch','frontenac','liberty','chichen-itza','panama-canal'].map(name=>'design-review/sunlit-art/'+name+'.webp'),'design-review/tools','design-review/sunlit-design.js','design-review/sunlit-10000.js','design-review/sunlit-15000.js','design-review/sunlit-20000.js','design-review/sunlit-projection.js','design-review/sunlit-geography.json','build.mjs','README.md','package.json','package-lock.json'],{cwd:root,maxBuffer:8*1024*1024}).toString('base64');
+assets['source.tar.gz']=execFileSync('tar',['-czf','-','LICENSE','licenses','public','src','app','tools','test','drizzle',...brandAssets.map(name=>'design-review/branding/'+name),...['terrain-15000','factory','fort','rail-depot','campus-hall','townhouse','toronto','golden-gate','niagara','san-francisco','denali','space-needle','banff','grand-canyon','rushmore','gateway-arch','frontenac','liberty','chichen-itza','panama-canal'].map(name=>'design-review/sunlit-art/'+name+'.webp'),'design-review/tools','design-review/sunlit-design.js','design-review/sunlit-10000.js','design-review/sunlit-15000.js','design-review/sunlit-20000.js','design-review/sunlit-projection.js','design-review/sunlit-geography.json','build.mjs','README.md','package.json','package-lock.json'],{cwd:root,maxBuffer:8*1024*1024}).toString('base64');
 const eventModules = ['grid.js', 'world.js', 'bots.js', 'event.js', 'event-view.js'];
 for (const name of [...eventModules, 'practice.js']) {
   assets['practice/' + name] = await read('src/' + name, 'utf8');

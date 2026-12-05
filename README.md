@@ -21,7 +21,7 @@ Build with `npm run build`. Apply the repository's Drizzle migrations to the Sit
 
 ## Play
 
-Click a neutral area to expand toward it from your closest connected border. An order claims up to eight tiles, and available soldiers can extend it. Water and enemy territory block the route. Contested enemy tiles still take three net attacks to flip. Press **M**, right-click, or touch and hold the map to open match controls. The menu contains the command post, scores, landmarks, zoom controls and a link back to the lobby. Use **Sound effects** there to mute or enable audio. The setting carries over between live matches and guest practice on the same browser.
+Click a neutral area to expand toward it from your closest connected border. An order claims up to eight tiles, and available soldiers can extend it. Water and enemy territory block the route. Contested enemy tiles still take three net attacks to flip. Press **M**, right-click, or touch and hold the map to open match controls. The menu contains the command post, scores, landmarks, zoom controls and a link back to the lobby. The lobby and match controls include separate switches for music and effects. Your browser remembers the effects setting. Music starts when you turn it on.
 
 ### Crates and buildings
 
@@ -42,6 +42,10 @@ Crate tiers are Common, Uncommon, Rare, Epic, and Legendary. Each tier doubles t
 Teams earn points from land and bonus points for holding real-world objectives placed at their North American locations. Monuments include Niagara Falls, the CN Tower, and the Golden Gate Bridge. Technology locations include NVIDIA, Apple Park, and Velocity, a Waterloo startup hub. Nearby locations can share a grid tile. The final score determines the winner, and equal scores result in a tie.
 
 The design brief called for a quick catch-up mechanism, with the trailing team staying within roughly 10% of the leader's score, and for bots to fill vacancies when a campus is understaffed. It treated the balancing rules as behind-the-scenes mechanics. The campus rally bonus raises the trailing score to at least 90% of the leader's points, depots claimed by a sufficiently trailing campus refill sooner, and bots fill team vacancies while the match is watched.
+
+## Audio
+
+Eric’s audio integration crossfades between the lobby, battlefield and results tracks. Confirmed actions have distinct effects, including landmark captures, opening a supply crate and placing a factory. Juhani Junkala (SubspaceAudio) released the three soundtrack tracks under CC0. [5 Chiptunes (Action)](https://opengameart.org/content/5-chiptunes-action)
 
 ## Sunlit Quad artwork
 

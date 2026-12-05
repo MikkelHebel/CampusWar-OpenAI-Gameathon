@@ -80,7 +80,7 @@ test('one accepted action broadcasts an ordered terrain delta with responses pri
   a.message(batch(1,[{type:'join',team:1}]));
   const [joinA,pushA]=await Promise.all([a.next(),b.next()]);
   assert.deepEqual(joinA.ack,{session,seq:1});
-  assert.deepEqual(joinA.cues,[null]);
+  assert.deepEqual(joinA.cues,['confirm']);
   assert.equal(joinA.me.team,1);
   assert.equal(pushA.ack,undefined);
   assert.equal(pushA.me,null);
@@ -100,7 +100,7 @@ test('one accepted action broadcasts an ordered terrain delta with responses pri
   assert.deepEqual(move.ack,{session,seq:2});
   assert.equal(push.ack,undefined);
   assert.equal(move.cues.length,clicks.length);
-  assert.ok(move.cues.includes('reward'));
+  assert.ok(move.cues.includes('crate'));
   assert.equal(push.cues,undefined);
   assert.ok(move.me.crates.length);
   assert.equal(push.me.crates.length,0);

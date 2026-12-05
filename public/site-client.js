@@ -5,7 +5,9 @@ import {World} from '/practice/world.js';
 import {modelNames} from './sunlit.js';
 import {setupMonumentGuide} from './monuments.js';
 import {setupMascotBriefing} from './tutorial.js';
-import {GameAudio} from './game-audio.js';
+import {mountAudio} from './audio.js';
+import {playEffect,playActionEffects,unlockEffects} from './effects.js';
+import {matchEffects} from './game-audio.js';
 const $=id=>document.getElementById(id);
 const sunlit=location.pathname==='/sunlit';
 const lobbyPath=sunlit?'/':'/?world=classic';
@@ -18,7 +20,18 @@ $('matchTitle').textContent=matchName;
 document.title=matchName+' · CampusWar';
 $('backLobby').href=$('chooseCampus').href=lobbyPath;
 const canvas=$('atlas'), mapMenu=$('mapMenu');
-const audio=new GameAudio($('soundEffects'));
+const setMusicScene=mountAudio($('audio-controls'));
+const confirmEffects=matchEffects(playActionEffects);
+let unlocked,matchClosed=false;
+function updateMusic(){
+ setMusicScene(matchClosed?'results':document.querySelector('dialog[open]')?'lobby':'map');
+}
+const menuChanges=new MutationObserver(updateMusic);
+for(const dialog of document.querySelectorAll('dialog'))menuChanges.observe(dialog,{attributes:true,attributeFilter:['open']});
+for(const event of ['pointerdown','pointerup','keydown']){
+ document.addEventListener(event,e=>{if(e.isTrusted)unlocked=unlockEffects();},{capture:true,passive:true});
+}
+updateMusic();
 let refreshPanels=()=>{};
 function openMapMenu(){
  if(!document.querySelector('dialog[open]')){mapMenu.showModal();refreshPanels();}
@@ -74,7 +87,7 @@ const kinds=spec.buildingKinds??modelNames;
 let atlas,refreshGuide,view,practice,matchSocket,liveBoard,mode=null;
 
 const panel=document.createElement('section');panel.className='side-panel works';panel.hidden=true;
-panel.innerHTML='<h2>Progression</h2><p id="funds"></p><button id="recruit">Recruit 5 soldiers · 10 credits</button><p id="crate"></p><div class="blueprint"><span id="buildingModel" role="img" aria-label="Building model"></span><label>Building<select id="kind" aria-label="Building"></select></label></div> <button id="place">Build</button> <button id="upgrade">Upgrade</button><p id="function"></p><button id="fire">Launch silo</button><details><summary>Gift a teammate</summary><select id="recipient" aria-label="Recipient"></select><label> Credits <input id="credits" type="number" min="0" value="0"></label><label> Soldiers <input id="troops" type="number" min="0" value="0"></label><button id="send">Send gift</button></details><p id="feedback" role="status"></p>';
+panel.innerHTML='<h2>Progression</h2><p id="funds"></p><button id="recruit" data-game-order>Recruit 5 soldiers · 10 credits</button><p id="crate"></p><div class="blueprint"><span id="buildingModel" role="img" aria-label="Building model"></span><label>Building<select id="kind" aria-label="Building"></select></label></div> <button id="place">Build</button> <button id="upgrade">Upgrade</button><p id="function"></p><button id="fire">Launch silo</button><details><summary>Gift a teammate</summary><select id="recipient" aria-label="Recipient"></select><label> Credits <input id="credits" type="number" min="0" value="0"></label><label> Soldiers <input id="troops" type="number" min="0" value="0"></label><button id="send" data-game-order>Send gift</button></details><p id="feedback" role="status"></p>';
 $('progression').append(panel);
 $('recruit').onclick=()=>action({type:'recruit'});
 const tips={Factory:'Each active factory produces one soldier per level per second. Your strongest active factory sets how many soldiers a click can spend.',Hospital:'Defenders within 2 + level tiles gain 20% effective defense while your campus controls the hospital.','Missile Silo':'Select your silo, then an enemy tile. Recharges in 30 seconds.','Auto Collect':'Collects ready crates from nearby depots your campus holds.',Gift:'Transfer up to 50 credits and soldiers per station level to a teammate.'};
@@ -113,12 +126,15 @@ function tileClick(tile){
 const eventLabel=$('eventStatus');
 let lastObjects='';
 function receive(frame,settled=[],error=''){
- audio.confirm(frame,settled);
+ void confirmEffects(frame?.cues,settled,unlocked);
  const changed=liveBoard.applyFrame(frame??{},settled);
  let redraw=changed;
  if(frame){
   const wasTeam=atlas.team;
+  const ended=Boolean(frame.closed && view && !view.closed);
   view={...view,...frame};
+  if(matchClosed!==Boolean(view.closed)){matchClosed=Boolean(view.closed);updateMusic();}
+  if(ended && view.me && view.scores[view.me.team]>view.scores[3-view.me.team])playEffect('win');
   // Keep the encoded wire board out of subsequent UI updates.
   delete view.state;delete view.tiles;delete view.cues;
   atlas.team=view.me?.team||0;

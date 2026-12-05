@@ -1,9 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import worker from '../dist/server/index.js';
 import {localDB} from '../tools/local-db.js';
 import {deadline, EventGame} from '../src/event.js';
 const session=crypto.randomUUID();
+test('the Site serves all three original soundtrack files and the CampusWar branding',async()=>{
+  for(const scene of ['lobby','map','results']){
+    const name='campus-'+scene+'.mp3';
+    const response=await worker.fetch(new Request('https://campus.test/'+name),{});
+    assert.equal(response.status,200);
+    assert.equal(response.headers.get('content-type'),'audio/mpeg');
+    assert.deepEqual(Buffer.from(await response.arrayBuffer()),await readFile(new URL('../public/'+name,import.meta.url)));
+  }
+  for(const name of ['campuswar-icon.png','campuswar-logo.png']){
+    const response=await worker.fetch(new Request('https://campus.test/'+name),{});
+    assert.equal(response.headers.get('content-type'),'image/png');
+    assert.deepEqual(Buffer.from(await response.arrayBuffer()),await readFile(new URL('../design-review/branding/'+name,import.meta.url)));
+  }
+});
 function req(env,id,actions,seq=1){
  const headers={'oai-authenticated-user-id':id,'content-type':'application/json'};
  const init=actions?{method:'POST',headers,body:JSON.stringify({session,seq,actions})}:{headers};
