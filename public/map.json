@@ -1,0 +1,18 @@
+{
+  "width": 160,
+  "height": 94,
+  "homes": [
+    5239,
+    7073
+  ],
+  "landmarks": [
+    {
+      "name": "CN Tower",
+      "tile": 5240
+    },
+    {
+      "name": "Golden Gate Bridge",
+      "tile": 7071
+    }
+  ]
+}
