@@ -75,6 +75,7 @@ function tileClick(tile){
  const a=mode?{...mode,tile,kind:$('kind').value}:{type:'click',tile};mode=null;action(a);
 }
 const eventLabel=$('eventStatus');
+eventLabel.hidden=isPractice;
 const showBriefing = setupMascotBriefing($);
 function showTutorial(team) {
  if (lastTutorial === team) return;
@@ -118,8 +119,7 @@ function paint(m){
  document.body.classList.add('connected');
  $('command').dataset.campus=names[atlas.team].toLowerCase();
  const winner=m.scores[1]===m.scores[2]?'Tie':names[m.scores[1]>m.scores[2]?1:2]+' wins';
- eventLabel.textContent=m.closed?'Final score · '+winner+' · Waterloo '+m.scores[1]+' — Berkeley '+m.scores[2]:(sunlit?'Sunlit Quad':'Campus event')+' · Ends Dec 5 at 10:00 p.m. Toronto time';
- if (isPractice) eventLabel.textContent = 'Guest practice · Played in this tab';
+ if(!isPractice)eventLabel.textContent=m.closed?'Final score · '+winner+' · Waterloo '+m.scores[1]+' — Berkeley '+m.scores[2]:(sunlit?'Sunlit Quad':'Campus event')+' · Ends Dec 5 at 10:00 p.m. Toronto time';
  $('spectator').hidden=!!m.me||m.closed;
  $('joined').hidden=!m.me;panel.hidden=!m.me||m.closed;$('front').hidden=!m.me;
  if(m.me){
