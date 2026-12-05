@@ -61,7 +61,7 @@ function directory() {
 
   const container = $("#groups");
   container.replaceChildren();
-  container.classList.toggle("clan-cards", kind === "clan");
+  container.classList.toggle("clan-list", kind === "clan");
   if (!ready) return;
   if (!matches.length) {
     const label = available.length ? "No results match your filters." :

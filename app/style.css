@@ -96,7 +96,8 @@ dialog label[hidden] { display: none; }
 .scheduled { margin-top: 1.25rem; }
 .scheduled[hidden] { display: none; }
 .match-clock { color: var(--accent); font-size: 1.55rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.match-rooms, .clan-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.match-rooms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.clan-list { display: grid; gap: .65rem; }
 .match-room { align-items: stretch; padding: .95rem; border: 1px solid var(--edge); border-radius: .55rem; }
 .match-room { display: flex; gap: .6rem; justify-content: space-between; align-items: center; background: #101a1d; }
 .match-room .muted { margin-top: .25rem; }
@@ -105,9 +106,9 @@ dialog label[hidden] { display: none; }
 .clan-card .card-tags .badge { border: 1px solid currentColor; border-radius: 99px; padding: .15rem .45rem; font-size: .75rem; }
 .clan-card .card-tags .access { border-color: #89999a; color: #dce6e3; }
 .clan-card {
-  display: flex;
+  display: grid;
+  grid-template-columns: clamp(7.5rem, 26%, 12rem) minmax(0, 1fr);
   min-width: 0;
-  flex-direction: column;
   overflow: hidden;
   background: #172126;
   border: 1px solid var(--edge);
@@ -117,8 +118,8 @@ dialog label[hidden] { display: none; }
   display: flex;
   position: relative;
   isolation: isolate;
-  align-items: end;
-  min-height: 5.1rem;
+  align-items: center;
+  min-height: 4.5rem;
   overflow: hidden;
   padding: .9rem;
   background: var(--clan-color);
@@ -128,18 +129,29 @@ dialog label[hidden] { display: none; }
   content: "";
   position: absolute;
   z-index: -1;
-  inset: 0 0 0 73%;
+  inset: 0 0 0 80%;
   clip-path: polygon(35% 0, 100% 0, 100% 100%, 0 100%);
   background: repeating-linear-gradient(113deg,
     var(--clan-secondary, color-mix(in srgb, var(--clan-color), #11191d 48%)) 0 19px,
     transparent 19px 26px);
   opacity: .90;
 }
-.clan-banner h3 { max-width: 72%; overflow-wrap: anywhere; font-size: 1.25rem; letter-spacing: -.03em; }
-.clan-body { display: grid; flex: 1; align-content: space-between; gap: .9rem; padding: .85rem; }
+.clan-banner h3 { max-width: 87%; overflow-wrap: anywhere; font-size: 1.12rem; letter-spacing: -.025em; }
+.clan-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .45rem 1rem;
+  min-width: 0;
+  padding: .65rem .85rem;
+}
+.clan-body .row-copy { flex: 1 1 9.5rem; }
+.clan-body .card-tags { margin-top: 0; }
+.clan-body .card-tags .badge { margin-top: 0; white-space: nowrap; }
 input[type="color"] { width: 5rem; height: 2.35rem; cursor: pointer; padding: .25rem; }
-.clan-card .row-actions { grid-template-columns: 1fr auto; align-items: center; justify-items: start; }
-.clan-card .row-actions button, .clan-card .row-actions > .badge { grid-column: 1 / -1; }
+.clan-card .row-actions { display: flex; flex-wrap: wrap; gap: .35rem .8rem; align-items: center; justify-content: flex-start; }
+.clan-card .row-actions .badge { margin-top: 0; }
 .win-total { color: var(--accent); font-size: .91rem; font-weight: 750; }
 #battle { width: min(78rem, calc(100% - 1.5rem)); max-height: calc(100vh - 1.5rem); }
 .battle-top { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 1rem; margin-bottom: .8rem; }
@@ -156,7 +168,7 @@ input[type="color"] { width: 5rem; height: 2.35rem; cursor: pointer; padding: .2
   .match-rooms { grid-template-columns: 1fr; }
 }
 @media (max-width: 425px) {
-  .clan-cards { grid-template-columns: 1fr; }
+  .clan-card { grid-template-columns: minmax(6rem, 32%) minmax(0, 1fr); }
   .battle-top { grid-template-columns: 1fr auto; gap: .4rem; }
   #battle-close { grid-column: 1 / -1; }
 }
