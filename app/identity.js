@@ -46,22 +46,11 @@ function pageGuestCookie(request) {
 
 async function identity(request) {
   const id = request.headers.get("oai-authenticated-user-id");
-  if (id) {
-    let displayName = request.headers.get("oai-authenticated-user-full-name");
-    if (displayName && request.headers.get("oai-authenticated-user-full-name-encoding") === "percent-encoded-utf-8") {
-      try { displayName = decodeURIComponent(displayName); } catch { displayName = null; }
-    }
-    const name = animalName(id);
-    return { id, name, displayName: displayName?.trim().slice(0, 40) || name, authenticated: true };
-  }
+  if (id) return { id, name: animalName(id), authenticated: true };
 
   const token = browserGuestToken(request);
   if (!token) return null;
   const guestId = "guest:" + await sha256Hex(token);
   const name = animalName(guestId);
-  return { id: guestId, name, displayName: name, authenticated: false };
-}
-
-function clientProfile({ name, displayName, authenticated }) {
-  return { name, displayName, authenticated };
+  return { id: guestId, name, authenticated: false };
 }
