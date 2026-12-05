@@ -83,7 +83,8 @@ html:has(.match-page), .match-page { height: 100%; overflow: hidden; }
 }
 .match-page .battlefield { position: relative; inset: auto; min-width: 0; min-height: 0; }
 .command-dock {
-  display: flex; align-items: center; flex-wrap: wrap; gap: .75rem 1.2rem;
+  display: grid; grid-template-columns: minmax(12rem, 1fr) minmax(0, 4fr);
+  width: 100%; align-items: center; gap: .65rem clamp(.75rem, 2vw, 2rem);
   max-height: 45dvh; overflow: auto; overscroll-behavior: contain;
   padding: .7rem max(12px, env(safe-area-inset-right)) max(.7rem, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   --campus-accent: #b4d3c6; --campus-shade: #274541;
@@ -111,36 +112,36 @@ html:has(.match-page), .match-page { height: 100%; overflow: hidden; }
 }
 .command-dock button:hover { background: #415851; }
 .command-dock #focus { padding: .15rem .3rem; border: 0; background: transparent; color: var(--campus-accent); font-size: .72rem; }
-.command-dock #progression, .command-construction, .command-actions, .command-dock .blueprint {
-  display: flex; align-items: center; flex-wrap: wrap; gap: .45rem;
-}
-.command-dock #progression { flex: 1 1 32rem; gap: .65rem 1rem; }
-.command-unit, .command-construction { border-left: 1px solid var(--hud-line); padding-left: 1rem; }
-.command-dock #funds { margin-bottom: .25rem; font-variant-numeric: tabular-nums; }
+.command-dock #progression { display: grid; grid-template-columns: minmax(9rem,1fr) minmax(0,3fr); gap: .45rem clamp(.75rem,2vw,2rem); }
+.command-unit, .command-construction { border-left: 1px solid var(--hud-line); padding-left: clamp(.75rem,2vw,2rem); }
+.command-unit { display: grid; align-content: center; gap: .25rem; }
+.command-construction { display: grid; grid-template-columns: minmax(9rem,1fr) minmax(0,1.5fr); align-items: center; gap: .7rem; }
+.command-actions { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .35rem; }
+.command-actions button, .command-unit button { min-height: 2.5rem; }
+.command-dock #funds { font-variant-numeric: tabular-nums; }
+.command-dock .blueprint { display: flex; align-items: center; gap: .45rem; }
 .command-dock .blueprint > span { width: 50px; height: 42px; }
-.command-dock .blueprint label { display: grid; gap: .15rem; }
+.command-dock .blueprint label { flex: 1; display: grid; min-width: 0; gap: .15rem; }
 .command-dock #place { background: var(--campus-accent); color: #203032; border-color: var(--campus-accent); }
-.command-dock details { font-size: .8rem; }
+.command-dock details { grid-column: 1/-1; font-size: .8rem; }
 .command-dock summary { cursor: pointer; }
-.command-dock details[open] { flex-basis: 100%; }
 .command-dock details input { width: 4rem; }
-@media (max-width: 800px) {
-  .command-dock { gap: .4rem; padding-block-start: .4rem; }
+@media (max-width: 900px) {
+  .command-dock { grid-template-columns: minmax(0,1fr); gap: .35rem; }
   .command-identity { display: flex; align-items: baseline; flex-wrap: wrap; gap: .5rem; }
-  .command-dock #progression { flex-basis: 100%; }
+  .command-dock[data-campus] .command-identity { background-size: auto 100%; padding-left: 2rem; }
   .command-unit { padding: 0; border: 0; }
 }
-@media (max-width: 600px) {
-  .command-dock #progression { gap: .4rem; }
-  .command-unit { width: 100%; display: flex; align-items: center; gap: .55rem; }
-  .command-dock #funds { margin: 0; }
-  .command-construction { padding: 0; border: 0; gap: .3rem; }
+@media (max-width: 620px) {
+  .command-dock #progression { grid-template-columns: minmax(0,1fr); }
+  .command-unit { grid-template-columns: 1fr auto; align-items: center; }
+  .command-construction { grid-template-columns: minmax(0,1fr) minmax(0,1.55fr); border: 0; padding: 0; gap: .35rem; }
   .command-dock .blueprint > span { width: 31px; height: 26px; }
-  .command-dock :is(button,select) { padding: .4rem .48rem; }
+  .command-dock :is(button,select) { padding: .35rem; }
 }
-
-@media (max-width: 800px) {
-  .command-dock[data-campus] .command-identity { background-size: auto 100%; padding-left: 2rem; }
+@media (max-width: 400px) {
+  .command-construction { grid-template-columns: minmax(0,1fr); }
+  .command-dock .blueprint label { display: flex; align-items: center; justify-content: space-between; }
 }
 
 #guide { width: min(36rem, calc(100% - 1rem)); padding: clamp(.85rem, 3vw, 1.4rem); }
