@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CampusWar — Voxel Commons</title>
+<link rel="stylesheet" href="review.css">
+<script src="continental.js" defer></script>
+<script src="rules.js" defer></script>
+<script src="projection.js" defer></script>
+<script src="continental-projection.js" defer></script>
+<script src="review.js" defer></script>
+</head>
+<body>
+<header class="masthead">
+  <a href="#top" class="wordmark" aria-label="CampusWar design review">CampusWar <span>VOXEL COMMONS</span></a>
+  <nav aria-label="Review sections"><a href="index.html">Original gallery</a><a href="#sandbox">Playtest</a><a href="#landmarks">Landmarks</a></nav>
+</header>
+<main id="top">
+<section class="hero">
+  <div>
+    <p class="eyebrow">BERKELEY × WATERLOO</p>
+    <h1>CampusWar</h1>
+    <p class="lede">Five Voxel Commons designs for a larger North America. Take the same front from the sunlit West Coast to a frozen frontier, with real landmarks along the way.</p>
+    <a class="cta" href="#sandbox">Play the new map <span aria-hidden="true">↘</span></a>
+    <a class="hero-link" href="#landmarks">See the landmark models ↗</a>
+  </div>
+  <div class="hero-art voxel-hero">
+    <img src="art/cascade.webp" alt="North America as a floating voxel continent with waterfalls and mascot islands">
+    <p>CASCADE COAST</p>
+  </div>
+</section>
+<section id="directions" class="section">
+  <div class="section-head"><p class="eyebrow">VOXEL COMMONS</p><h2>Five ways to build the continent</h2></div>
+  <div class="cards" id="cards"></div>
+</section>
+<section id="sandbox" class="section">
+  <div class="section-head"><p class="eyebrow">INTERACTIVE COMPARISON</p><h2>Play the same front five ways</h2></div>
+  <div class="lab">
+    <div class="theme-bar" id="themes" aria-label="Art direction"></div>
+    <div class="toolbar">
+      <div><span class="map-name">North America</span><small class="map-size">64 × 40 grid</small><span id="clock" class="clock" aria-label="Time remaining"></span></div>
+      <div class="actions">
+        <label class="zoom-label" for="zoom">Zoom</label>
+        <select id="zoom"><option value="1">Fit</option><option value="2">2×</option><option value="3">3×</option></select>
+        <button type="button" id="landmark-toggle" aria-pressed="true">Landmark pins</button>
+        <button type="button" id="fixture" aria-pressed="false">Crowded front</button>
+        <button type="button" id="reset">Reset</button>
+        <button type="button" id="play" class="primary" aria-pressed="false">Run clock</button>
+      </div>
+    </div>
+    <div class="board-scroll">
+      <canvas width="1440" height="840" id="board" tabindex="0" aria-label="North America territory board. Use arrow keys to move and Enter to select or deploy."></canvas>
+    </div>
+    <div class="board-meta">
+      <div><p id="selection" class="selection"></p><p id="message" role="status"></p></div>
+      <button type="button" id="fort" disabled>Build fort <small>10 troops</small></button>
+    </div>
+  </div>
+  <p class="mobile-hint">Swipe across the board to see the full map. Zoom in for a closer look.</p>
+  <div class="lab-notes"><ul id="scores" aria-label="Territory leaderboard"></ul><p>Pick a tile marked <strong>Y</strong>, then choose a highlighted tile to send half its troops. Dashes mark expansion targets. A small corner dot marks tiles you can reinforce. Arrow keys and Enter work on the board. Run the clock to play against four bots.</p></div>
+</section>
+
+<section id="landmarks" class="section landmarks">
+  <div class="section-head"><p class="eyebrow">NORTH AMERICAN LANDMARKS</p><h2>Three places to recognize at a glance</h2></div>
+  <div class="landmark-grid">
+    <article>
+      <img src="art/golden-gate.webp" alt="Red voxel suspension bridge with twin towers and draped cables over coastal water">
+      <div><p class="eyebrow">SAN FRANCISCO BAY, CALIFORNIA</p><h3>Golden Gate Bridge</h3><p>Twin red towers and hanging cables make the Pacific coast easy to find.</p><a href="#sandbox" data-locate="golden-gate">Find on map ↗</a></div>
+    </article>
+    <article>
+      <img src="art/niagara.webp" alt="Voxel Niagara Falls with a horseshoe curtain of water and white foam">
+      <div><p class="eyebrow">ONTARIO–NEW YORK BORDER</p><h3>Niagara Falls</h3><p>A horseshoe water curtain and foam mark the gap between Lake Erie and Lake Ontario.</p><a href="#sandbox" data-locate="niagara">Find on map ↗</a></div>
+    </article>
+    <article>
+      <img src="art/liberty.webp" alt="Green voxel Statue of Liberty with a raised golden torch on a small harbor island">
+      <div><p class="eyebrow">NEW YORK HARBOR</p><h3>Statue of Liberty</h3><p>A raised torch, green copper silhouette and stone pedestal mark the Atlantic approach.</p><a href="#sandbox" data-locate="liberty">Find on map ↗</a></div>
+    </article>
+  </div>
+  <p class="method">The expanded grid has 957 playable land tiles. Landmark positions are approximate and the models serve as visual waypoints during play.</p>
+</section>
+</main>
+<footer>CampusWar <a href="index.html">Original design gallery ↗</a></footer>
+</body>
+</html>

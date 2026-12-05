@@ -208,7 +208,7 @@ async function payload(response) {
   const contentType = response.headers.get("Content-Type") || "";
   if (!contentType.includes("application/json")) throw new Error("Sign in with ChatGPT to access your lobby.");
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error || "Couldn’t reach Gameathon.");
+  if (!response.ok) throw new Error(data.error || "Couldn’t reach CampusWar.");
   return data;
 }
 
@@ -228,7 +228,7 @@ async function refresh() {
     state.user = data.user;
     state.groups = data.groups;
     state.ready = true;
-    if ($("#status").dataset.connectionError || $("#status").textContent === "Connecting to Gameathon…") {
+    if ($("#status").dataset.connectionError || $("#status").textContent === "Connecting to CampusWar…") {
       $("#status").textContent = "";
       delete $("#status").dataset.connectionError;
     }

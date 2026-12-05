@@ -210,7 +210,7 @@ export default {
       });
     } catch (error) {
       console.error(error);
-      return json({ error: "Gameathon is temporarily unavailable. Try again shortly." }, 503);
+      return json({ error: "CampusWar is temporarily unavailable. Try again shortly." }, 503);
     }
   }
 };
