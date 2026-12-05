@@ -36,7 +36,9 @@ test('the front page is a lobby and both match URLs open a dedicated battlefield
    assert.match(lobby,/src="\/lobby.js"/);
    assert.match(lobby,/name="team"/);
    assert.doesNotMatch(lobby,/id="tutorialTab"/);
-   assert.match(lobby,/id="welcomeGuest"/);
+   const welcome=lobby.match(/<dialog id="welcome"[^>]*>([\s\S]*?)<\/dialog>/)[1];
+   assert.match(welcome,/id="welcomeTutorial"/);
+   assert.equal((welcome.match(/<(?:button|a)\b/g)??[]).length,1);
    assert.doesNotMatch(lobby,/Build fort/);
    assert.doesNotMatch(lobby,/<canvas|src="\/site-client.js"/);
  }

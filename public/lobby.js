@@ -37,7 +37,7 @@ if (classic) {
   byId('world-tiles').textContent = 'Playable tiles loading';
 }
 watch.href = route;
-byId('welcomeLogin').href = byId('sign-in').href = '/signin-with-chatgpt?return_to=' + encodeURIComponent(classic ? '/?world=classic' : '/');
+byId('sign-in').href = '/signin-with-chatgpt?return_to=' + encodeURIComponent(classic ? '/?world=classic' : '/');
 
 const welcome = byId('welcome');
 const welcomeKey = 'campuswar-welcome-v1';
@@ -74,8 +74,6 @@ function openMascots(tutorial) {
 }
 
 welcome.addEventListener('close', rememberWelcome);
-byId('welcomeLogin').addEventListener('click', rememberWelcome);
-byId('welcomeGuest').addEventListener('click', () => openMascots(false));
 byId('practiceGuest').addEventListener('click', () => openMascots(false));
 byId('welcomeTutorial').addEventListener('click', () => openMascots(true));
 async function offerWelcome(){
