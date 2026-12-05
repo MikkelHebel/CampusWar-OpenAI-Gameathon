@@ -6,6 +6,7 @@
   <title>Gameathon | Multiplayer lobby</title>
   <link rel="stylesheet" href="/style.css">
   <script src="/client.js" defer></script>
+  <script src="/match-client.js" defer></script>
 </head>
 <body>
   <header class="bar">
@@ -25,6 +26,15 @@
         <p id="hero-description">Find a room, bring your teammates together, or start a clan.</p>
       </div>
       <div class="grid-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </section>
+    <section id="scheduled" class="directory scheduled" aria-labelledby="scheduled-title">
+      <div class="toolbar">
+        <div><h2 id="scheduled-title">Next matches</h2><p class="muted">New matches start every minute with four bots.</p></div>
+        <strong id="queue-clock" class="match-clock" aria-label="Time until matches start">—</strong>
+      </div>
+      <div id="match-rooms" class="match-rooms"></div>
+      <p id="queue-status" class="status" role="status">Loading scheduled matches…</p>
+      <div id="match-tickets" class="match-tickets"></div>
     </section>
     <div class="layout">
       <section class="directory" aria-labelledby="directory-title">
@@ -66,6 +76,25 @@
       <p id="join-message" role="status"></p>
       <div class="dialog-actions"><button type="button" id="cancel-join">Cancel</button><button class="primary" type="submit">Join clan</button></div>
     </form>
+  </dialog>
+  <dialog id="battle" aria-labelledby="battle-title">
+    <div class="battle-top">
+      <div><h2 id="battle-title">Match</h2><p id="battle-status" class="status" role="status"></p></div>
+      <strong id="battle-clock" class="match-clock"></strong>
+      <button id="battle-close" type="button">Back to lobbies</button>
+    </div>
+    <div class="battle-grid">
+      <div>
+        <canvas id="board" tabindex="0" aria-label="Territory map. Use arrow keys to move the cursor and Enter to select a tile."></canvas>
+        <p id="tile-status" class="muted" aria-live="polite"></p>
+        <p id="battle-help" class="muted">Select one of your tiles, then a target. You can send troops through connected allied land. Build forts only on tiles you own.</p>
+      </div>
+      <aside class="battle-info">
+        <div id="battle-scores" aria-label="Territory standings"></div>
+        <button id="build-fort" type="button" disabled>Build fort (10 troops)</button>
+        <p id="battle-action" class="status" role="status"></p>
+      </aside>
+    </div>
   </dialog>
 </body>
 </html>

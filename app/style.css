@@ -97,3 +97,41 @@ dialog label[hidden] { display: none; }
   .top-nav { order: 3; flex-basis: 100%; }
   .top-nav a { padding: .55rem .85rem; }
 }
+
+.scheduled { margin-top: 1.25rem; }
+.scheduled[hidden] { display: none; }
+.match-clock { color: var(--accent); font-size: 1.55rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.match-rooms, .clan-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.match-room, .row.clan-card { align-items: stretch; padding: .95rem; border: 1px solid var(--edge); border-radius: .55rem; }
+.match-room { display: flex; gap: .6rem; justify-content: space-between; align-items: center; background: #101a1d; }
+.match-room .muted { margin-top: .25rem; }
+.match-tickets { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .65rem; }
+.clan-card { flex-direction: column; background: #1e2b30; gap: .8rem; position: relative; }
+.row.clan-card.school { margin: 0; border-color: var(--school-gold); background: linear-gradient(155deg, var(--school-bg), #182125); }
+.clan-card h3 { font-size: 1.23rem; }
+.card-tags { display: flex; gap: .3rem; flex-wrap: wrap; margin-top: .25rem; }
+.clan-card .card-tags .badge { border: 1px solid currentColor; border-radius: 99px; padding: .15rem .45rem; font-size: .75rem; }
+.clan-card .card-tags .access { border-color: #89999a; color: #dce6e3; }
+.clan-card .row-actions { grid-template-columns: 1fr auto; align-items: center; justify-items: start; }
+.clan-card .row-actions button, .clan-card .row-actions > .badge { grid-column: 1 / -1; }
+.win-total { color: var(--accent); font-size: .91rem; font-weight: 750; }
+.school .win-total { color: var(--school-gold); }
+#battle { width: min(78rem, calc(100% - 1.5rem)); max-height: calc(100vh - 1.5rem); }
+.battle-top { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 1rem; margin-bottom: .8rem; }
+.battle-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(11rem, 15rem); gap: .85rem; }
+#board { display: block; width: 100%; aspect-ratio: 8/5; border-radius: .5rem; background: #0e1d26; cursor: crosshair; }
+#tile-status, #battle-help { margin-top: .4rem; }
+#battle-status { padding: .15rem 0 0; }
+.battle-info { align-content: start; }
+#battle-scores { display: grid; gap: .35rem; }
+.battle-score { display: flex; justify-content: space-between; gap: .4rem; border-left: 3px solid var(--seat-color); padding: .28rem .45rem; background: #111b20; }
+.battle-score span:first-child { overflow-wrap: anywhere; }
+@media (max-width: 660px) {
+  .battle-grid { grid-template-columns: 1fr; }
+  .match-rooms { grid-template-columns: 1fr; }
+}
+@media (max-width: 425px) {
+  .clan-cards { grid-template-columns: 1fr; }
+  .battle-top { grid-template-columns: 1fr auto; gap: .4rem; }
+  #battle-close { grid-column: 1 / -1; }
+}

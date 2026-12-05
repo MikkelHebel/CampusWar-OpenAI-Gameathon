@@ -49,6 +49,7 @@ function directory() {
 
   const container = $("#groups");
   container.replaceChildren();
+  container.classList.toggle("clan-cards", kind === "clan");
   if (!ready) return;
   if (!matches.length) {
     const label = available.length ? "No results match your filters." :
@@ -60,16 +61,21 @@ function directory() {
 
   for (const group of matches) {
     const row = element("article", "", "row");
+    if (kind === "clan") row.classList.add("clan-card");
     if (group.isSchool) row.classList.add("school", "school-" + group.name.toLowerCase());
     const copy = element("div", "", "row-copy");
     copy.append(element("h3", group.name));
     if (group.description) copy.append(element("p", group.description, "muted"));
     const access = group.joinPolicy === "invite" ? "Invite only" : "Open";
-    copy.append(element("span", group.isSchool ? access : group.category + (kind === "clan" ? " · " + access : ""), "badge"));
+    const metadata = element("div", "", "card-tags");
+    metadata.append(element("span", group.isSchool ? "University" : group.category, "badge"));
+    if (kind === "clan") metadata.append(element("span", access, "badge access"));
+    copy.append(metadata);
     const actions = element("div", "", "row-actions");
     const count = (group.isSchool ? group.count : group.count + "/" + group.capacity) +
       (kind === "lobby" ? " players" : " members");
     actions.append(element("span", count, "muted"));
+    if (kind === "clan") actions.append(element("span", (group.wins ?? 0) + " wins", "win-total"));
     if (group.isMember) {
       actions.append(element("span", "Joined", "badge"));
     } else {
@@ -100,7 +106,9 @@ function memberships() {
       roster.append(element("li", member.display_name + (member.isYou ? " (you)" : "")));
     }
     const close = kind === "lobby" && group.isOwner;
-    container.replaceChildren(element("h3", group.name), roster,
+    const heading = element("h3", group.name);
+    const details = kind === "clan" ? element("p", (group.wins ?? 0) + " match wins", "muted") : "";
+    container.replaceChildren(heading, details, roster,
       actionButton(close ? "Close lobby" : "Leave " + kind, () => {
         if (!close || window.confirm("Close this lobby for everyone?")) act({ action: "leave", id: group.id });
       }));
@@ -147,16 +155,17 @@ function openInviteDialog(group) {
 
 function tab(kind) {
   state.kind = kind;
+  $("#scheduled").hidden = kind !== "lobby";
   for (const value of ["lobby", "clan"]) {
     const link = $("#tab-" + value);
     if (value === kind) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
-  $("#title").textContent = kind === "lobby" ? "Multiplayer lobby" : "Clans";
+  $("#title").textContent = kind === "lobby" ? "Multiplayer lobby" : "Clan headquarters";
   $("#hero-description").textContent = kind === "lobby"
     ? "Find a room and bring your teammates together."
     : "Choose a school clan or create one with your teammates.";
-  $("#directory-title").textContent = kind === "lobby" ? "Open lobbies" : "Find a clan";
+  $("#directory-title").textContent = kind === "lobby" ? "Custom lobbies" : "Clan directory";
   $("#new-group").textContent = "Create " + kind;
   $("#search").placeholder = kind === "lobby" ? "Search lobbies" : "Search clans";
   $("#search").value = "";

@@ -9,7 +9,8 @@ const schools = [
 const contentTypes = {
   "/index.html": "text/html; charset=utf-8",
   "/style.css": "text/css; charset=utf-8",
-  "/client.js": "text/javascript; charset=utf-8"
+  "/client.js": "text/javascript; charset=utf-8",
+  "/match-client.js": "text/javascript; charset=utf-8"
 };
 
 function json(data, status = 200) {
@@ -36,9 +37,11 @@ async function seedSchoolClans(db) {
 
 async function list(db, user) {
   await seedSchoolClans(db);
+  await settleExpiredMatches(db, Date.now());
   const [{ results: groups }, { results: members }] = await db.batch([
     db.prepare(`SELECT g.id, g.kind, g.name, g.description, g.category, g.capacity, g.join_policy AS joinPolicy,
       g.owner_id = '' AS isSchool,
+      (SELECT COUNT(*) FROM clan_match_wins w WHERE w.clan_id = g.id) AS wins,
       COUNT(m.user_id) AS count, g.owner_id = ? AS isOwner,
       MAX(CASE WHEN m.user_id = ? THEN 1 ELSE 0 END) AS isMember
       FROM groups g LEFT JOIN members m ON g.id = m.group_id
@@ -141,6 +144,9 @@ export default {
       if (url.pathname.startsWith("/api/")) {
         const user = identity(request);
         if (!user) return json({ error: "Sign in with ChatGPT to continue." }, 401);
+        if (["/api/matches", "/api/matches/queue", "/api/matches/play"].includes(url.pathname)) {
+          return await routeMatches(request, env.DB, user, url);
+        }
         if (request.method === "GET" && url.pathname === "/api/groups") return await list(env.DB, user);
         if (request.method !== "POST" || url.pathname !== "/api/groups") return json({ error: "Not found." }, 404);
         if (request.headers.get("Origin") && request.headers.get("Origin") !== url.origin) {

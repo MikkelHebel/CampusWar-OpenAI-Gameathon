@@ -15,6 +15,13 @@
       "when": 1796505700000,
       "tag": "0001_clan_access",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796505800000,
+      "tag": "0002_matches",
+      "breakpoints": true
     }
   ]
 }
