@@ -28,3 +28,9 @@ The live map uses the design branch’s Sunlit Quad terrain and voxel models. Th
 ## Verification
 
 Run `npm test` for capture, progression, multiplayer, persistence and deadline tests. `npm run test:load` exercises the earlier WebSocket transport in src/server.js. It does not benchmark hosted D1 capacity. The game map uses OpenFront terrain; see licenses/MAP.md and the source download in the footer.
+
+## GitHub releases for a separate public Site
+
+On pushes to main, the CampusWar main release workflow tests the game and uploads a source ZIP pinned to that commit. The ZIP keeps the DB binding and omits the original Site project ID, so it can be used to create a separate ChatGPT Site. Its SOURCE_COMMIT lets the Site build identify the revision even outside a Git checkout.
+
+Create the new public Site from that release in ChatGPT Sites. For later releases, open the same new Site and publish its next saved version. Configure the GitHub Actions repository variable CAMPUSWAR_SITE_URL with its public HTTPS origin. The workflow checks /release.json against the main build and requests the public game state from /api/live. A successful check creates a GitHub deployment on the verified commit with the public URL. Verification runs after pushes, manually, and twice an hour. Publishing a Site version is a separate operation.

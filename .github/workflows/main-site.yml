@@ -1,0 +1,62 @@
+name: CampusWar main release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '12,42 * * * *'
+permissions:
+  contents: read
+concurrency:
+  group: campuswar-main-release
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      live: ${{ steps.verify.outputs.live }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci && npm test
+      - if: github.event_name != 'schedule'
+        run: sh tools/package-site.sh "$RUNNER_TEMP/campuswar-site.zip" "$GITHUB_SHA"
+      - if: github.event_name != 'schedule'
+        uses: actions/upload-artifact@v4
+        with:
+          name: campuswar-main-${{ github.sha }}
+          path: ${{ runner.temp }}/campuswar-site.zip
+      - id: verify
+        if: vars.CAMPUSWAR_SITE_URL != ''
+        env:
+          CAMPUSWAR_SITE_URL: ${{ vars.CAMPUSWAR_SITE_URL }}
+        run: node tools/check-live.mjs
+  record-deployment:
+    needs: build
+    if: needs.build.outputs.live == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      deployments: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SITE_URL: ${{ vars.CAMPUSWAR_SITE_URL }}
+    steps:
+      - name: Record verified production deployment on GitHub
+        shell: bash
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY/deployments"
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          [[ "$head" == "$GITHUB_SHA" ]] || exit 0
+          id=$(gh api "$api?sha=$GITHUB_SHA&environment=campuswar-public&per_page=1" --jq '.[0].id // empty')
+          if [[ -z "$id" ]]; then
+            id=$(jq -n --arg sha "$GITHUB_SHA" '{ref:$sha,environment:"campuswar-public",production_environment:true,auto_merge:false,required_contexts:[]}' | gh api "$api" --input - --jq '.id')
+          fi
+          current=$(gh api "$api/$id/statuses?per_page=1" --jq '.[0] | [.state,.environment_url] | join(" ")')
+          if [[ "$current" != "success $SITE_URL" ]]; then
+            gh api "$api/$id/statuses" -f state=success -f environment_url="$SITE_URL" -f description="Verified live CampusWar revision and game API" >/dev/null
+          fi
