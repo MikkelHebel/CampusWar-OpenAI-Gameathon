@@ -49,7 +49,6 @@ html:has(.match-page), .match-page { height: 100%; overflow: hidden; }
   .match-bar { top: max(6px, env(safe-area-inset-top)); left: max(6px, env(safe-area-inset-left)); right: max(6px, env(safe-area-inset-right)); }
   .game-title { gap: 6px; padding-right: 8px; }
   .game-title h1 { font-size: 16px; }
-  #botCount { display: none; }
   .game-scores { gap: 2px 3px; padding: 5px 6px; }
   .mascot-duel img { width: 23px; }
   .score-side span { font-size: 8px; }

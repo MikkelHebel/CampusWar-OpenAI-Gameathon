@@ -29,7 +29,7 @@ function fixture() {
 test('the first authoritative snapshot loads in place and repeat clicks predict up to eight more tiles', () => {
   const {board, display, initial} = fixture();
   assert.equal(board.predict(click(51), 1), false);
-  assert.equal(board.applyFrame({state:Buffer.from(initial).toString('base64'), me:{team:1}}), true);
+  assert.equal(board.applyFrame({state:Buffer.from(initial).toString('base64'), me:{team:1,soldiers:24,expansionLimit:8}}), true);
   assert.deepEqual(display, initial);
   const first = click(51);
   const second = click(51);
@@ -49,7 +49,7 @@ test('the first authoritative snapshot loads in place and repeat clicks predict 
 
 test('a competing authoritative claim wins and invalidates the disconnected path', () => {
   const {board, display, initial} = fixture();
-  board.applyFrame({state:initial, me:{team:1}});
+  board.applyFrame({state:initial, me:{team:1,soldiers:24,expansionLimit:8}});
   const first = click(51);
   const second = click(50);
   board.predict(first, 1);
@@ -65,7 +65,7 @@ test('a competing authoritative claim wins and invalidates the disconnected path
 
 test('if an earlier click is rejected, a queued click can only advance from the confirmed front', () => {
   const {board, display, initial} = fixture();
-  board.applyFrame({state:initial, me:{team:1}});
+  board.applyFrame({state:initial, me:{team:1,soldiers:24,expansionLimit:8}});
   const first = click(48);
   const second = click(48);
   board.predict(first, 1);
@@ -78,7 +78,7 @@ test('if an earlier click is rejected, a queued click can only advance from the 
 
 test('an unrelated delta patches packed state without replaying pending claims', () => {
   const {board, display, initial, calls} = fixture();
-  board.applyFrame({state:initial, team:1});
+  board.applyFrame({state:initial, me:{team:1,soldiers:24,expansionLimit:8}});
   const move = click(45);
   board.predict(move, 1);
   assert.equal(calls(), 1);
@@ -91,13 +91,13 @@ test('an unrelated delta patches packed state without replaying pending claims',
 
 test('a reconnect snapshot or intervening rebase cannot replay an already observed click', () => {
   const {board, display, initial} = fixture();
-  board.applyFrame({state:initial, me:{team:1}});
+  board.applyFrame({state:initial, me:{team:1,soldiers:24,expansionLimit:8}});
   const first = click(52);
   board.predict(first, 1);
   board.applyFrame({tiles:claims(1,8)});
   const snapshot = initial.slice();
   snapshot.fill(1,1,9);
-  board.applyFrame({state:snapshot, me:{team:1}});
+  board.applyFrame({state:snapshot, me:{team:1,soldiers:24,expansionLimit:8}});
   assert.deepEqual(display,snapshot);
   assert.equal(board.applyFrame({}, [first]), false);
   assert.equal(board.predict(click(52),1), true);
@@ -107,13 +107,13 @@ test('a reconnect snapshot or intervening rebase cannot replay an already observ
 
 test('membership loss and closure clear local guesses and reject late predictions', () => {
   const {board, display, initial} = fixture();
-  board.applyFrame({state:initial, me:{team:1}});
+  board.applyFrame({state:initial, me:{team:1,soldiers:24,expansionLimit:8}});
   board.predict(click(52), 1);
   assert.equal(board.applyFrame({me:null}), true);
   assert.deepEqual(display,initial);
   assert.equal(board.predict(click(52), 1), false);
 
-  board.applyFrame({me:{team:2}});
+  board.applyFrame({me:{team:2,soldiers:24,expansionLimit:8}});
   assert.equal(board.predict(click(10),2), true);
   assert.equal(display[55], 2);
   assert.equal(board.applyFrame({closed:true}), true);
@@ -144,4 +144,13 @@ test('guest practice paints a snapshot once, then only changed tiles for claims 
   assert.equal(launch.tiles.length, 3);
   board.applyFrame(launch);
   assert.equal(Buffer.from(display).toString('base64'), practice.game.save().board);
+});
+
+test('rapid clicks reserve the available soldiers before confirmation', () => {
+  const {board,display,initial}=fixture();
+  board.applyFrame({state:initial,me:{team:1,soldiers:10,expansionLimit:8}});
+  assert.equal(board.predict(click(40),1),true);
+  assert.equal(board.predict(click(40),1),true);
+  assert.equal(board.predict(click(40),1),false);
+  assert.equal(display.filter(owner=>owner===1).length,11);
 });

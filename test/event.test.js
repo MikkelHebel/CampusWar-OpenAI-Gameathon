@@ -44,6 +44,7 @@ test('crate cooldown, placement, upgrading and player inventory survive a reload
 test('asset effects support production, spending, gifting, supply collection and ranged disruption',()=>{
  const g=new EventGame(spec,tiles,start);
  for(const [id,team] of [['a',1],['b',1],['c',2]])g.act(id,id,{type:'join',team},start);
+ const beforeGift=g.people.b.soldiers;
  const p=g.people.a;p.crates=[0,1,0,0];const own=g.world.grid.state.map(v=>v&4095);
  const held=[];own.forEach((o,t)=>{if(o===1)held.push(t);});
  for(const [i,kind] of ['Factory','Auto Collect','Gift','Missile Silo'].entries()){
@@ -52,10 +53,25 @@ test('asset effects support production, spending, gifting, supply collection and
  const d=g.depots[0];g.world.grid.setOwner(d.tile,1);g.tick(start+1000);
  assert.ok(p.soldiers>=1);assert.ok(p.crates.length);
  assert.equal(g.act('a','a',{type:'recruit'},start+1000),'');
- assert.equal(g.act('a','a',{type:'gift',to:'b',money:0,soldiers:3},start+1000),'');assert.equal(g.people.b.soldiers,3);
+ assert.equal(g.act('a','a',{type:'gift',to:'b',money:0,soldiers:3},start+1000),'');assert.equal(g.people.b.soldiers,beforeGift+3);
  assert.ok(g.act('a','a',{type:'gift',to:'c',money:0,soldiers:1},start));
  const enemy=g.world.grid.neighbors(spec.homes[1]).find(t=>g.world.grid.owner(t)===2);
  assert.equal(g.act('a','a',{type:'launch',from:held[3],tile:enemy},start),'');assert.equal(g.world.grid.owner(enemy),0);
  assert.ok(g.act('a','a',{type:'launch',from:held[3],tile:enemy},start));assert.equal(g.world.grid.owner(spec.homes[1]),2);
  const scores=g.scores().slice(1);assert.ok(Math.min(...scores)>=.9*Math.max(...scores));
+});
+
+test('only reachable captures are charged and an empty army cannot expand',()=>{
+ const lane={width:26,height:1,homes:[0,25],depots:[],landmarks:[]};
+ const game=new EventGame(lane,new Uint8Array(26).fill(128),start);
+ game.act('p','Player',{type:'join',team:1},start);
+ const p=game.people.p;
+ assert.equal(p.soldiers,16);
+ const click=tile=>game.act('p','Player',{type:'click',tile},start);
+ click(25);assert.equal(p.soldiers,16);
+ click(12);assert.equal(p.soldiers,14); // Only two neutral tiles on this board.
+ p.soldiers=0;
+ const before=game.save().board;
+ assert.match(click(14),/soldiers/);
+ assert.equal(game.save().board,before);
 });

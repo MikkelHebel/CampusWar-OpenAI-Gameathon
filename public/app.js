@@ -46,7 +46,6 @@ for(let i=1;i<=2;i++){
 }
 function status(label,live){$('connection').textContent=label;document.body.classList.toggle('connected',live);for(const b of $('teams').children)b.disabled=!live;}
 function scoreboard(m){
-  $('botCount').textContent=m.bots ? (m.bots[1]+m.bots[2])+' bots' : '';
   $('wCount').textContent=m.counts[1].toLocaleString()+' tiles';$('bCount').textContent=m.counts[2].toLocaleString()+' tiles';
   $('wm').style.width=(100*m.counts[1]/atlas.landCount)+'%';$('bm').style.width=(100*m.counts[2]/atlas.landCount)+'%';
   $('neutralCount').textContent=(atlas.landCount-m.counts[1]-m.counts[2]).toLocaleString()+' neutral land tiles';

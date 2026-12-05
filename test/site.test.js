@@ -65,7 +65,8 @@ test('the front page is a lobby and both match URLs open a dedicated battlefield
    assert.match(match,/href="\/game.css"/);
    assert.match(match,/src="\/site-client.js"/);
    assert.match(match,/<aside id="command"/);
-   assert.match(match,/<dialog id="mapMenu"[\s\S]*?id="audio-controls"/);
+   assert.doesNotMatch(match,/id="(?:mapMenu|keyboardMenu|botCount)"/);
+   assert.match(match,/<dialog id="guide"[\s\S]*?id="audio-controls"/);
    assert.doesNotMatch(match,/name="team"|src="\/lobby.js"/);
  }
  for(const asset of ['lobby.js','launch.js','lobby.css','site-client.js','game.css','tutorial.js','goose.svg','bear.svg','practice/practice.js']){

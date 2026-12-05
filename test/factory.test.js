@@ -16,6 +16,7 @@ function fixture(tier = 0) {
   const id = '1-0';
   const player = game.people[id];
   const tile = spec.homes[0] + 1;
+  player.soldiers=0;
   player.crates.push(tier);
   assert.equal(game.act(id, 'Player', { type: 'build', kind: 'Factory', tile }, start), '');
   return { game, player, id, tile };
@@ -46,8 +47,8 @@ test('factory production follows elapsed whole seconds under uneven polling and 
 
 test('rare factory boosts successive clicks without a cooldown, using only the soldiers actually needed', () => {
   const { game, id, player } = fixture(2);
-  player.soldiers = 6;
-  for (const [gained, remaining] of [[12, 2], [10, 0], [8, 0]]) {
+  player.soldiers = 18;
+  for (const [gained, remaining] of [[12, 6], [6, 0], [0, 0]]) {
     const before = game.world.counts[1];
     game.act(id, 'Player', { type: 'click', tile: neutralFront(game) }, start);
     assert.equal(game.world.counts[1] - before, gained);
@@ -59,6 +60,7 @@ test('a player receives a depot reward found along a neutral area route', () => 
   const { game, id, player } = fixture();
   const grid = game.world.grid;
   const target = neutralFront(game);
+  player.soldiers=8;
   const route = Array.from({length:7}, (_, i) => target - i * spec.width);
   const depotTile = route.find(tile => grid.playable(tile) && tile !== target && !grid.owner(tile));
   assert.ok(Number.isInteger(depotTile));
@@ -86,14 +88,14 @@ test('upgrades increase output and click power; loss of the factory suspends bot
   game.tick(start + 2000);
   assert.equal(player.soldiers, 3);
   game.act(id, 'Player', {type:'click',tile:neutralFront(game)},start + 2000);
-  assert.equal(player.soldiers, 2);
+  assert.equal(player.soldiers, 0);
   setOwner(1);
   game.tick(start + 3000);
-  assert.equal(player.soldiers, 5);
+  assert.equal(player.soldiers, 3);
   game.act(id, 'Player', {type:'click',tile:neutralFront(game)},start + 3000);
-  assert.equal(player.soldiers, 2);
+  assert.equal(player.soldiers, 0);
   game.act(id, 'Player', {type:'click',tile:spec.homes[1]},start + 3000);
-  assert.equal(player.soldiers, 2);
+  assert.equal(player.soldiers, 0);
 });
 
 test('soldiers finish the clicked enemy tile first and collect a depot reached during the same expansion', () => {
@@ -105,7 +107,7 @@ test('soldiers finish the clicked enemy tile first and collect a depot reached d
   const depotTile = grid.neighbors(target).find(n => grid.playable(n) && !grid.owner(n));
   assert.ok(Number.isInteger(depotTile));
   game.depots = [{tile:depotTile, ready:0}];
-  player.soldiers = 3;
+  player.soldiers = 4;
   game.act(id, 'Player', {type:'click',tile:target}, start);
   assert.equal(grid.owner(target), 1);
   assert.equal(grid.owner(depotTile), 1);

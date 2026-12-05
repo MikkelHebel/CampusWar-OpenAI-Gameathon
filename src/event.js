@@ -123,13 +123,16 @@ export class EventGame {
   reinforcementBudget(id){
     const player=this.people[id], grid=this.world.grid;
     if(!player.soldiers)return 0;
-    let power=1; // Recruited or gifted soldiers can reinforce without a factory.
+    let power=0; // Factories increase the base size of an expansion order.
     for(const [at,asset] of Object.entries(this.buildings)){
       if(asset.kind==='Factory'&&asset.player===id&&grid.owner(+at)===player.team){
         power=Math.max(power,asset.level);
       }
     }
     return Math.min(power,player.soldiers);
+  }
+  expansionLimit(id){
+    return Math.min(this.people[id].soldiers,neutralClaimSize+this.reinforcementBudget(id));
   }
   reinforce(id,origin,now){
     const player=this.people[id], grid=this.world.grid;
@@ -188,7 +191,7 @@ export class EventGame {
     let p=this.people[id];
     if(a.type==='join'){
       if(![1,2].includes(a.team))return 'Choose a campus';
-      if(!p)this.people[id]={team:a.team,name,money:0,soldiers:0,crates:[],seen:now};
+      if(!p)this.people[id]={team:a.team,name,money:0,soldiers:2*neutralClaimSize,crates:[],seen:now};
       else if(p.team!==a.team)return 'Your campus is already set';
       return '';
     }
@@ -200,17 +203,21 @@ export class EventGame {
       const depot=this.depots.find(d=>d.tile===t);
       if(depot&&this.award(p,depot,now))return '';
       const owner=g.owner(t);
+      if(owner!==p.team && !p.soldiers)return 'Out of soldiers. Recruit at the Command post.';
       if(!owner){
-        const captured=this.world.captureArea(p.team,t,neutralClaimSize+this.reinforcementBudget(id));
-        const spent=captured.length-neutralClaimSize;
-        if(spent>0)p.soldiers-=spent;
+        const limit=this.expansionLimit(id);
+        const captured=this.world.captureArea(p.team,t,limit);
+        p.soldiers-=captured.length;
         for(const readyDepot of this.depots){
           if(captured.includes(readyDepot.tile))this.award(p,readyDepot,now);
         }
         return '';
       }
       if(!this.world.click(p.team,t))return '';
-      if(p.soldiers>0&&owner!==p.team)this.reinforce(id,t,now);
+      if(owner!==p.team){
+        p.soldiers--;
+        if(p.soldiers)this.reinforce(id,t,now);
+      }
       if(depot)this.award(p,depot,now);
       return '';
     }

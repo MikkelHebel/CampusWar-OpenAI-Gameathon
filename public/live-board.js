@@ -15,24 +15,38 @@ export class LiveBoard {
   #display;
   #authority;
   #team;
+  #soldiers=0;
+  #expansionLimit=0;
   #closed = false;
   #pending = new Map();
   #predicted = new Map();
 
-  constructor(spec, terrain, display, World) {
+  constructor(spec, terrain, display, World, onClaim) {
     if (!(display instanceof Uint8Array) || display.length !== terrain.length) {
       throw new RangeError('The display board must match the terrain.');
     }
+    this.onClaim=onClaim;
     this.#display = display;
     this.#world = new World(spec, terrain, 0);
   }
 
   predict(action, team) {
-    if (!this.#authority || this.#closed || action?.type !== 'click' ||
+    if (!this.#authority || this.#closed || !['click','gift'].includes(action?.type) ||
         (team !== 1 && team !== 2) || (this.#team !== undefined && this.#team !== team) ||
         this.#pending.has(action)) return false;
     const move = {action, team, tiles: [], observed: false};
+    let available=this.#soldiers;
+    for(const pending of this.#pending.values())available-=pending.reserved;
+    // An attack can spend reinforcements and a gift can transfer soldiers.
+    // Wait for their receipt before previewing another paid expansion.
+    if(action.type==='gift'||(this.#display[action.tile]&3)===3-team){
+      this.#pending.set(action,{...move,observed:true,reserved:Math.max(0,available)});
+      return false;
+    }
+    if(available<=0)return false;
+    move.limit=Math.min(available,this.#expansionLimit);
     if (!this.#preview(move)) return false;
+    move.limit=move.reserved=move.tiles.length;
     this.#pending.set(action, move);
     return true;
   }
@@ -41,6 +55,10 @@ export class LiveBoard {
     const snapshot = frame.state === undefined ? null : decodeSnapshot(frame.state);
     if (snapshot && snapshot.length !== this.#display.length) {
       throw new RangeError('The board snapshot must match the terrain.');
+    }
+    if (frame.me !== undefined){
+      this.#soldiers=frame.me?.soldiers??0;
+      this.#expansionLimit=frame.me?.expansionLimit??0;
     }
     if (frame.me !== undefined) this.#team = frame.me?.team ?? 0;
     else if (frame.team !== undefined) this.#team = frame.team;
@@ -119,11 +137,12 @@ export class LiveBoard {
   #preview(move) {
     // A matching authoritative claim can arrive ahead of its acknowledgment.
     // Wait for settlement rather than applying that same click a second time.
-    move.tiles = move.observed ? [] : this.#world.captureArea(move.team, move.action.tile);
+    move.tiles = move.observed ? [] : this.#world.captureArea(move.team, move.action.tile,move.limit);
     this.#world.dirty.clear();
     for (const tile of move.tiles) {
       this.#predicted.set(tile, move);
       this.#display[tile] = move.team;
+      this.onClaim?.(tile,move.team);
     }
     return move.tiles.length > 0;
   }
@@ -135,6 +154,7 @@ export class LiveBoard {
     const oldOwner = before & 3;
     this.#display[tile] = packed;
     if (owner !== oldOwner) {
+      if(owner)this.onClaim?.(tile,owner,oldOwner);
       const world = this.#world;
       world.grid.setOwner(tile, owner);
       if (oldOwner === 1 || oldOwner === 2) world.counts[oldOwner]--;

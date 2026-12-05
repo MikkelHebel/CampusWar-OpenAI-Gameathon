@@ -20,7 +20,7 @@ if(!isPractice){
  document.title=matchName+' · CampusWar';
 }
 $('backLobby').href=$('chooseCampus').href=lobbyPath;
-const canvas=$('atlas'), mapMenu=$('mapMenu');
+const canvas=$('atlas');
 const setMusicScene=mountAudio($('audio-controls'));
 const confirmEffects=matchEffects(playActionEffects);
 let unlocked,matchClosed=false;
@@ -33,27 +33,6 @@ for(const event of ['pointerdown','pointerup','keydown']){
  document.addEventListener(event,e=>{if(e.isTrusted)unlocked=unlockEffects();},{capture:true,passive:true});
 }
 updateMusic();
-let refreshPanels=()=>{};
-function openMapMenu(){
- if(!document.querySelector('dialog[open]')){mapMenu.showModal();refreshPanels();}
-}
-function returnToMap(){
- document.querySelector('dialog[open]')?.close();
- canvas.focus({preventScroll:true});
-}
-$('keyboardMenu').onclick=openMapMenu;
-canvas.addEventListener('contextmenu',event=>{
- event.preventDefault();
- openMapMenu();
-});
-document.addEventListener('keydown',event=>{
- if(event.repeat||event.altKey||event.ctrlKey||event.metaKey||event.target.closest?.('input, select, textarea'))return;
- const menuKey=event.key.toLowerCase()==='m'||event.key==='ContextMenu'||(event.shiftKey&&event.key==='F10');
- if(!menuKey)return;
- event.preventDefault();
- if(document.querySelector('dialog[open]'))returnToMap();
- else openMapMenu();
-});
 for(const dialog of document.querySelectorAll('dialog')){
  dialog.addEventListener('close',()=>{
   if(!document.querySelector('dialog[open]'))canvas.focus({preventScroll:true});
@@ -80,7 +59,6 @@ function displayMessage(text){
  message.textContent=text;message.hidden=false;
  messageTimer=setTimeout(()=>{message.hidden=true;},6000);
 
- $('menuMessage').textContent=text;
 }
 
 async function startBattle(){
@@ -174,10 +152,9 @@ function receive(frame,settled=[],error=''){
  if(error||frame?.error)note(error||frame.error);
  else if(settled.some(a=>a.type!=='click'))note('Action applied.');
 }
-refreshPanels=()=>{
+function refreshPanels(){
  if(!view)return;
  const m=view;
- $('botCount').textContent=(m.bots[1]+m.bots[2])+' bots';
  $('command').dataset.campus=names[atlas.team].toLowerCase();
  const winner=m.scores[1]===m.scores[2]?'Tie':names[m.scores[1]>m.scores[2]?1:2]+' wins';
  if(!isPractice)eventLabel.textContent=m.closed?'Final score · '+winner+' · Waterloo '+m.scores[1]+' — Berkeley '+m.scores[2]:(sunlit?'Sunlit Quad':'Campus event')+' · Ends Dec 5 at 10:00 p.m. Toronto time';
@@ -191,7 +168,7 @@ refreshPanels=()=>{
   const prev=$('recipient').value;$('recipient').replaceChildren(...m.teammates.map(p=>new Option(p.name,p.id)));
   if(m.teammates.some(p=>p.id===prev))$('recipient').value=prev;
  }
-};
+}
 const getImage=async url=>{
  const image=new Image();image.src=url;await image.decode();return image;
 };
@@ -201,13 +178,13 @@ const [terrain,image,models]=await Promise.all([
  getImage(spec.buildingKinds?dataPath+'building-rarities.webp':'/sunlit-buildings.webp')
 ]);
 const bytes=new Uint8Array(terrain);
-atlas=new Atlas(canvas,spec,bytes,image,tileClick);atlas.models=models;atlas.onMenu=openMapMenu;
-liveBoard=new LiveBoard(spec,bytes,atlas.state,World);
+atlas=new Atlas(canvas,spec,bytes,image,tileClick);atlas.models=models;
+liveBoard=new LiveBoard(spec,bytes,atlas.state,World,(tile,team,oldOwner)=>atlas.animateClaim(tile,team,oldOwner));
 for(const [button,move] of [
  ['zoomIn',()=>atlas.scale(1.4)],['zoomOut',()=>atlas.scale(1/1.4)],
  ['fit',()=>atlas.fit()],['front',()=>atlas.focus(atlas.team)]
 ]){
- $(button).onclick=()=>{move();returnToMap();};
+ $(button).onclick=()=>{move();canvas.focus({preventScroll:true});};
 }
 $('focus').onclick=()=>{atlas.focus(atlas.team);$('atlas').focus({preventScroll:true});};
 if(spec.buildingKinds){
@@ -251,6 +228,5 @@ if(isPractice){
 startBattle().catch(error=>{
  $('connection').textContent='Map unavailable';
  displayMessage('Could not load the map. Reload to reconnect.');
- openMapMenu();
  console.error(error);
 });

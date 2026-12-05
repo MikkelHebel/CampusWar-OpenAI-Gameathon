@@ -15,7 +15,7 @@ export function eventView(game, board, id, now) {
       tile: Number(tile), kind: building.kind, level: building.level,
       rarity: building.rarity ?? 0, ready: building.ready, mine: building.player === id
     })),
-    me: me ? { team: me.team, money: me.money, soldiers: me.soldiers, crates: me.crates } : null,
+    me: me ? { team: me.team, money: me.money, soldiers: me.soldiers, expansionLimit: game.expansionLimit(id), crates: me.crates } : null,
     teammates: me ? Object.entries(game.people)
       .filter(([key, player]) => key !== id && player.team === me.team)
       .map(([key, player]) => ({ id: key, name: player.name })) : []

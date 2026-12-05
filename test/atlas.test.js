@@ -165,3 +165,23 @@ test('the overview reuses territory pixels across camera draws and clears releas
   assert.deepEqual(rgba(1,1),[0,0,0,0]);
   assert.deepEqual(rgba(4,4),[118,189,255,255]);
 });
+
+test('claim transitions ease between frames and respect reduced motion',t=>{
+  const {atlas}=setup();
+  const tile=333;
+  let now=0;
+  t.mock.method(performance,'now',()=>now);
+  Object.assign(atlas,{claims:new Map(),reducedMotion:{matches:false},relief:{naturalWidth:100,naturalHeight:80}});
+  atlas.state[tile]=1;
+  const widths=[];
+  const ctx={save(){},restore(){},drawImage(){},fillRect(x,y,w){widths.push(w);}};
+  atlas.animateClaim(tile,1);
+  now=50;atlas.drawClaims(ctx,20,20);
+  now=110;atlas.drawClaims(ctx,20,20);
+  assert.ok(widths[0]>0 && widths[0]<widths[1] && widths[1]<20);
+  now=300;atlas.drawClaims(ctx,20,20);
+  assert.equal(atlas.claims.size,0);
+  atlas.reducedMotion.matches=true;
+  atlas.animateClaim(tile,1);
+  assert.equal(atlas.claims.size,0);
+});
