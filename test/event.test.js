@@ -5,6 +5,18 @@ import fs from 'node:fs';
 const spec=JSON.parse(fs.readFileSync(new URL('../public/map.json',import.meta.url)));
 const tiles=fs.readFileSync(new URL('../public/terrain.bin',import.meta.url));
 const start=deadline-100000;
+test('sound receipts follow each resolved order in a mixed batch',()=>{
+  const lane={width:26,height:1,homes:[0,25],depots:[],landmarks:[]};
+  const game=new EventGame(lane,new Uint8Array(26).fill(128),start);
+  game.act('p','Player',{type:'join',team:1},start);
+  const click=tile=>({type:'click',tile});
+  const result=game.applyActions('p','Player',[
+    click(0),click(12),click(14),click(14),click(14),{type:'recruit'},click(-1)
+  ],start);
+  assert.deepEqual(result.cues,[null,'claim','contest','contest','claim',null,null]);
+  assert.equal(result.error,'Choose land');
+});
+
 test('one event closes at exactly 10 pm Toronto; all actions and bot ticks freeze',()=>{
  assert.equal(new Date(deadline).toISOString(),'2026-12-06T03:00:00.000Z');
  const g=new EventGame(spec,tiles,start);g.act('p','Player',{type:'join',team:1},start);

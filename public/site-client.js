@@ -5,6 +5,7 @@ import {World} from '/practice/world.js';
 import {modelNames} from './sunlit.js';
 import {setupMonumentGuide} from './monuments.js';
 import {setupMascotBriefing} from './tutorial.js';
+import {GameAudio} from './game-audio.js';
 const $=id=>document.getElementById(id);
 const sunlit=location.pathname==='/sunlit';
 const lobbyPath=sunlit?'/':'/?world=classic';
@@ -17,6 +18,7 @@ $('matchTitle').textContent=matchName;
 document.title=matchName+' · CampusWar';
 $('backLobby').href=$('chooseCampus').href=lobbyPath;
 const canvas=$('atlas'), mapMenu=$('mapMenu');
+const audio=new GameAudio($('soundEffects'));
 let refreshPanels=()=>{};
 function openMapMenu(){
  if(!document.querySelector('dialog[open]')){mapMenu.showModal();refreshPanels();}
@@ -99,7 +101,7 @@ $('fire').onclick=()=>selectMode('silo','Click one of your missile silos.');
 $('send').onclick=()=>action({type:'gift',to:$('recipient').value,money:$('credits').valueAsNumber,soldiers:$('troops').valueAsNumber});
 function action(a){
  if(!view?.me||view.closed)return;
- if(practice){receive(practice.update([a]));return;}
+ if(practice){receive(practice.update([a]),[a]);return;}
  if(!matchSocket?.submit(a)){note('Waiting for a live connection.');return;}
  if(liveBoard.predict(a,view.me.team))atlas.queueDraw();
 }
@@ -111,13 +113,14 @@ function tileClick(tile){
 const eventLabel=$('eventStatus');
 let lastObjects='';
 function receive(frame,settled=[],error=''){
+ audio.confirm(frame,settled);
  const changed=liveBoard.applyFrame(frame??{},settled);
  let redraw=changed;
  if(frame){
   const wasTeam=atlas.team;
   view={...view,...frame};
   // Keep the encoded wire board out of subsequent UI updates.
-  delete view.state;delete view.tiles;
+  delete view.state;delete view.tiles;delete view.cues;
   atlas.team=view.me?.team||0;
   const objects=[...view.depots.map(d=>({tile:d.tile,depot:true,ready:d.ready<=view.now,name:d.ready<=view.now?'Ready crate':'Refilling depot'})),
    ...view.buildings.map(b=>({tile:b.tile,kind:b.kind,rarity:b.rarity,name:b.kind+' · level '+b.level}))];

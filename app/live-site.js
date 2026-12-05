@@ -41,15 +41,18 @@ async function advanceMatch(env,{spec,terrain,table,key},{id,name},cmd){
     const now=Date.now(),closed=now>=deadline;
     const persisted=row?JSON.parse(row.state):null;
     const game=new EventGame(spec,terrain,now,persisted);
-    let changed=game.tick(now),lastError='';
+    let changed=game.tick(now),lastError='',cues;
     const player=game.people[id];
     if(player&&!closed&&now-player.seen>=10000){player.seen=now;changed=true;}
     if(cmd&&!closed){
       const prev=player?.sessions?.[cmd.session];
-      if(prev&&cmd.seq<=prev.seq){lastError=prev.error;}
+      if(prev&&cmd.seq<=prev.seq){
+        lastError=prev.error;
+        if(cmd.seq===prev.seq)cues=prev.cues;
+      }
       else{
-        for(const a of cmd.actions){const e=game.act(id,name,a,now);if(e)lastError=e;}
-        const p=game.people[id];if(p){p.sessions??={};p.sessions[cmd.session]={seq:cmd.seq,error:lastError};}
+        ({error:lastError,cues}=game.applyActions(id,name,cmd.actions,now));
+        const p=game.people[id];if(p){p.sessions??={};p.sessions[cmd.session]={seq:cmd.seq,error:lastError,cues};}
         changed=true;
       }
     }
@@ -62,7 +65,7 @@ async function advanceMatch(env,{spec,terrain,table,key},{id,name},cmd){
       if(!result.meta.changes)continue;
       revision++;
     }
-    return {game,board:(saved??persisted??game.save()).board,revision,now,error:closed&&cmd?'Match finished':lastError};
+    return {game,board:(saved??persisted??game.save()).board,revision,now,cues,error:closed&&cmd?'Match finished':lastError};
   }
   return null;
 }
@@ -101,7 +104,7 @@ function boardDelta(previous,next){
   return tiles;
 }
 
-function sendMatchFrame(peer,result,ack,error=''){
+function sendMatchFrame(peer,result,ack,error='',cues){
   const socket=peer.socket;
   if(socket.readyState!==1)return false;
   if(socket.bufferedAmount>sendBufferLimit){
@@ -115,6 +118,7 @@ function sendMatchFrame(peer,result,ack,error=''){
   const {state,...view}=matchView(result,peer.id);
   const frame=tiles?{...view,type:'delta',baseRevision:previous.revision,tiles,error,ack}:
     {...view,type:'snapshot',state,error,ack};
+  if(ack && cues)frame.cues=cues;
   try{socket.send(JSON.stringify(frame));}catch{
     // A Worker host may disallow pushes across request contexts. Leave this
     // connection's baseline intact and its own heartbeat will catch it up.
@@ -131,7 +135,7 @@ function publishMatch(env,match,result,origin,ack){
   result.version=previous?.revision===result.revision?previous.version:{revision:result.revision,board:result.board};
   if(newer||(result.revision===previous.revision&&result.now>=previous.now))group.latest=result;
   const latest=group.latest;
-  if(origin&&sendMatchFrame(origin,latest,ack,result.error))group.peers.add(origin);
+  if(origin&&sendMatchFrame(origin,latest,ack,result.error,result.cues))group.peers.add(origin);
   if(newer){
     for(const peer of group.peers){
       if(peer!==origin)sendMatchFrame(peer,latest);

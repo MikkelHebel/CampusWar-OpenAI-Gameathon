@@ -12,15 +12,11 @@ export class GuestPractice {
     const game = this.game;
     if (game.people.guest) game.people.guest.seen = now;
     game.tick(now);
-    let error = '';
-    for (const action of actions) {
-      const message = game.act('guest', 'Guest', action, now);
-      if (message) error = message;
-    }
+    const {error, cues} = game.applyActions('guest', 'Guest', actions, now);
     const frame = eventView(game, this.started ? undefined : game.save().board, 'guest', now);
     if (this.started) frame.tiles = Array.from(game.world.dirty, tile => [tile, game.world.packed(tile)]);
     this.started = true;
     game.world.dirty.clear();
-    return {...frame, practice: true, authenticated: false, error};
+    return {...frame, practice: true, authenticated: false, error, cues};
   }
 }

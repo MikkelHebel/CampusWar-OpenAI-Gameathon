@@ -156,6 +156,28 @@ export class EventGame {
       }
     }
   }
+  // Each entry describes the actual result of that player's order. Other
+  // players' turns and the bot tick run outside this batch.
+  applyActions(id,name,actions,now){
+    let error='';
+    const cues=actions.map(action=>{
+      const player=this.people[id];
+      const before=action?.type==='click' && player && this.world.grid.playable(action.tile) && {
+        land:this.world.counts[player.team],
+        crates:player.crates.length,
+        tile:this.world.packed(action.tile)
+      };
+      const message=this.act(id,name,action,now);
+      if(message){error=message;return null;}
+      if(action.type==='join')return null;
+      if(!before)return action.type;
+      if(player.crates.length>before.crates)return 'reward';
+      if(this.world.counts[player.team]>before.land)return 'claim';
+      if(this.world.packed(action.tile)!==before.tile)return 'contest';
+      return null;
+    });
+    return {error,cues};
+  }
   act(id,name,a,now){
     if(now>=deadline)return 'Match finished';
     if(!a||typeof a!=='object')return 'Invalid action';

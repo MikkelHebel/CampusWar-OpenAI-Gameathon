@@ -21,7 +21,7 @@ Build with `npm run build`. Apply the repository's Drizzle migrations to the Sit
 
 ## Play
 
-Click a neutral area to expand toward it from your closest connected border. An order claims up to eight tiles, and available soldiers can extend it. Water and enemy territory block the route. Contested enemy tiles still take three net attacks to flip. Press **M**, right-click, or touch and hold the map to open match controls. The menu contains the command post, scores, landmarks, zoom controls and a link back to the lobby.
+Click a neutral area to expand toward it from your closest connected border. An order claims up to eight tiles, and available soldiers can extend it. Water and enemy territory block the route. Contested enemy tiles still take three net attacks to flip. Press **M**, right-click, or touch and hold the map to open match controls. The menu contains the command post, scores, landmarks, zoom controls and a link back to the lobby. Use **Sound effects** there to mute or enable audio. The setting carries over between live matches and guest practice on the same browser.
 
 ### Crates and buildings
 
