@@ -1,5 +1,7 @@
 # CampusWar
 
+[Open CampusWar on ChatGPT Sites](https://gameathon.mikkelhebelv2.chatgpt.site/)
+
 One live Waterloo–Berkeley territory match for the December 5, 2026 Gameathon. The match closes at 10 p.m. America/Toronto (03:00 UTC on December 6). A signed-in player selects a campus once. Spectators can watch the same board before joining and after the event closes.
 
 ## Run locally
