@@ -63,9 +63,8 @@ export class Atlas {
   at(clientX,clientY) {
     const r=this.canvas.getBoundingClientRect();
     const lx=clientX-r.left-this.left,ly=clientY-r.top-this.top;
-    // At overview scales the landmark sprites offer a usable touch target.
-    // At tactical scales the exact tile beneath the pointer wins instead.
-    if(Math.min(this.cellX,this.cellY)<8){
+    // Landmark sprites are touch targets in the fit view and at small tile sizes.
+    if(this.zoom===1||Math.min(this.cellX,this.cellY)<8){
       const landmark=this.monumentHits?.findLast(({box:[l,t,r,b]})=>lx>=l&&lx<r&&ly>=t&&ly<b);
       if(landmark)return landmark.tile;
     }

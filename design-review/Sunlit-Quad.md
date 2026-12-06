@@ -27,6 +27,8 @@ python design-review/tools/package-sunlit.py /tmp/campuswar-sunlit-renders desig
 
 The front page is the lobby for the 15,000-tile Sunlit Quad event. Players choose a campus there and enter a fullscreen map at `/sunlit`. The map has a separate saved board so the classic event keeps its territory and results.
 
+The live map also shows logo markers for Apple Park, NVIDIA, and Velocity. They award 8 points each to the campus holding their tile.
+
 The live coastline and lakes use Natural Earth 1:50m country and lake vectors. The Albers equal-area projection keeps the continent and its islands in proportion. Greenland and other disconnected islands are scenery, so the 15,000 playable tiles form one connected mainland.
 
 The live board uses three buildable types, Factory, Hospital, and Missile Silo. Each has Common, Uncommon, Rare, Epic, and Legendary art. Upgrades retain the highest rarity used for that building.
