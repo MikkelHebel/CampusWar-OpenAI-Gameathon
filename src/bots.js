@@ -84,14 +84,15 @@ export function advanceOutposts(game, roster, now, protectedTiles, intervalScale
   }
   const due=roster.units.filter(bot=>!bot.defeated&&bot.next<=now);
   if(!due.length)return changed;
-  const scores=game.territoryScores();
-  const trailing=scores[1]<scores[2]?1:2;
-  const assist=Math.abs(scores[1]-scores[2])>=Math.max(4,Math.ceil((scores[1]+scores[2])*.055));
-  const settled=world.counts[1]+world.counts[2]>=world.land*.9;
   const depots=new Map(game.depots.map(d=>[d.tile,d]));
   const named=new Set(roster.units.map(bot=>bot.tile));
   const built=new Map(Object.entries(game.buildings).map(([tile,b])=>[b.player,{tile:Number(tile),level:b.level}]));
   for(const bot of due){
+    // A previous outpost in this tick may have taken a landmark or crossed the 90% fill threshold.
+    const scores=game.territoryScores();
+    const trailing=scores[1]<scores[2]?1:2;
+    const assist=Math.abs(scores[1]-scores[2])>=Math.max(4,Math.ceil((scores[1]+scores[2])*.055));
+    const settled=world.counts[1]+world.counts[2]>=world.land*.9;
     changed=true;
     bot.next=now+(assist?(bot.team===trailing?5000:7000):6000)*intervalScale;
     // Expand around the outpost along the edges of its own captured tiles.
