@@ -46,6 +46,19 @@ test('opening bots stagger their first claim and advance only one tile per turn'
  game.tick(start+7000);assert.deepEqual(game.world.counts,[0,14,13]);
 });
 
+test('the director increases the trailing bot’s pace and stops before the final score',()=>{
+ const game=new EventGame(timedLane,timedTerrain,start);
+ game.act('p','Player',{type:'join',team:1},start);
+ game.world.captureArea(1,30,12);
+ const now=start+20000;
+ assert.deepEqual(game.scores(),game.territoryScores());
+ game.tick(now);
+ assert.deepEqual(game.botOpening.next.slice(1),[now+5000,now+3000]);
+ const before=game.world.counts.slice();
+ game.tick(deadline-15000);
+ assert.deepEqual(game.world.counts,before);
+});
+
 test('a rival tile changes hands only after timed hits and each one consumes a soldier',()=>{
  const spec={...timedLane,width:26,homes:[0,25],depots:[]};
  const game=new EventGame(spec,new Uint8Array(spec.width).fill(128),start);

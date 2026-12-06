@@ -5,12 +5,12 @@ export function botCounts(players) {
   return [0, Math.min(3,target-players[1]), Math.min(3,target-players[2])];
 }
 
-export function chooseBotTile(world, team, random, expandOnly = false) {
+export function chooseBotTile(world, team, random, expandOnly = false, protectedTiles = new Set()) {
   const grid = world.grid;
   const goal = world.homes[2-team];
   let bestTile = -1, bestScore = -Infinity;
   for (let t=0; t<grid.state.length; t++) {
-    if (!grid.playable(t) || world.homes.includes(t)) continue;
+    if (!grid.playable(t) || world.homes.includes(t) || protectedTiles.has(t)) continue;
     const owner = grid.owner(t);
     if (expandOnly && owner) continue;
     if (owner === team ? !world.progress[t] : !world.hasNeighbor(t,team)) continue;

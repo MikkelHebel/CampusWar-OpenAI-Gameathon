@@ -93,6 +93,7 @@ export class EventGame {
   }
   scores(){
     const s=this.territoryScores();
+    if(this.timedExpansion)return s;
     const floor=Math.ceil(Math.max(s[1],s[2])*.90);
     return [0,Math.max(floor,s[1]),Math.max(floor,s[2])];
   }
@@ -206,18 +207,28 @@ export class EventGame {
     return changed;
   }
   advanceOpeningBots(now){
+    if(deadline-now<=15000)return false;
     if(!this.botOpening){
       if(!Object.keys(this.people).length)return false;
       this.botOpening={start:now,next:[0,now+3000,now+5000],reserves:[0,1,1]};
       return true;
     }
+    const opening=now-this.botOpening.start<20000;
+    const scores=this.territoryScores();
+    const trailing=scores[1]<scores[2]?1:2;
+    const gap=scores[3-trailing]-scores[trailing];
+    const assisting=!opening && gap>=Math.max(4,Math.ceil((scores[1]+scores[2])*.055));
+    const taper=deadline-now<=60000?2:1;
+    if(this.botOpening.next.slice(1).every(next=>next>now))return false;
+    const protectedTiles=new Set(Object.values(this.people).flatMap(p=>p.claim?.tiles.slice(p.claim.index)??[]));
     let changed=false;
     for(const team of [1,2]){
       if(now<this.botOpening.next[team])continue;
-      this.botOpening.next[team]=now+botInterval;
+      const interval=assisting?(trailing===team?3000:5000):botInterval;
+      this.botOpening.next[team]=now+interval*taper;
       const reserves=this.botOpening.reserves??=[0,1,1];
       reserves[team]=Math.min(4,reserves[team]+1);
-      const tile=chooseBotTile(this.world,team,Math.random,now-this.botOpening.start<20000);
+      const tile=chooseBotTile(this.world,team,Math.random,opening,protectedTiles);
       if(tile>=0 && reserves[team] && this.world.click(team,tile))reserves[team]--;
       changed=true;
     }

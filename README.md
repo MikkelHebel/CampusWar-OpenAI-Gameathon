@@ -21,7 +21,7 @@ Build with `npm run build`. Apply the repository's Drizzle migrations to the Sit
 
 ## Play
 
-Click neutral land to send soldiers from your closest connected border. Each tile takes 400 ms and costs one soldier. You start with 16 soldiers and can send up to eight per order, with capacity for larger orders from factories. Your reserves replenish while you play, and controlling more land raises the reserve limit. An enemy tile takes several hits to capture. Water and opposing territory block a neutral route. A bot starts from each campus home after a short delay and advances one tile at a time. The lobby and match controls include separate switches for music and effects. Your browser remembers the effects setting. Music starts when you turn it on.
+Click neutral land to send soldiers from your closest connected border. Each tile takes 400 ms and costs one soldier. You start with 16 soldiers and can send up to eight per order, with capacity for larger orders from factories. Your reserves replenish while you play, and controlling more land raises the reserve limit. An enemy tile takes several hits to capture. Water and opposing territory block a neutral route. A bot starts from each campus home after a short delay and advances one tile at a time. The trailing side gets a modest increase in bot pace after the opening. Bots slow in the last minute and stop during the final 15 seconds. The lobby and match controls include separate switches for music and effects. Your browser remembers the effects setting. Music starts when you turn it on.
 
 ### Crates and buildings
 
@@ -41,7 +41,7 @@ Crate tiers are Common, Uncommon, Rare, Epic, and Legendary. Each tier doubles t
 
 Teams earn points from land and bonus points for holding real-world objectives placed at their North American locations. Monuments include Niagara Falls, the CN Tower, and the Golden Gate Bridge. Technology locations include NVIDIA, Apple Park, and Velocity, a Waterloo startup hub. Nearby locations can share a grid tile. The final score determines the winner, and equal scores result in a tie.
 
-The design brief called for a quick catch-up mechanism, with the trailing team staying within roughly 10% of the leader's score, and for bots to fill vacancies when a campus is understaffed. It treated the balancing rules as behind-the-scenes mechanics. The campus rally bonus raises the trailing score to at least 90% of the leader's points, depots claimed by a sufficiently trailing campus refill sooner, and both campuses get a bot that expands slowly from its home.
+The design brief called for a quick catch-up mechanism, with the trailing team staying within roughly 10% of the leader's score, and for bots to fill vacancies when a campus is understaffed. It treated the balancing rules as behind-the-scenes mechanics. The main scoreboard shows land and landmark points earned on the map. Depots claimed by a sufficiently trailing campus refill sooner.
 
 ## Audio
 
@@ -60,3 +60,7 @@ Run `npm test` for capture, progression, multiplayer, persistence, lobby routing
 On pushes to main, the CampusWar main release workflow tests the game and uploads a source ZIP pinned to that commit. The ZIP keeps the DB binding and omits the original Site project ID, so it can be used to create a separate ChatGPT Site. Its SOURCE_COMMIT lets the Site build identify the revision even outside a Git checkout.
 
 Create the new public Site from that release in ChatGPT Sites. For later releases, open the same new Site and publish its next saved version. Configure the GitHub Actions repository variable CAMPUSWAR_SITE_URL with its public HTTPS origin. The workflow checks /release.json against the main build and requests the public game state from /api/live. A successful check creates a GitHub deployment on the verified commit with the public URL. Verification runs after pushes, manually, and twice an hour. Publishing a Site version is a separate operation.
+
+## Prototypes
+
+The [supply drop lab](public/progression-lab.html) is a separate browser playtest for the choice and roll animation. Eric’s original audio and director patches, simulation scenarios, and balance notes live in [the handoff](eric-gameathon/README.md). The live 15,000-tile match uses the director ideas with the slower soldier-based rules above.

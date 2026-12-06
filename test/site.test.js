@@ -78,6 +78,12 @@ test('the front page is a lobby and both match URLs open a dedicated battlefield
  }
 });
 
+test('the supply drop lab is served independently of the live match',async()=>{
+ const response=await worker.fetch(new Request('https://campus.test/progression-lab.html'),{});
+ assert.equal(response.status,200);
+ assert.match(await response.text(),/Roll for a building/);
+});
+
 test('joining from the Sunlit lobby resumes the same 15,000-tile match and campus', async t => {
  t.mock.method(Date,'now',()=>deadline-60000);
  const DB=localDB();t.after(()=>DB.close());const env={DB};
