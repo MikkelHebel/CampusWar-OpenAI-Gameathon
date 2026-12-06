@@ -21,11 +21,13 @@ Build with `npm run build`. Apply the repository's Drizzle migrations to the Sit
 
 ## Play
 
-Click neutral land to send soldiers from your closest connected border. Each tile takes 400 ms and costs one soldier. You start with 16 soldiers and can send up to eight per order, with capacity for larger orders from factories. Your reserves replenish while you play, and controlling more land raises the reserve limit. An enemy tile takes several hits to capture. Water and opposing territory block a neutral route. A bot starts from each campus home after a short delay and advances one tile at a time. The trailing side gets a modest increase in bot pace after the opening. Bots slow in the last minute and stop during the final 15 seconds. The lobby and match controls include separate switches for music and effects. Your browser remembers the effects setting. Music starts when you turn it on.
+Click neutral land to send soldiers from your closest connected border. Each tile takes 400 ms and costs one soldier. You start with 16 soldiers and can send up to eight per order, with capacity for larger orders from factories. Your reserves replenish every 1.5 seconds while you play, and controlling more land raises the reserve limit. An enemy tile takes several hits to capture. Water and opposing territory block a neutral route. A bot starts from each campus home after a short delay and advances one tile at a time. The trailing side gets a modest increase in bot pace after the opening. Bots slow in the last minute and stop during the final 15 seconds. The lobby and match controls include separate switches for music and effects. Your browser remembers the effects setting. Music starts when you turn it on.
 
 ### Crates and buildings
 
-Capture a ready supply depot, or click a ready one on friendly land, to earn a crate and credits. Crates respawn at fixed depots after a cooldown. The progression choice is to spend the reward on a new building or bank it for an upgrade. Use Build and choose any vacant land tile, or use Upgrade and select one of your buildings. A building needs friendly territory to operate.
+Each tile you capture earns one credit. Spend 20 credits on a Factory, 25 on a Hospital, or 35 on a Missile Silo. New buildings start at Common rarity. Select Build, then choose a vacant land tile. Buildings operate while your campus holds their tile.
+
+Supply depots still give bonus credits and a rarity crate. Capture a ready depot or click a ready one on friendly land. Use Upgrade and select one of your buildings to apply the next crate.
 
 Crate tiers are Common, Uncommon, Rare, Epic, and Legendary. Each tier doubles the build or upgrade strength, giving strengths of 1, 2, 4, 8, and 16. The design brief called for showing conservative drop rates to players, with some actual rates higher than advertised. The in-game guide expresses the published rates as minimums.
 

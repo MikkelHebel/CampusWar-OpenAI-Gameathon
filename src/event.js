@@ -3,13 +3,14 @@ import { botCounts, botTurn, chooseBotTile } from './bots.js';
 
 // December 5, 2026 at 22:00 America/Toronto (EST).
 export const deadline = Date.parse('2026-12-06T03:00:00Z');
+export const buildingPrices = Object.freeze({Factory:20, Hospital:25, 'Missile Silo':35});
 const kinds = ['Factory','Missile Silo','Auto Collect','Hospital','Gift'];
 const depotDelay = 30000;
 const depotsPerLandTile = 85 / 15_000;
 const depotLayouts = new WeakMap();
 const claimInterval = 400;
 const startingSoldiers = 2 * neutralClaimSize;
-const reserveInterval = 2000;
+const reserveInterval = 1500;
 const botInterval = 4000;
 const tileCode = bytes => {
   let raw = '';
@@ -163,7 +164,8 @@ export class EventGame {
     if(now>=deadline)return false;
     const claimed=this.timedExpansion && this.advanceClaims(now);
     const bots=this.timedExpansion && this.advanceOpeningBots(now);
-    if(now-this.lastTick<1000)return claimed||bots;
+    const replenished=this.timedExpansion && this.replenishReserves(now);
+    if(now-this.lastTick<1000)return claimed||bots||replenished;
     const seconds=Math.floor((now-this.lastTick)/1000);
     this.lastTick+=seconds*1000;
     // Credit the preceding interval to factories held before this bot turn.
@@ -172,17 +174,7 @@ export class EventGame {
       const producer=this.people[factory.player];
       if(this.world.grid.owner(+at)===producer.team)producer.soldiers+=factory.level*seconds;
     }
-    if(this.timedExpansion){
-      for(const p of Object.values(this.people)){
-        const capacity=this.reserveCapacity(p.team);
-        if(now-p.seen>=30000 || p.soldiers>=capacity)continue;
-        const since=Math.max(p.lastReserve,now-30000);
-        const intervals=Math.floor((now-since)/reserveInterval);
-        if(intervals<=0)continue;
-        p.soldiers=Math.min(capacity,p.soldiers+intervals*Math.floor(capacity/startingSoldiers));
-        p.lastReserve=since+intervals*reserveInterval;
-      }
-    }else botTurn(this.world,botCounts(this.online(now)));
+    if(!this.timedExpansion)botTurn(this.world,botCounts(this.online(now)));
     for(const [at,b] of Object.entries(this.buildings)){
       const p=this.people[b.player];
       if(this.world.grid.owner(+at)!==p.team)continue;
@@ -191,6 +183,21 @@ export class EventGame {
       }
     }
     return true;
+  }
+  replenishReserves(now){
+    let changed=false;
+    const capacities=[0,this.reserveCapacity(1),this.reserveCapacity(2)];
+    for(const p of Object.values(this.people)){
+      const capacity=capacities[p.team];
+      if(now-p.seen>=30000 || p.soldiers>=capacity)continue;
+      const since=Math.max(p.lastReserve,now-30000);
+      const intervals=Math.floor((now-since)/reserveInterval);
+      if(intervals<=0)continue;
+      p.soldiers=Math.min(capacity,p.soldiers+intervals*Math.floor(capacity/startingSoldiers));
+      p.lastReserve=since+intervals*reserveInterval;
+      changed=true;
+    }
+    return changed;
   }
   online(now){
     const count=[0,0,0];for(const p of Object.values(this.people))if(now-p.seen<30000)count[p.team]++;
@@ -244,6 +251,7 @@ export class EventGame {
           if(p.soldiers>=this.reserveCapacity(p.team))p.lastReserve=order.next;
           p.soldiers--;
           const gained=grid.owner(tile)===p.team;
+          if(gained)p.money++;
           const depot=gained&&this.depots.find(d=>d.tile===tile);
           const crate=depot&&this.award(p,depot,order.next);
           if(gained&&this.spec.landmarks.some(l=>l.tile===tile))order.cue='landmark';
@@ -415,13 +423,22 @@ export class EventGame {
       silo.ready=now+30000;return '';
     }
     if(!['build','upgrade'].includes(a.type)||!g.playable(t))return 'Choose playable land';
-    if(!p.crates.length)return 'Capture a ready crate first';
     if(a.type==='build'){
       if(!(this.spec.buildingKinds??kinds).includes(a.kind)||b)return 'Choose an empty tile and a building';
-      const rarity=p.crates.shift();
+      let rarity=0;
+      if(this.timedExpansion){
+        const price=buildingPrices[a.kind];
+        if(!price)return 'Choose an available building';
+        if(p.money<price)return a.kind+' costs '+price+' credits';
+        p.money-=price;
+      }else{
+        if(!p.crates.length)return 'Capture a ready crate first';
+        rarity=p.crates.shift();
+      }
       this.buildings[t]={kind:a.kind,level:2**rarity,rarity,player:id,ready:0};
     }else{
       if(!b||b.player!==id)return 'Choose one of your buildings';
+      if(!p.crates.length)return 'Capture a ready crate first';
       const rarity=p.crates.shift();
       b.level+=2**rarity;
       b.rarity=Math.max(b.rarity??0,rarity);

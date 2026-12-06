@@ -2,6 +2,7 @@ import {Atlas} from './atlas.js';
 import {MatchSocket} from './match-socket.js';
 import {LiveBoard} from './live-board.js';
 import {World} from '/practice/world.js';
+import {buildingPrices} from '/practice/event.js';
 import {modelNames} from './sunlit.js';
 import {setupMascotBriefing,onboardingRequest,practiceCampus,takeFirstBriefing} from './tutorial.js';
 import {mountAudio} from './audio.js';
@@ -65,11 +66,14 @@ const tips={Factory:'Each active factory produces one soldier per level per seco
 for(const k of kinds)$('kind').add(new Option(k,k));
 function buildingPreview(){
  const icon=$('buildingModel'),kind=$('kind').value;
- const tier=spec.buildingKinds ? view?.me?.crates[0]??0 : 0;
+ const tier=0;
  icon.style.backgroundPositionX=(100*kinds.indexOf(kind)/(kinds.length-1))+'%';
  icon.style.backgroundPositionY=(tier*25)+'%';
  icon.setAttribute('aria-label',rarities[tier]+' '+kind);
  $('kind').title=tips[kind];
+ const button=$('place'), price=buildingPrices[kind];
+ button.textContent='Build · '+price+' credits';
+ button.disabled=!view?.me || view.me.money<price;
 }
 if(spec.buildingKinds){
  $('buildingModel').classList.add('rarity-sprite');
@@ -156,8 +160,8 @@ function refreshPanels(){
   $('teamTitle').textContent=names[m.me.team];
   const funds=m.me.money+' credits · '+m.me.soldiers+' soldiers'+(m.me.advancing?' · Advancing':'');
   if($('funds').textContent!==funds)$('funds').textContent=funds;
-  const drops=m.me.crates;buildingPreview();$('crate').textContent=drops.length?rarities[drops[0]]+' crate · '+drops.length+' available':'Capture a ▣ supply depot to earn a crate.';
-  $('place').disabled=$('upgrade').disabled=!drops.length;
+  const drops=m.me.crates;buildingPreview();$('crate').textContent=drops.length?rarities[drops[0]]+' upgrade crate · '+drops.length+' available':'Capture a depot to earn an upgrade crate.';
+  $('upgrade').disabled=!drops.length || !m.buildings.some(building=>building.mine);
   if(!panel.querySelector('details').hidden){
    const prev=$('recipient').value;$('recipient').replaceChildren(...m.teammates.map(p=>new Option(p.name,p.id)));
    if(m.teammates.some(p=>p.id===prev))$('recipient').value=prev;

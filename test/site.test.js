@@ -151,15 +151,16 @@ test('geographic Sunlit has one mainland and persists a building’s highest rar
  const id='test-player', tile=spec.homes[0];
  assert.equal(game.act(id,'Player',{type:'join',team:1},now),'');
  game.people[id].crates.push(2,4,1);
+ game.people[id].money=25;
  assert.ok(game.act(id,'Player',{type:'build',tile,kind:'Gift'},now));
  assert.equal(game.people[id].crates.length,3);
  assert.equal(game.act(id,'Player',{type:'build',tile,kind:'Hospital'},now),'');
- assert.equal(game.buildings[tile].rarity,2);
+ assert.equal(game.buildings[tile].rarity,0);
  assert.equal(game.act(id,'Player',{type:'upgrade',tile},now),'');
  assert.equal(game.act(id,'Player',{type:'upgrade',tile},now),'');
  const restored=new EventGame(spec,terrain,now,game.save());
  assert.equal(restored.buildings[tile].rarity,4);
- assert.equal(restored.buildings[tile].level,22);
+ assert.equal(restored.buildings[tile].level,21);
 });
 
 test('clans use the existing school rows, access policies, colors and profile names', async t => {

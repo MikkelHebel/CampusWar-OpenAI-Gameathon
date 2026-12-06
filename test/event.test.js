@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { EventGame, deadline } from '../src/event.js';
+import { EventGame, buildingPrices, deadline } from '../src/event.js';
 import fs from 'node:fs';
 const spec=JSON.parse(fs.readFileSync(new URL('../public/map.json',import.meta.url)));
 const tiles=fs.readFileSync(new URL('../public/terrain.bin',import.meta.url));
@@ -37,6 +37,7 @@ test('timed expansion spends per tile, survives reload, and stops when soldiers 
  assert.equal(game.world.grid.owner(12),1);
  assert.equal(game.world.grid.owner(13),0);
  assert.equal(player.soldiers,1);
+ assert.equal(player.money,1);
  const resumed=new EventGame(timedLane,timedTerrain,start+500,game.save());
  resumed.tick(start+800);
  assert.equal(resumed.world.grid.owner(13),1);
@@ -44,14 +45,38 @@ test('timed expansion spends per tile, survives reload, and stops when soldiers 
  assert.equal(resumed.people.p.soldiers,0);
  assert.deepEqual(resumed.people.p.claimResult,{seq:1,cue:'crate'});
  assert.match(resumed.act('p','Player',click,start+800),/Out of soldiers/);
- resumed.tick(start+2000);
+ resumed.tick(start+1499);
+ assert.equal(resumed.people.p.soldiers,0);
+ resumed.tick(start+1500);
  assert.equal(resumed.people.p.soldiers,1);
- assert.equal(resumed.act('p','Player',click,start+2000),'');
- resumed.tick(start+2400);
+ assert.equal(resumed.act('p','Player',click,start+1500),'');
+ resumed.tick(start+1900);
  assert.equal(resumed.world.grid.owner(14),1);
  assert.equal(resumed.people.p.soldiers,0);
 });
 
+test('credits buy common buildings and upgrades keep using rarity crates',()=>{
+ const game=new EventGame({...timedLane,depots:[]},timedTerrain,start);
+ game.act('p','Player',{type:'join',team:1},start);
+ const player=game.people.p;
+ const build={type:'build',tile:1,kind:'Factory'};
+ const click={type:'click',tile:45};
+ assert.match(game.act('p','Player',build,start),/20 credits/);
+ assert.equal(game.act('p','Player',click,start),'');
+ game.tick(start+3200);
+ assert.equal(player.money,8);
+ player.money=buildingPrices.Factory;
+ player.crates.push(2);
+ assert.equal(game.act('p','Player',build,start+3200),'');
+ assert.deepEqual(game.buildings[1],{kind:'Factory',level:1,rarity:0,player:'p',ready:0});
+ assert.equal(player.money,0);
+ assert.deepEqual(player.crates,[2]);
+ assert.equal(game.act('p','Player',build,start+3200),'Choose an empty tile and a building');
+ assert.equal(game.act('p','Player',{type:'upgrade',tile:1},start+3200),'');
+ assert.equal(game.buildings[1].level,5);
+ assert.equal(game.buildings[1].rarity,2);
+ assert.equal(player.crates.length,0);
+});
 test('opening bots stagger their first claim and advance only one tile per turn',()=>{
  const game=new EventGame(timedLane,timedTerrain,start);
  game.act('p','Player',{type:'join',team:1},start);
