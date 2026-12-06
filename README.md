@@ -4,7 +4,7 @@
 
 A four-person team built CampusWar in a three-hour Gameathon window on its existing ChatGPT Site. It is a competitive, OpenFront-inspired territory game on a fine-grained North America map. The design emphasizes quick onboarding and rapid clicking, with 2D pixel art that looks like 3D voxels. [Gameathon](https://openai-gameathon.pages.dev/) · [OpenFrontIO](https://github.com/openfrontio/OpenFrontIO)
 
-Waterloo and Berkeley compete in the December 5, 2026 Gameathon. Choose a campus in the lobby to join the shared 15,000-tile North America match. Enter the match to open the fullscreen map. Shared matches use WebSockets. First-time players can take a mascot tutorial or start local bot practice. Open **Clans** in the lobby to join a school or custom clan. Returning players can re-enter their campus’s match, and spectators can watch before joining or after the event closes at 10 p.m. America/Toronto (03:00 UTC on December 6).
+Waterloo and Berkeley compete in the December 5, 2026 Gameathon. Choose a campus in the lobby to join the shared 15,000-tile North America match. Picking a mascot takes a first-time player directly into the live match and shows their one-time tutorial on the map. Guests and signed-in players share the same board over WebSockets. Solo practice is available separately from the lobby. Open **Clans** in the lobby to join a school or custom clan. Returning players can re-enter their campus’s match, and spectators can watch before joining or after the event closes at 10 p.m. America/Toronto (03:00 UTC on December 6).
 
 ## Run locally
 

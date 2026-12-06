@@ -61,13 +61,13 @@
               <strong>Berkeley</strong>
             </label>
           </fieldset>
-          <button id="join" class="main-action" type="submit" disabled>Join lobby <span aria-hidden="true">→</span></button>
+          <button id="join" class="main-action" type="submit" disabled>Join live match <span aria-hidden="true">→</span></button>
         </form>
 
         <button id="enter" class="main-action" type="button" hidden>Enter game <span aria-hidden="true">→</span></button>
         <div class="entry-links">
           <a id="watch" class="watch-action" href="/sunlit" hidden>Watch match <span aria-hidden="true">↗</span></a>
-          <button id="practiceGuest" class="watch-action" type="button">Play as Guest</button>
+          <button id="practiceGuest" class="watch-action" type="button">Solo practice</button>
         </div>
         <button id="retry" class="watch-action" type="button" hidden>Retry connection</button>
         <p id="feedback" class="feedback" aria-live="polite"></p>
@@ -83,7 +83,7 @@
 
   <dialog id="enlist" aria-labelledby="enlistTitle" aria-describedby="enlist-help" closedby="any">
     <h2 id="enlistTitle" tabindex="-1" autofocus>Choose your mascot</h2>
-    <p id="enlist-help">Pick a campus guide for a short guest practice walkthrough.</p>
+    <p id="enlist-help">Choose your campus to join the live match.</p>
     <div class="mascot-options">
       <button type="button" data-team="1">
         <img src="/goose.svg" alt="" width="88" height="77">

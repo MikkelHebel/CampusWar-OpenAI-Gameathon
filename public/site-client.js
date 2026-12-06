@@ -134,7 +134,13 @@ function receive(frame,settled=[],error=''){
    ...view.buildings.map(b=>({tile:b.tile,kind:b.kind,rarity:b.rarity,name:b.kind+' · level '+b.level}))];
   const key=JSON.stringify(objects);
   if(key!==lastObjects){lastObjects=key;atlas.objects=objects;redraw=true;}
-  if(wasTeam!==atlas.team)redraw=true;
+  if(wasTeam!==atlas.team){
+   redraw=true;
+   if(atlas.team && !isPractice && !view.closed){
+    atlas.focus(atlas.team);
+    if(takeFirstBriefing(atlas.team))setupMascotBriefing($)(atlas.team);
+   }
+  }
   $('connection').textContent=isPractice?'Local':view.closed?'Final':'Live';
   document.body.classList.add('connected');
   refreshPanels();

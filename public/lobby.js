@@ -1,5 +1,5 @@
-import { beginMatch } from './launch.js';
-import { setupMascotChooser, guestCampus, onboardingRequest, practiceCampus, queueFirstBriefing } from './tutorial.js';
+import { beginMatch, enterLiveMatch } from './launch.js';
+import { setupMascotChooser, guestCampus, onboardingRequest, practiceCampus } from './tutorial.js';
 import { mountAudio } from './audio.js';
 import { playActionEffects, playEffect } from './effects.js';
 
@@ -29,14 +29,14 @@ let poll;
 watch.href = route;
 
 const welcomeKey = 'campuswar-welcome-v1';
-async function startPractice(choice,tutorial){
+async function startPractice(choice){
   const account=await onboardingRequest();
   const team=await practiceCampus(choice,account);
   const search = new URLSearchParams({ practice: String(team) });
-  if(tutorial)queueFirstBriefing(team);
   await runLobbyAction('Opening local bot practice…', () => beginMatch(route + '?' + search), { practice: true });
 }
-const chooseMascot=setupMascotChooser(byId('enlist'),startPractice);
+const chooseMascot = setupMascotChooser(byId('enlist'), (team, live) =>
+  live ? joinAndEnter(team, true) : startPractice(team));
 
 function rememberWelcome() {
   try {
@@ -56,13 +56,17 @@ function openMascots(tutorial) {
   if (busy) return;
   rememberWelcome();
   const team=snapshot?.campus||snapshot?.me?.team||guestCampus();
-  if(team){void startPractice(team,tutorial).catch(error=>message(error.message));return;}
+  if (team) {
+    const action = tutorial ? joinAndEnter(team, true) : startPractice(team);
+    void action.catch(error => message(error.message));
+    return;
+  }
   chooseMascot(tutorial);
 }
 
 byId('practiceGuest').addEventListener('click', () => openMascots(false));
 async function offerWelcome(){
-  if(!root.isConnected||busy||!snapshot||snapshot.me||snapshot.campus||guestCampus()||hasSeenWelcome())return;
+  if(!root.isConnected||busy||!snapshot||snapshot.closed||snapshot.me||snapshot.campus||guestCampus()||hasSeenWelcome())return;
   if(snapshot.authenticated&&!(await onboardingRequest({welcome:true})).first){rememberWelcome();return;}
   if(!root.isConnected||busy||document.querySelector('dialog[open]')||hasSeenWelcome())return;
   openMascots(true);
@@ -193,10 +197,15 @@ async function join(team) {
   if (!teams[result?.me?.team]) throw new Error('The match did not confirm your campus. Please retry.');
   snapshot = validate(result);
   playActionEffects(result.cues);
+  return result.me.team;
 }
 
-async function runLobbyAction(label, action, { practice = false } = {}) {
-  if (busy || (!practice && !available)) return;
+async function runLobbyAction(label, action, { practice = false, chooser = false } = {}) {
+  if (busy) return;
+  if (!practice && !available) {
+    if (chooser) throw new Error('The live match is unavailable. Please retry.');
+    return;
+  }
   busy = true;
   const activeRequest = request;
   request = null;
@@ -211,7 +220,7 @@ async function runLobbyAction(label, action, { practice = false } = {}) {
     failed = true;
     if (!root.isConnected) return;
     playEffect('blocked');
-    if (practice) {
+    if (practice || chooser) {
       message('');
       throw error; // The mascot chooser displays the error and enables another attempt.
     }
@@ -225,14 +234,17 @@ async function runLobbyAction(label, action, { practice = false } = {}) {
   }
 }
 
+function joinAndEnter(team, tutorial = false) {
+  return runLobbyAction('Joining ' + teams[team] + '…', () =>
+    enterLiveMatch(team, tutorial, join, beginMatch), { chooser: tutorial });
+}
+
 form.addEventListener('change', render);
 form.addEventListener('submit', event => {
   event.preventDefault();
   if (joinButton.disabled || snapshot?.me) return;
   const team = snapshot?.campus || guestCampus() || selectedTeam();
-  void runLobbyAction('Joining ' + teams[team] + '…', () => join(team)).then(() => {
-    if (root.isConnected && snapshot?.me && !enterButton.hidden) enterButton.focus();
-  });
+  void joinAndEnter(team);
 });
 
 function enter() {
