@@ -1,4 +1,4 @@
-import { botCounts } from './bots.js';
+import { isBalancerActor } from './balancer-moves.js';
 import { deadline } from './event.js';
 
 export function eventView(game, board, id, now) {
@@ -9,7 +9,7 @@ export function eventView(game, board, id, now) {
   return {
     edition: game.spec.edition, closed, deadline, now, state: board,
     land: game.world.land, counts: game.world.counts, scores: game.scores(),
-    players, bots: closed ? [0, 0, 0] : botCounts(players),
+    players, bots: closed ? [0, 0, 0] : game.botPlan(now).counts,
     depots: game.depots,
     buildings: Object.entries(game.buildings).map(([tile, building]) => ({
       tile: Number(tile), kind: building.kind, level: building.level,
@@ -17,7 +17,7 @@ export function eventView(game, board, id, now) {
     })),
     me: me ? { team: me.team, money: me.money, soldiers: me.soldiers, expansionLimit: game.expansionLimit(id), crates: me.crates } : null,
     teammates: me ? Object.entries(game.people)
-      .filter(([key, player]) => key !== id && player.team === me.team)
+      .filter(([key, player]) => key !== id && !isBalancerActor(key) && player.team === me.team)
       .map(([key, player]) => ({ id: key, name: player.name })) : []
   };
 }

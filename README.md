@@ -41,7 +41,7 @@ Crate tiers are Common, Uncommon, Rare, Epic, and Legendary. Each tier doubles t
 
 Teams earn points from land and bonus points for holding real-world objectives placed at their North American locations. Monuments include Niagara Falls, the CN Tower, and the Golden Gate Bridge. Technology locations include NVIDIA, Apple Park, and Velocity, a Waterloo startup hub. Nearby locations can share a grid tile. The final score determines the winner, and equal scores result in a tie.
 
-The design brief called for a quick catch-up mechanism, with the trailing team staying within roughly 10% of the leader's score, and for bots to fill vacancies when a campus is understaffed. It treated the balancing rules as behind-the-scenes mechanics. The campus rally bonus raises the trailing score to at least 90% of the leader's points, depots claimed by a sufficiently trailing campus refill sooner, and bots fill team vacancies while the match is watched.
+The design brief called for a quick catch-up mechanism, with the trailing team staying within roughly 10% of the leader's score, and for bots to fill vacancies when a campus is understaffed. It treated the balancing rules as behind-the-scenes mechanics. The campus rally bonus raises the trailing score to at least 90% of the leader's points, depots claimed by a sufficiently trailing campus refill sooner, and the match balancer spends soldiers and claims depots through ordinary player orders. It reads territory and landmark scores before the rally bonus, protects recent player captures for 12 seconds, and stops issuing orders in the final 15 seconds of the live match.
 
 ## Audio
 

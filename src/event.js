@@ -1,5 +1,6 @@
 import { World, neutralClaimSize } from './world.js';
-import { botCounts, botTurn } from './bots.js';
+import { balancePlan, playBalance, recordBalancerActivity } from './balancer.js';
+import { isBalancerActor } from './balancer-moves.js';
 
 // December 5, 2026 at 22:00 America/Toronto (EST).
 export const deadline = Date.parse('2026-12-06T03:00:00Z');
@@ -19,6 +20,7 @@ class EventWorld extends World {
   }
 
   click(team, tile) {
+    if (this.event.protectedTiles?.has(tile)) return false;
     const owner = this.grid.owner(tile);
     if (owner && team === 3 - owner && this.grid.playable(tile) &&
         !this.homes.includes(tile) && this.hasNeighbor(tile, team)) {
@@ -40,6 +42,7 @@ export class EventGame {
     this.people=Object.assign(Object.create(null),saved?.people);
     this.buildings=saved?.buildings??{};
     this.lastTick=saved?.lastTick??now;
+    this.director=saved?.director??{assist:0,focus:[null,{},{}]};
     this.depots=saved?.depots??this.makeDepots();
     if(saved){
       this.world.counts=[...saved.counts];
@@ -95,6 +98,7 @@ export class EventGame {
     const r=Math.random(),tier=r<.015?4:r<.065?3:r<.20?2:r<.50?1:0;
     p.crates.push(tier);p.money+=10*2**tier;d.ready=now+(behind?depotDelay/2:depotDelay);return true;
   }
+  botPlan(now){return balancePlan(this,now,deadline-now);}
   tick(now){
     if(now>=deadline||now-this.lastTick<1000)return false;
     const seconds=Math.floor((now-this.lastTick)/1000);
@@ -105,8 +109,6 @@ export class EventGame {
       const producer=this.people[factory.player];
       if(this.world.grid.owner(+at)===producer.team)producer.soldiers+=factory.level*seconds;
     }
-    const humans=this.online(now);
-    botTurn(this.world,botCounts(humans));
     for(const [at,b] of Object.entries(this.buildings)){
       const p=this.people[b.player];
       if(this.world.grid.owner(+at)!==p.team)continue;
@@ -114,10 +116,11 @@ export class EventGame {
         if(this.distance(+at,d.tile)<=2+b.level)this.award(p,d,now);
       }
     }
+    playBalance(this,now,deadline-now);
     return true;
   }
   online(now){
-    const count=[0,0,0];for(const p of Object.values(this.people))if(now-p.seen<30000)count[p.team]++;
+    const count=[0,0,0];for(const [id,p] of Object.entries(this.people))if(!isBalancerActor(id)&&now-p.seen<30000)count[p.team]++;
     return count;
   }
   reinforcementBudget(id){
@@ -186,6 +189,25 @@ export class EventGame {
     return {error,cues};
   }
   act(id,name,a,now){
+    const player=this.people[id];
+    if(!player||isBalancerActor(id)||now>=deadline)return this.resolveAction(id,name,a,now);
+    const world=this.world, dirty=world.dirty;
+    const before=this.territoryScores();
+    world.dirty=new Set();
+    try {
+      const result=this.resolveAction(id,name,a,now);
+      if(!result && (world.dirty.size || !['click','join'].includes(a.type))){
+        const after=this.territoryScores(),team=player.team,rival=3-team;
+        recordBalancerActivity(player,now,world.dirty.values().next().value,
+          after[team]-before[team]+before[rival]-after[rival],world.dirty);
+      }
+      return result;
+    } finally {
+      for(const tile of world.dirty)dirty.add(tile);
+      world.dirty=dirty;
+    }
+  }
+  resolveAction(id,name,a,now){
     if(now>=deadline)return 'Match finished';
     if(!a||typeof a!=='object')return 'Invalid action';
     let p=this.people[id];
@@ -227,7 +249,7 @@ export class EventGame {
     }
     if(a.type==='gift'){
       const to=this.people[a.to];
-      if(!to||to===p||to.team!==p.team)return 'Choose a teammate';
+      if(!to||isBalancerActor(a.to)||to===p||to.team!==p.team)return 'Choose a teammate';
       const station=Object.entries(this.buildings).filter(([at,h])=>h.player===id&&h.kind==='Gift'&&g.owner(+at)===p.team).sort((a,b)=>b[1].level-a[1].level)[0];
       if(!station)return 'Build a Gift station first';
       if(![a.money,a.soldiers].every(x=>Number.isSafeInteger(x)&&x>=0)||a.money+a.soldiers===0||a.money>p.money||a.soldiers>p.soldiers)return 'Check the gift amounts';
@@ -268,6 +290,6 @@ export class EventGame {
   }
   save(){
     return {board:tileCode(this.world.progress.map((_,t)=>this.world.packed(t))),counts:this.world.counts,
-      depots:this.depots,buildings:this.buildings,people:this.people,lastTick:this.lastTick};
+      depots:this.depots,buildings:this.buildings,people:this.people,lastTick:this.lastTick,director:this.director};
   }
 }
