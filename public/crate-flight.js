@@ -1,41 +1,14 @@
-const outline = [[8,3],[24,3],[30,9],[30,24],[24,30],[8,30],[2,24],[2,9]];
-const face = [[9,5],[23,5],[28,10],[28,23],[23,28],[9,28],[4,23],[4,10]];
-const crate = [[8,12],[16,8],[24,12],[24,22],[16,25],[8,22]];
-function polygon(ctx, points, color) {
-  ctx.beginPath();
-  ctx.moveTo(...points[0]);
-  for (let i = 1; i < points.length; i++) ctx.lineTo(...points[i]);
-  ctx.closePath();
-  ctx.fillStyle = color;
-  ctx.fill();
-}
-
-function drawDepotStamp(ctx) {
-  ctx.translate(3, 3);
-  ctx.scale(58 / 32, 58 / 32);
-  polygon(ctx, outline, '#263a2c');
-  polygon(ctx, face, '#e4b756');
-  polygon(ctx, crate, '#263a2c');
-  ctx.beginPath();
-  ctx.moveTo(8, 12);
-  ctx.lineTo(16, 16);
-  ctx.lineTo(24, 12);
-  ctx.moveTo(16, 16);
-  ctx.lineTo(16, 24);
-  ctx.strokeStyle = '#f6deb0';
-  ctx.lineWidth = 1.8;
-  ctx.stroke();
-}
+import {drawDepotStamp} from './depot-stamp.js';
 
 export function flyCrateToSupply(atlas, tile, supply) {
   if (document.hidden || supply.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
   const map = atlas.canvas.getBoundingClientRect();
   const target = supply.getBoundingClientRect();
-  if (!target.width || !target.height || !atlas.cell) return;
+  if (!target.width || !target.height || !atlas.cellX || !atlas.cellY) return;
   const { width } = atlas.spec;
-  const x = atlas.left + (tile % width + .5) * atlas.cell;
-  const y = atlas.top + (Math.floor(tile / width) + .5) * atlas.cell;
+  const x = atlas.left + (tile % width + .5) * atlas.cellX;
+  const y = atlas.top + (Math.floor(tile / width) + .5) * atlas.cellY;
   if (x < 0 || y < 0 || x > map.width || y > map.height) return;
 
   const startX = map.left + x;
@@ -49,7 +22,7 @@ export function flyCrateToSupply(atlas, tile, supply) {
   icon.setAttribute('aria-hidden', 'true');
   const ctx = icon.getContext('2d');
   if (!ctx) return;
-  drawDepotStamp(ctx);
+  drawDepotStamp(ctx,32,32,58,{started:0,ready:0},0);
   Object.assign(icon.style, {
     position: 'fixed', left: startX - 16 + 'px', top: startY - 16 + 'px',
     width: '32px', height: '32px', pointerEvents: 'none', zIndex: '8',

@@ -80,7 +80,11 @@ export class EventGame {
       depotLayouts.set(this.spec, layout);
     }
     const savedByTile = new Map(saved?.map(depot => [depot.tile, depot]));
-    return layout.tiles.map(tile => savedByTile.get(tile) ?? { tile, ready: 0 });
+    return layout.tiles.map(tile => {
+      const depot = savedByTile.get(tile);
+      const ready = depot?.ready ?? 0;
+      return { tile, ready, started: depot?.started ?? Math.max(0, ready - depotDelay) };
+    });
   }
   placeDepots() {
     const { grid, land } = this.world;
@@ -168,6 +172,7 @@ export class EventGame {
     const collections=p.collections??=[];
     collections.push({id:(collections.at(-1)?.id??0)+1,tile:d.tile});
     if(collections.length>6)collections.shift();
+    d.started=now;
     d.ready=now+(behind?depotDelay/2:depotDelay);
     return true;
   }

@@ -225,6 +225,8 @@ test('crate cooldown, placement, upgrading and player inventory survive a reload
  assert.equal(g.act('p','Player',{type:'click',tile:d.tile},start),'');
  const p=g.people.p;assert.equal(p.crates.length,1);g.act('p','Player',{type:'click',tile:d.tile},start);assert.equal(p.crates.length,1);
  assert.deepEqual(p.collections,[{id:1,tile:d.tile}]);
+ assert.equal(d.started,start);
+ assert.ok([15_000,30_000].includes(d.ready-d.started));
  const t=spec.homes[0];assert.equal(g.act('p','Player',{type:'build',kind:'Factory',tile:t},start),'');
  assert.equal(g.buildings[t].kind,'Factory');p.crates.push(1);
  assert.equal(g.act('p','Player',{type:'upgrade',tile:t},start),'');assert.equal(g.buildings[t].level>=3,true);

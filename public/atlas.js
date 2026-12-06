@@ -1,5 +1,6 @@
 import {groupMonuments,loadMonumentImages,drawMonuments,placeMapBadge} from './monuments.js';
 import {drawBuilding} from './sunlit.js';
+import {drawDepotStamp} from './depot-stamp.js';
 const colors = ['','#f4c15d','#76bdff'];
 // Three pixels per tile retain a frontier and a contested center at overview scale.
 const overviewScale=3;
@@ -77,7 +78,15 @@ export class Atlas {
     if (tile<0) {el.textContent=this.spec.width+' × '+this.spec.height+' grid';return;}
     const v=this.state[tile];
     const objects=[...(this.objects??[]),...this.spec.landmarks].filter(o=>o.tile===tile);
-    if(objects.length){el.textContent=objects.map(o=>o.name+(o.points?' +'+o.points+' pts':'')).join(' / ');return;}
+    if(objects.length){
+      const now=this.depotClock?.()??0;
+      el.textContent=objects.map(object=>{
+        if(!object.depot)return object.name+(object.points?' +'+object.points+' pts':'');
+        const seconds=Math.ceil((object.ready-now)/1000);
+        return seconds>0?'Crate refills in '+seconds+'s':'Ready crate';
+      }).join(' / ');
+      return;
+    }
     const kind=this.spec.homes.includes(tile)?'Campus base':!this.land(tile)?'Water':(teamNames[v&3]||'Neutral land');
     el.textContent=kind+' · '+(tile%this.spec.width)+', '+Math.floor(tile/this.spec.width)+(v>>2?' · '+(v>>2)+'/3':'');
   }
@@ -249,6 +258,8 @@ export class Atlas {
       g.fillStyle=colors[i+1];g.fillText(name,x,labelY+16);
       occupied.push([labelX,labelY,labelX+tw,labelY+23]);
     });
+    const depotNow=this.depotClock?.()??0;
+    this.refillingInView=false;
     for(const o of this.objects??[]){
       const x=(o.tile%w+.5)*sx,y=(Math.floor(o.tile/w)+.5)*sy;
       // The largest model extends less than 40 CSS pixels beyond its anchor.
@@ -266,9 +277,10 @@ export class Atlas {
       }
       if(o.kind&&drawBuilding(g,this.models,o.kind,x,y,Math.min(52,Math.max(13,detail*1.8)),o.rarity,this.spec.buildingKinds))continue;
       if(o.depot){
-        const k=Math.min(8,Math.max(4,detail*.32));g.fillStyle=o.ready?'#bd8d4c':'#717b71';g.strokeStyle='#343b34';g.lineWidth=1;
-        g.fillRect(x-k,y-k,k*2,k*2);g.strokeRect(x-k,y-k,k*2,k*2);
-        g.fillStyle=o.ready?'#fbe1a0':'#abb9b2';g.fillRect(x-k*.26,y-k,k*.52,k*2);g.fillRect(x-k,y-k*.28,k*2,k*.4);
+        const size=Math.min(22,Math.max(9,detail*.7));
+        const offset=o.shared?size*.55:0;
+        drawDepotStamp(g,x+offset,y+offset,size,o,depotNow);
+        if(o.ready>depotNow)this.refillingInView=true;
         continue;
       }
       g.fillStyle='#233236';g.fillRect(x-5,y-6,11,12);g.fillStyle='#ffe8a6';g.textAlign='center';g.font='bold 11px monospace';g.fillText(o.label,x,y+4);

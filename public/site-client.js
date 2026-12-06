@@ -167,7 +167,7 @@ function paintScores(scores,previous){
   ],{duration:360,easing:'ease-out'});
  }
 }
-let lastObjects='',lastCollectionId;
+let lastObjects='',lastCollectionId,lastSnapshotAt=0;
 function receive(frame,settled=[],error=''){
  void confirmEffects(frame?.cues,settled,unlocked);
  const changed=liveBoard.applyFrame(frame??{},settled);
@@ -182,14 +182,18 @@ function receive(frame,settled=[],error=''){
    if(claimResult.message)note(claimResult.message);
   }
   view={...view,...frame};
+  if(frame.now!==undefined)lastSnapshotAt=performance.now();
   if(matchClosed!==Boolean(view.closed)){matchClosed=Boolean(view.closed);updateMusic();}
   if(ended && view.me && view.scores[view.me.team]>view.scores[3-view.me.team])playEffect('win');
   // Keep the encoded wire board out of subsequent UI updates.
   delete view.state;delete view.tiles;delete view.cues;
   atlas.team=view.me?.team||0;
-  const objects=[...view.depots.map(d=>({tile:d.tile,depot:true,ready:d.ready<=view.now,name:d.ready<=view.now?'Ready crate':'Refilling depot'})),
+  const buildingTiles=new Set(view.buildings.map(building=>building.tile));
+  const objects=[
    ...view.buildings.map(b=>({tile:b.tile,kind:b.kind,rarity:b.rarity,name:b.kind+' · level '+b.level})),
-   ...(view.outposts??[]).map(bot=>({...bot,outpost:true}))];
+   ...(view.outposts??[]).map(bot=>({...bot,outpost:true})),
+   ...view.depots.map(depot=>({...depot,depot:true,shared:buildingTiles.has(depot.tile)}))
+  ];
   const key=JSON.stringify(objects);
   if(key!==lastObjects){lastObjects=key;atlas.objects=objects;redraw=true;}
   if(wasTeam!==atlas.team){
@@ -245,6 +249,14 @@ const [terrain,image,models]=await Promise.all([
 ]);
 const bytes=new Uint8Array(terrain);
 atlas=new Atlas(canvas,spec,bytes,image,tileClick);atlas.models=models;
+atlas.depotClock=()=>{
+ if(!view)return 0;
+ const elapsed=view.closed?0:Math.max(0,performance.now()-lastSnapshotAt);
+ return Math.min(view.deadline,view.now+elapsed);
+};
+setInterval(()=>{
+ if(!document.hidden&&!view?.closed&&atlas.refillingInView)atlas.queueDraw(false);
+},125);
 liveBoard=new LiveBoard(spec,bytes,atlas.state,World,(tile,team,oldOwner)=>atlas.animateClaim(tile,team,oldOwner));
 for(const [button,move] of [
  ['zoomIn',()=>atlas.scale(1.4)],['zoomOut',()=>atlas.scale(1/1.4)],
