@@ -101,11 +101,6 @@ test('the front page is a lobby and both match URLs open a dedicated battlefield
  for(const asset of ['lobby.js','launch.js','lobby.css','site-client.js','game.css','tutorial.js','goose.svg','bear.svg','practice/practice.js']){
    assert.equal((await worker.fetch(new Request('https://campus.test/'+asset),{})).status,200,asset);
  }
- for(const logo of ['apple','nvidia','velocity']){
-   const image=await worker.fetch(new Request('https://campus.test/company-'+logo+'.webp'),{});
-   assert.equal(image.status,200,logo);
-   assert.equal(image.headers.get('Content-Type'),'image/webp');
- }
 });
 
 test('the supply drop lab is served independently of the live match',async()=>{
@@ -331,33 +326,12 @@ test('welcome is offered once per account and one campus applies across both map
  }
 });
 
-test('Sunlit technology objectives award 8 points each to the campus holding their tiles', async () => {
- const url='https://campus.test/sunlit-data/';
- const spec=await worker.fetch(new Request(url+'map.json'),{}).then(r=>r.json());
- const terrain=new Uint8Array(await worker.fetch(new Request(url+'terrain.bin'),{}).then(r=>r.arrayBuffer()));
- const companies=spec.landmarks.filter(landmark=>landmark.logo);
- assert.deepEqual(companies.map(({logo,points})=>[logo,points]),[['apple',8],['nvidia',8],['velocity',8]]);
- const tiles=new Set(companies.map(company=>company.tile));
- const now=deadline-60000;
- const game=new EventGame(spec,terrain,now);
- for(const tile of tiles){
-   assert.ok(game.world.grid.playable(tile));
-   assert.ok(!spec.homes.includes(tile));
-   assert.ok(!spec.depots.includes(tile));
-   const owner=game.world.grid.owner(tile);
-   if(owner)game.world.counts[owner]--;
-   game.world.grid.setOwner(tile,0);
+test('company objectives and logo assets are absent from both maps',async()=>{
+ for(const path of ['/map.json','/sunlit-data/map.json']){
+   const spec=await worker.fetch(new Request('https://campus.test'+path),{}).then(r=>r.json());
+   assert.ok(spec.landmarks.every(o=>!o.logo&&!/Apple Park|NVIDIA|Velocity/i.test(o.name)));
  }
- const neutral=game.territoryScores();
- for(const tile of tiles){
-   game.world.grid.setOwner(tile,1);
-   game.world.counts[1]++;
+ for(const logo of ['apple','nvidia','velocity']){
+   assert.equal((await worker.fetch(new Request('https://campus.test/company-'+logo+'.webp'),{})).status,404);
  }
- assert.deepEqual(game.territoryScores(),[0,neutral[1]+tiles.size+24,neutral[2]]);
- for(const tile of tiles){
-   game.world.grid.setOwner(tile,2);
-   game.world.counts[1]--;
-   game.world.counts[2]++;
- }
- assert.deepEqual(game.territoryScores(),[0,neutral[1],neutral[2]+tiles.size+24]);
 });

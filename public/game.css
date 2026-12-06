@@ -58,8 +58,6 @@ html:has(.match-page), .match-page { height: 100%; overflow: hidden; }
 .game-dialog .monument-list { margin-top: 10px; }
 .game-dialog .monument-row { min-height: 38px; margin: 0 !important; }
 .game-dialog .monument-owner { white-space: nowrap; }
-.company-logos { display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 5px; background: #fffdf5; }
-.company-logos img { width: auto; max-width: 72px; height: 20px; }
 .game-dialog #focus { color: var(--gold); }
 .game-message { position: absolute; bottom: max(62px, calc(env(safe-area-inset-bottom) + 55px)); left: 50%; transform: translateX(-50%); padding: 10px 15px; width: max-content; max-width: calc(100% - 28px); font-size: 13px; text-align: center; }
 .mascot { border: 1px solid var(--hud-line); background: var(--hud); padding: 12px; }
@@ -159,6 +157,29 @@ html:has(.match-page), .match-page { height: 100%; overflow: hidden; }
 @media (max-width: 400px) {
   .command-construction { grid-template-columns: minmax(0,1fr); }
   .command-dock .blueprint label { display: flex; align-items: center; justify-content: space-between; }
+}
+@media (max-width: 360px) {
+  .command-dock[data-campus] .command-identity { background-size: 2rem auto; }
+  .command-unit { grid-template-columns: minmax(0,1.15fr) minmax(0,1fr); }
+  .command-unit #funds { grid-column: 1/-1; }
+}
+@media (pointer: coarse) {
+  .camera-actions button { width: 44px; min-height: 44px; }
+  .match-actions button, .command-dock :is(button,select), .game-dialog form[method=dialog] button { min-height: 44px; }
+  .command-dock #focus { min-height: 0; }
+  .match-page .hud-button { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: .25rem; }
+  .game-dialog form[method=dialog] button { width: 44px; }
+}
+@media (pointer: coarse) and (max-width: 650px) {
+  .game-title { gap: 4px; padding: 3px 5px 3px 3px; }
+  .map-position { max-width: calc(100% - 242px); }
+}
+@media (pointer: coarse) and (max-width: 360px) {
+  .game-title h1 { font-size: 15px; }
+}
+@media (pointer: coarse) and (max-width: 400px) {
+  .map-position { bottom: calc(max(6px, env(safe-area-inset-bottom)) + 56px); max-width: calc(100% - 12px); }
+  .game-message { bottom: calc(max(6px, env(safe-area-inset-bottom)) + 92px); }
 }
 
 #guide { width: min(36rem, calc(100% - 1rem)); padding: clamp(.85rem, 3vw, 1.4rem); }

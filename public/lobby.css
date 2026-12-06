@@ -347,3 +347,7 @@ dialog p { margin: .7rem 0 1.2rem; color: var(--muted); font-size: .95rem; line-
   .header-inner > .lobby-audio { grid-area: 1 / 2; }
   .header-inner:has(.lobby-audio) .top-nav { grid-column: 1 / -1; }
 }
+@media(max-width: 360px) {
+  .header-inner > .lobby-audio { gap: .3rem; }
+  .header-inner .lobby-audio .sfx-toggle { padding-inline: .45rem; white-space: nowrap; }
+}

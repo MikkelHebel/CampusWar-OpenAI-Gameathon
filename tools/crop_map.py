@@ -33,12 +33,10 @@ for t in homes:
     if not playable.flat[t]:
         raise ValueError(f'Home {t} is not on land')
 # Markers use the nearest claimable tile at this continental scale.
-sites = [('CN Tower', 5240, 12), ('Golden Gate Bridge', 7073, 12), ('Niagara Falls', 5401, 12)]
-companies = [('apple', 'Apple Park', 7234), ('nvidia', 'NVIDIA', 7234),
-             ('velocity', 'Velocity · Waterloo startups', 5239)]
-landmarks = [dict(name=name, tile=t, points=points) for name, t, points in sites]
-landmarks += [dict(name=name, tile=t, points=8, logo=logo) for logo, name, t in companies]
-spec = dict(width=w, height=h, homes=homes, landmarks=landmarks)
+sites = [('CN Tower', 5240, 12), ('Golden Gate Bridge', 7073, 12),
+         ('Niagara Falls', 5401, 12)]
+spec = dict(width=w, height=h, homes=homes,
+            landmarks=[dict(name=name,tile=t,points=v) for name,t,v in sites])
 (out/'map.json').write_text(json.dumps(spec,indent=2)+'\n')
 
 # A cartographic relief layer retains the detail of the full-resolution crop.

@@ -81,7 +81,7 @@ spec = {
     "depots": list(dict.fromkeys(tile_near(*position) for position in depots)),
     "landmarks": [{"name": points[key]["name"], "tile": tile, "points": 10, "model": key,
                    "anchor": coordinates(geometry["anchors"][key])}
-                  for key, tile in claims.items()] + data.get("companies", []),
+                  for key, tile in claims.items()],
     "cities": data["cities"],
     "labels": [{"name": "Greenland", "anchor": greenland_center}],
     "fitBounds": fit_bounds,

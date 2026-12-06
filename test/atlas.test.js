@@ -32,8 +32,8 @@ function setup(){
     clientX:rect.left+atlas.left+x*atlas.cellX,
     clientY:rect.top+atlas.top+y*atlas.cellY
   });
-  const pointer=(type,point,pointerType='touch')=>listeners.get(type)({
-    pointerId:1,button:0,pointerType,...point
+  const pointer=(type,point,pointerType='touch',pointerId=1)=>listeners.get(type)({
+    pointerId,button:0,pointerType,...point
   });
   const key=key=>listeners.get('keydown')({key,preventDefault(){}});
   return {atlas,claims,menus,rect,screen,pointer,key};
@@ -122,6 +122,31 @@ test('short touches still claim and dragging, cancellations and legacy touches n
   pointer('pointerup',point);
   assert.deepEqual(menus,[]);
   assert.deepEqual(claims,[3438,3438]);
+});
+
+test('pinching zooms around the moving midpoint and does not submit a tile claim',t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  const {atlas,claims,menus,screen,pointer}=setup();
+  atlas.onMenu=(...args)=>menus.push(args);
+  const anchor=screen(38.5,34.5);
+  const finger=(dx,dy=0)=>({clientX:anchor.clientX+dx,clientY:anchor.clientY+dy});
+  pointer('pointerdown',finger(-30));
+  pointer('pointerdown',finger(30),'touch',2);
+  pointer('pointermove',finger(-50,10));
+  pointer('pointermove',finger(70,10),'touch',2);
+  assert.equal(atlas.zoom,2);
+  const moved=finger(10,10);
+  assert.equal(atlas.at(moved.clientX,moved.clientY),3438);
+  pointer('pointerup',finger(70,10),'touch',2);
+  pointer('pointermove',finger(-60,15));
+  t.mock.timers.tick(550);
+  pointer('pointerup',finger(-60,15));
+  assert.deepEqual(menus,[]);
+  assert.deepEqual(claims,[]);
+
+  pointer('pointerdown',moved);
+  pointer('pointerup',moved);
+  assert.deepEqual(claims,[3438]);
 });
 
 test('hover and keyboard selection move the cursor without repainting the map',()=>{

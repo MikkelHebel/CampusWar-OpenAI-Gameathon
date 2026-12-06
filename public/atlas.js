@@ -122,12 +122,12 @@ export class Atlas {
     this.center=[best%w+.5,Math.floor(best/w)+.5];
     this.cursor=best;this.draw(false);
   }
-  scale(factor,px=this.cw/2,py=this.ch/2) {
+  scale(factor,px=this.cw/2,py=this.ch/2,x=px,y=py) {
     const next=Math.min(12,Math.max(1,this.zoom*factor));
     if(next===1){this.fit();return;}
     const before=[(px-this.left)/this.cellX,(py-this.top)/this.cellY];
     this.zoom=next;
-    this.center=[before[0]-(px-this.cw/2)/(this.baseX*next),before[1]-(py-this.ch/2)/(this.baseY*next)];
+    this.center=[before[0]-(x-this.cw/2)/(this.baseX*next),before[1]-(y-this.ch/2)/(this.baseY*next)];
     this.draw(false);
   }
   setCursor(tile){
@@ -369,17 +369,39 @@ export class Atlas {
   }
   bindControls(){
     const c=this.canvas;
-    let press=null;
+    const touches=new Map();
+    let press=null,pinch=null;
+    const pinchGeometry=ids=>{
+      const [[ax,ay],[bx,by]]=ids.map(id=>touches.get(id));
+      const r=c.getBoundingClientRect();
+      return {ids,x:(ax+bx)/2-r.left,y:(ay+by)/2-r.top,gap:Math.max(1,Math.hypot(ax-bx,ay-by))};
+    };
     const cancelPress=e=>{
+      if(touches.delete(e.pointerId)&&pinch?.ids.includes(e.pointerId)){
+        pinch=touches.size>=2?pinchGeometry([...touches.keys()].slice(0,2)):null;
+      }
       if(press?.id!==e.pointerId)return;
       clearTimeout(press.timer);
       press=null;
     };
     c.addEventListener('pointerdown',e=>{
-      if(press||e.button!==0)return;
+      const touch=e.pointerType==='touch';
+      if(e.button!==0||(press&&!touches.size)||(!touch&&touches.size))return;
       c.setPointerCapture(e.pointerId);c.focus({preventScroll:true});
+      if(touch){
+        touches.set(e.pointerId,[e.clientX,e.clientY]);
+        if(touches.size>1){
+          if(!pinch){
+            clearTimeout(press?.timer);
+            press=null;
+            this.setCursor(-1);
+            pinch=pinchGeometry([...touches.keys()].slice(0,2));
+          }
+          return;
+        }
+      }
       const gesture=press={id:e.pointerId,x:e.clientX,y:e.clientY,center:[...this.center],drag:false};
-      if(e.pointerType==='touch'&&this.onMenu){
+      if(touch&&this.onMenu){
         gesture.timer=setTimeout(()=>{
           if(press!==gesture||gesture.drag||!this.onMenu)return;
           gesture.menuOpened=true;
@@ -389,6 +411,16 @@ export class Atlas {
       }
     });
     c.addEventListener('pointermove',e=>{
+      if(touches.has(e.pointerId)){
+        touches.set(e.pointerId,[e.clientX,e.clientY]);
+        if(pinch?.ids.includes(e.pointerId)){
+          const next=pinchGeometry(pinch.ids);
+          this.scale(next.gap/pinch.gap,pinch.x,pinch.y,next.x,next.y);
+          pinch=next;
+          return;
+        }
+        if(press?.id!==e.pointerId)return;
+      }
       if(press&&press.id===e.pointerId){
         if(press.menuOpened)return;
         const dx=e.clientX-press.x,dy=e.clientY-press.y;
@@ -402,8 +434,7 @@ export class Atlas {
       this.setCursor(this.at(e.clientX,e.clientY));
     });
     c.addEventListener('pointerup',e=>{
-      if(!press||press.id!==e.pointerId)return;
-      const click=!press.drag&&!press.menuOpened;
+      const click=press?.id===e.pointerId&&!press.drag&&!press.menuOpened;
       cancelPress(e);
       if(click){this.setCursor(this.at(e.clientX,e.clientY));if(this.cursor>=0)this.onClick(this.cursor);}
     });

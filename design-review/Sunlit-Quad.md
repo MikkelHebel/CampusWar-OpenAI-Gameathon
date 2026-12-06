@@ -29,8 +29,6 @@ The front page is the lobby for the 16,543-tile Sunlit Quad event. Players choos
 
 The live coastline and lakes use Natural Earth 1:50m country and lake vectors. The Albers equal-area projection keeps the continent and its islands in proportion. The board has 15,000 mainland tiles and 1,543 tiles on Greenland. Sail from a coast your campus holds to a neutral coastal tile on Greenland, then expand inland. Smaller scenery islands and detached ice block sailing and territory claims.
 
-Apple Park, NVIDIA, and Velocity each give the campus holding their tile 8 points.
-
 The live board uses three buildable types, Factory, Hospital, and Missile Silo. Each has Common, Uncommon, Rare, Epic, and Legendary art. Upgrades retain the highest rarity used for that building.
 
 To regenerate the live assets, use the country and lake GeoJSON files from [Natural Earth Vector v5.1.2](https://github.com/nvkelso/natural-earth-vector/tree/v5.1.2/geojson).

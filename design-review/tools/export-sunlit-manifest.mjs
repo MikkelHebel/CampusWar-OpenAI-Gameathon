@@ -12,12 +12,12 @@ const geographic = process.argv[2];
 if (!geographic) {
   console.log(JSON.stringify({ ...design, editions: context.window.sunlitEditions }));
 } else {
-  const { edition, positions, homes, depots, companies = [] } = JSON.parse(readFileSync(geographic, "utf8"));
+  const { edition, positions, homes, depots } = JSON.parse(readFileSync(geographic, "utf8"));
   const modelOffset = { "golden-gate": [-.85,.18], "liberty": [.82,.41], "niagara": [.59,.64], "space-needle": [-.69,.12] };
   for (const place of [...design.landmarks, ...design.cities]) {
     place.position = positions[place.id];
     const offset = modelOffset[place.id];
     if (offset) place.modelPosition = place.position.map((value, i) => value + offset[i]);
   }
-  console.log(JSON.stringify({ ...design, geographic: true, homes, depots, companies, editions: {15000: edition} }));
+  console.log(JSON.stringify({ ...design, geographic: true, homes, depots, editions: {15000: edition} }));
 }

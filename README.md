@@ -43,7 +43,7 @@ Crate tiers are Common, Uncommon, Rare, Epic, and Legendary. Each tier doubles t
 
 ### Scoring and team balance
 
-Teams earn points from land and bonus points for holding objectives. Sunlit Quad has 12 landmarks worth 10 points each. The classic battlefield has three monuments worth 12 points each. Both maps mark Apple Park, NVIDIA, and Waterloo’s Velocity startup incubator with their logos. Each technology location is worth 8 points. Locations that share a tile award their combined bonus to the team holding it. The final score determines the winner, and equal scores result in a tie.
+Teams earn points from land and bonus points for holding objectives. Sunlit Quad has 12 landmarks worth 10 points each. The classic battlefield has three monuments worth 12 points each. The final score determines the winner, and equal scores result in a tie.
 
 The design brief called for a quick catch-up mechanism, with the trailing team staying within roughly 10% of the leader's score, and for bots to fill vacancies when a campus is understaffed. It treated the balancing rules as behind-the-scenes mechanics. The main scoreboard shows land and landmark points earned on the map. Depots claimed by a sufficiently trailing campus refill sooner.
 
