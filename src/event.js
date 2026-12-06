@@ -12,7 +12,10 @@ const claimInterval = 400;
 const startingSoldiers = 2 * neutralClaimSize;
 const reserveInterval = 1500;
 const botInterval = 4000;
-const tileCode = bytes => {
+const tileText = new TextDecoder();
+const tileCode = (bytes, ascii) => {
+  if(bytes.toBase64)return bytes.toBase64();
+  if(ascii)return btoa(tileText.decode(bytes));
   let raw = '';
   for (let start=0;start<bytes.length;start+=8192) raw+=String.fromCharCode(...bytes.subarray(start,start+8192));
   return btoa(raw);
@@ -54,8 +57,9 @@ export class EventGame {
     if(saved){
       this.world.counts=[...saved.counts];
       const raw=atob(saved.board);
+      const {grid,progress}=this.world;
       for(let t=0;t<raw.length;t++){
-        const v=raw.charCodeAt(t);this.world.grid.setOwner(t,v&3);this.world.progress[t]=v>>2;
+        const v=raw.charCodeAt(t);grid.state[t]=v&3;progress[t]=v>>2;
       }
     }
   }
@@ -446,7 +450,14 @@ export class EventGame {
     return '';
   }
   save(){
-    return {board:tileCode(this.world.progress.map((_,t)=>this.world.packed(t))),counts:this.world.counts,
+    const {grid,progress}=this.world;
+    const bytes=new Uint8Array(progress.length);
+    let bits=0;
+    for(let tile=0;tile<bytes.length;tile++){
+      bytes[tile]=(grid.state[tile]&0xfff)|(progress[tile]<<2);
+      bits|=bytes[tile];
+    }
+    return {board:tileCode(bytes,bits<128),counts:this.world.counts,
       depots:this.depots,buildings:this.buildings,people:this.people,lastTick:this.lastTick,botOpening:this.botOpening};
   }
 }

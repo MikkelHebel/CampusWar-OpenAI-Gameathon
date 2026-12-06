@@ -249,6 +249,8 @@ export class Atlas {
     });
     for(const o of this.objects??[]){
       const x=(o.tile%w+.5)*sx,y=(Math.floor(o.tile/w)+.5)*sy;
+      // The largest model extends less than 40 CSS pixels beyond its anchor.
+      if(x+left < -40 || x+left > cw+40 || y+top < -40 || y+top > ch+40)continue;
       if(o.kind&&drawBuilding(g,this.models,o.kind,x,y,Math.min(52,Math.max(13,detail*1.8)),o.rarity,this.spec.buildingKinds))continue;
       if(o.depot){
         const k=Math.min(8,Math.max(4,detail*.32));g.fillStyle=o.ready?'#bd8d4c':'#717b71';g.strokeStyle='#343b34';g.lineWidth=1;
