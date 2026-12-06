@@ -43,7 +43,7 @@ Crate tiers are Common, Uncommon, Rare, Epic, and Legendary. Each tier doubles t
 
 ### Scoring and team balance
 
-Teams earn points from land and bonus points for holding real-world objectives placed at their North American locations. Monuments include Niagara Falls, the CN Tower, and the Golden Gate Bridge. Technology locations include NVIDIA, Apple Park, and Velocity, a Waterloo startup hub. Nearby locations can share a grid tile. The final score determines the winner, and equal scores result in a tie.
+Teams earn points from land and bonus points for holding objectives. Sunlit Quad has 12 landmarks worth 10 points each. The classic battlefield has three monuments worth 12 points each. Both maps mark Apple Park, NVIDIA, and Waterloo’s Velocity startup incubator with their logos. Each technology location is worth 8 points. Locations that share a tile award their combined bonus to the team holding it. The final score determines the winner, and equal scores result in a tie.
 
 The design brief called for a quick catch-up mechanism, with the trailing team staying within roughly 10% of the leader's score, and for bots to fill vacancies when a campus is understaffed. It treated the balancing rules as behind-the-scenes mechanics. The main scoreboard shows land and landmark points earned on the map. Depots claimed by a sufficiently trailing campus refill sooner.
 
@@ -53,7 +53,7 @@ Eric’s audio integration crossfades between the lobby, battlefield and results
 
 ## Sunlit Quad artwork
 
-The battlefield has 16,543 playable tiles, including 1,543 in Greenland. Its opening view stretches the continent horizontally on wide screens while keeping Alaska, Greenland and Panama in frame. Greenland can be reached by sailing from an ocean coast. The Landmarks menu lists 12 objectives with live ownership and takes the player to their capture tiles. **Find my front** zooms to the player's territory. The geographic artwork and its Blender generation steps are documented in [Sunlit Quad](design-review/Sunlit-Quad.md).
+The battlefield has 16,543 playable tiles, including 1,543 in Greenland. Its opening view keeps Alaska, Greenland and Panama in frame. Greenland can be reached from an ocean coast. The Field guide lists landmark bonuses and owners and takes players to their capture tiles. **Find my front** zooms to your territory. [Sunlit Quad artwork](design-review/Sunlit-Quad.md)
 
 ## Verification
 

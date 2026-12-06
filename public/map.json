@@ -24,17 +24,20 @@
     {
       "name": "Apple Park",
       "tile": 7234,
-      "points": 8
+      "points": 8,
+      "logo": "apple"
     },
     {
       "name": "NVIDIA",
       "tile": 7234,
-      "points": 8
+      "points": 8,
+      "logo": "nvidia"
     },
     {
       "name": "Velocity · Waterloo startups",
       "tile": 5239,
-      "points": 8
+      "points": 8,
+      "logo": "velocity"
     }
   ]
 }

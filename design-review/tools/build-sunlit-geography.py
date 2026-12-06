@@ -27,6 +27,13 @@ POSITIONS = {
     "new-orleans": (-90.07, 29.95), "mexico-city": (-99.13, 19.43),
 }
 
+# Company and incubator sites use the same point values as the classic board.
+TECH_LOCATIONS = [
+    ("apple", "Apple Park", (-122.0090, 37.3349)),
+    ("nvidia", "NVIDIA", (-121.9670, 37.3708)),
+    ("velocity", "Velocity · Waterloo startups", (-80.4980, 43.4518)),
+]
+
 # Albers equal-area conic, using North American standard parallels.
 N = (math.sin(math.radians(29.5)) + math.sin(math.radians(45.5))) / 2
 C = math.cos(math.radians(29.5)) ** 2 + 2 * N * math.sin(math.radians(29.5))
@@ -41,7 +48,7 @@ def project(lon, lat):
 
 
 def features(path):
-    return json.loads(Path(path).read_text())["features"]
+    return json.loads(Path(path).read_text(encoding="utf-8"))["features"]
 
 
 def polygons(feature):
@@ -209,7 +216,14 @@ def build(countries, lakes):
     depots = [to_art(*project(*location)) for location in
               [(-80.06,43.25),(-121.91,37.34),(-123.12,49.28),(-87.63,41.88),(-99.13,19.43),
                (-104.99,39.74),(-73.57,45.50),(-118.24,34.05),(-90.07,29.95)]]
-    return {"positions": locations, "homes": homes, "depots": depots, "edition": {"width": width, "height": height,
+    reserved = set(claims.values()) | {claim(position, set()) for position in homes + depots}
+    companies = [
+        {"logo": logo, "name": name, "points": 8,
+         "tile": claim(to_art(*project(*coordinates)), reserved)}
+        for logo, name, coordinates in TECH_LOCATIONS
+    ]
+    return {"positions": locations, "homes": homes, "depots": depots, "companies": companies,
+            "edition": {"width": width, "height": height,
             "rows": bands(playable, width, height), "islands": bands(islands, width, height),
             "ice": bands(ice_cells, width, height),
             "claims": claims}}

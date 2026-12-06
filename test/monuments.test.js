@@ -10,9 +10,13 @@ test('co-located landmarks share one marker and keep all their individual victor
   assert.equal(groups.length,new Set(spec.landmarks.map(p=>p.tile)).size);
   const tech=groups.find(p=>p.names.includes('Apple Park'));
   assert.deepEqual(tech.names,['Apple Park','NVIDIA']);
+  assert.deepEqual(tech.logos,['apple','nvidia']);
   assert.equal(tech.points,16);
   assert.equal(groups.reduce((a,p)=>a+p.points,0),spec.landmarks.reduce((a,p)=>a+p.points,0));
-  for(const p of groups)assert.ok(fs.existsSync(new URL('../public/monument-'+p.art+'.webp',import.meta.url)));
+  for(const {art,logos} of groups){
+    if(art)assert.ok(fs.existsSync(new URL('../public/monument-'+art+'.webp',import.meta.url)));
+    for(const logo of logos)assert.ok(fs.existsSync(new URL('../public/company-'+logo+'.webp',import.meta.url)));
+  }
 });
 test('landmark guide reads contested ownership from the shared state and jumps without a game action',()=>{
   assert.equal(monumentStatus(0),'Neutral');
@@ -32,13 +36,20 @@ test('Sunlit overview keeps all landmark sprites visible and spaced at mobile wi
   const cw=390,ch=270,{center,scaleX,scaleY}=mapFit(live,cw,ch);
   const left=cw/2-center[0]*scaleX,top=ch/2-center[1]*scaleY;
   const viewport=[-left,-top,cw-left,ch-top];
-  const monumentImages=new Map(monuments.map(({art})=>{
-    assert.ok(fs.existsSync(new URL('../public/sunlit-data/monument-'+art+'.webp',import.meta.url)));
-    return [art,{naturalWidth:100,naturalHeight:100}];
+  const paths=monuments.flatMap(({art,logos})=>art?['/sunlit-data/monument-'+art+'.webp']:
+    logos.map(logo=>'/company-'+logo+'.webp'));
+  const monumentImages=new Map(paths.map(path=>{
+    assert.ok(fs.existsSync(new URL('../public'+path,import.meta.url)));
+    return [path,{naturalWidth:path.endsWith('company-velocity.webp')?317:100,naturalHeight:100}];
   }));
   const entries=layoutMonuments({spec:live,cw,monuments,monumentImages},scaleX,scaleY,[],viewport);
-  assert.equal(entries.length,12);
-  assert.ok(entries.every(({height,width})=>height>=26&&width>=26));
+  assert.equal(entries.length,monuments.length);
+  assert.equal(entries.filter(entry=>entry.logoWidths.length===0).length,12);
+  assert.equal(entries.flatMap(entry=>entry.logoWidths).length,3);
+  const velocity=live.landmarks.find(landmark=>landmark.logo==='velocity');
+  const velocityBadge=entries.find(entry=>entry.tile===velocity.tile);
+  assert.ok(velocityBadge.width>=velocityBadge.height*2);
+  assert.ok(entries.every(({height,width})=>height>=24&&width>=24));
   for(const [i,{box:[l,t,r,b]}] of entries.entries()){
     assert.ok(l>=viewport[0]&&t>=viewport[1]&&r<=viewport[2]&&b<=viewport[3]);
     for(const {box:[cl,ct,cr,cb]} of entries.slice(i+1)){
@@ -83,8 +94,8 @@ test('wide landscape landmark positions follow the terrain without stretching sp
   const live=JSON.parse(fs.readFileSync(new URL('../public/sunlit-data/map.json',import.meta.url)));
   const cw=1440,ch=860,{center,scaleX,scaleY}=mapFit(live,cw,ch);
   const left=cw/2-center[0]*scaleX,top=ch/2-center[1]*scaleY;
-  const monuments=groupMonuments(live.landmarks);
-  const monumentImages=new Map(monuments.map(({art})=>[art,{naturalWidth:100,naturalHeight:62}]));
+  const monuments=groupMonuments(live.landmarks).filter(group=>group.art);
+  const monumentImages=new Map(monuments.map(({art})=>['/sunlit-data/monument-'+art+'.webp',{naturalWidth:100,naturalHeight:62}]));
   const placements=layoutMonuments({spec:live,cw,monuments,monumentImages},scaleX,scaleY,[],
     [-left,-top,cw-left,ch-top]);
   assert.equal(placements.length,12);

@@ -1,4 +1,5 @@
 import {Atlas} from './atlas.js';
+import {setupMonumentGuide} from './monuments.js';
 import {MatchSocket} from './match-socket.js';
 import {LiveBoard} from './live-board.js';
 import {World} from '/practice/world.js';
@@ -168,7 +169,10 @@ function receive(frame,settled=[],error=''){
   document.body.classList.add('connected');
   refreshPanels();
  }
- if(redraw)atlas.queueDraw();
+ if(redraw){
+  if($('guide').open)refreshLandmarks(atlas.state);
+  atlas.queueDraw();
+ }
  if(error||frame?.error)note(error||frame.error);
  else if(settled.some(a=>a.type!=='click'))note('Action applied.');
 }
@@ -203,6 +207,16 @@ const [terrain,image,models]=await Promise.all([
 ]);
 const bytes=new Uint8Array(terrain);
 atlas=new Atlas(canvas,spec,bytes,image,tileClick);atlas.models=models;
+const landmarks=$('guideLandmarks');
+const refreshLandmarks=setupMonumentGuide(atlas,landmarks);
+refreshLandmarks(atlas.state);
+$('guideTab').onclick=()=>{
+ refreshLandmarks(atlas.state);
+ $('guide').showModal();
+};
+landmarks.addEventListener('click',event=>{
+ if(event.target.closest('.monument-row'))$('guide').close();
+});
 liveBoard=new LiveBoard(spec,bytes,atlas.state,World,(tile,team,oldOwner)=>atlas.animateClaim(tile,team,oldOwner));
 for(const [button,move] of [
  ['zoomIn',()=>atlas.scale(1.4)],['zoomOut',()=>atlas.scale(1/1.4)],

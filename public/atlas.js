@@ -1,6 +1,7 @@
 import {groupMonuments,loadMonumentImages,drawMonuments,placeMapBadge} from './monuments.js';
 import {drawBuilding} from './sunlit.js';
 const colors = ['','#f4c15d','#76bdff','#e0e3e3'];
+const campusGlow = ['', '#ffe19b', '#b5e4ff'];
 // Three pixels per tile retain a frontier and a contested center at overview scale.
 const overviewScale=3;
 const overviewColors=colors.map(color=>{
@@ -9,6 +10,9 @@ const overviewColors=colors.map(color=>{
   const pixel=alpha=>new Uint32Array(Uint8Array.of(...rgb,alpha).buffer)[0];
   return {fill:pixel(189),edge:pixel(255)};
 });
+const glowEdges=campusGlow.map(color=>color?new Uint32Array(Uint8Array.of(
+  parseInt(color.slice(1,3),16),parseInt(color.slice(3,5),16),parseInt(color.slice(5,7),16),255
+).buffer)[0]:0);
 const teamNames = ['','Waterloo','Berkeley'];
 const countries = [['C A N A D A',78,11],['U N I T E D   S T A T E S',85,53],['M E X I C O',78,80]];
 const seas = [['Pacific Ocean',17,63],['Gulf of Mexico',98,76],['Atlantic Ocean',146,52]];
@@ -75,12 +79,13 @@ export class Atlas {
   at(clientX,clientY) {
     const r=this.canvas.getBoundingClientRect();
     const lx=clientX-r.left-this.left,ly=clientY-r.top-this.top;
-    // At overview scales the depot and landmark sprites are touch targets.
-    // At tactical scales the exact tile beneath the pointer wins instead.
+    // Prefer the overlay drawn on top, then the landmark, then the grid.
     if(Math.min(this.cellX,this.cellY)<8){
       const depot=this.overviewDepots?.findLast(({x,y,halfSize})=>
         Math.abs(lx-x)<=halfSize&&Math.abs(ly-y)<=halfSize);
       if(depot)return depot.tile;
+    }
+    if(this.zoom===1||Math.min(this.cellX,this.cellY)<8){
       const landmark=this.monumentHits?.findLast(({box:[l,t,r,b]})=>lx>=l&&lx<r&&ly>=t&&ly<b);
       if(landmark)return landmark.tile;
     }
@@ -159,7 +164,9 @@ export class Atlas {
         const x=tile%w,y=Math.floor(tile/w);
         const first=y*overviewScale*stride+x*overviewScale;
         const bot=bots?.[tile];
-        const {fill,edge}=overviewColors[bot?3:owner];
+        const palette=overviewColors[bot?3:owner];
+        const {fill}=palette;
+        const edge=!bot&&owner===this.team?glowEdges[owner]:palette.edge;
         const top=y===0||(board[tile-w]&3)!==owner||bots?.[tile-w]!==bot;
         const bottom=y===h-1||(board[tile+w]&3)!==owner||bots?.[tile+w]!==bot;
         const left=x===0||(board[tile-1]&3)!==owner||bots?.[tile-1]!==bot;
@@ -250,7 +257,15 @@ export class Atlas {
       if(x===w-1||(this.state[tile+1]&3)!==owner||this.botTerritory?.[tile+1]!==bot)edge(1,0,1,1);
       if(y===0||(this.state[tile-w]&3)!==owner||this.botTerritory?.[tile-w]!==bot)edge(0,0,1,0);
       if(y===h-1||(this.state[tile+w]&3)!==owner||this.botTerritory?.[tile+w]!==bot)edge(0,1,1,1);
-      g.stroke();
+      if(!bot&&owner===this.team){
+        g.save();
+        g.strokeStyle=campusGlow[owner];
+        g.lineWidth=2;
+        g.shadowColor=campusGlow[owner];
+        g.shadowBlur=4;
+        g.stroke();
+        g.restore();
+      }else g.stroke();
       const steps=v>>2;
       if(steps){g.strokeStyle=colors[3-owner];g.lineWidth=Math.max(2,detail*.12);g.beginPath();g.arc((x+.5)*sx,(y+.5)*sy,detail*.30,-Math.PI/2,(-.5+steps*2/3)*Math.PI);g.stroke();}
     }

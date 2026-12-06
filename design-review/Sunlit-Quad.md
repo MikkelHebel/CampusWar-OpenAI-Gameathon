@@ -25,9 +25,11 @@ python design-review/tools/package-sunlit.py /tmp/campuswar-sunlit-renders desig
 
 ## Geographic live map
 
-The front page is the lobby for the 16,543-tile Sunlit Quad event. Players choose a campus there and enter a fullscreen map at `/sunlit`. The map has a separate saved board so the classic event keeps its territory and results.
+The front page is the lobby for the 16,543-tile Sunlit Quad event. Players choose a campus there and enter a fullscreen map at `/?world=default`. The map has a separate saved board so the classic event keeps its territory and results.
 
 The live coastline and lakes use Natural Earth 1:50m country and lake vectors. The Albers equal-area projection keeps the continent and its islands in proportion. The board has 15,000 mainland tiles and 1,543 tiles on Greenland. Sail from a coast your campus holds to a neutral coastal tile on Greenland, then expand inland. Smaller scenery islands and detached ice block sailing and territory claims.
+
+Apple Park, NVIDIA, and Velocity each give the campus holding their tile 8 points.
 
 The live board uses three buildable types, Factory, Hospital, and Missile Silo. Each has Common, Uncommon, Rare, Epic, and Legendary art. Upgrades retain the highest rarity used for that building.
 

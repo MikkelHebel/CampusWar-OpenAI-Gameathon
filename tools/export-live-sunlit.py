@@ -6,7 +6,7 @@ from PIL import Image
 
 manifest, projection, art, destination, edition_id, *extras = sys.argv[1:]
 rarities = Path(extras[0]) if extras else None
-data = json.loads(Path(manifest).read_text())
+data = json.loads(Path(manifest).read_text(encoding="utf-8"))
 geometry = json.loads(Path(projection).read_text().split("=", 1)[1].strip().rstrip(";"))
 edition = data["editions"]["15000"]
 width, height = edition["width"], edition["height"]
@@ -81,7 +81,7 @@ spec = {
     "depots": list(dict.fromkeys(tile_near(*position) for position in depots)),
     "landmarks": [{"name": points[key]["name"], "tile": tile, "points": 10, "model": key,
                    "anchor": coordinates(geometry["anchors"][key])}
-                  for key, tile in claims.items()],
+                  for key, tile in claims.items()] + data.get("companies", []),
     "cities": data["cities"],
     "labels": [{"name": "Greenland", "anchor": greenland_center}],
     "fitBounds": fit_bounds,
@@ -90,7 +90,7 @@ if rarities:
     spec["buildingKinds"] = ["Factory", "Hospital", "Missile Silo"]
 out = Path(destination)
 out.mkdir(parents=True, exist_ok=True)
-(out / "map.json").write_text(json.dumps(spec, ensure_ascii=False, separators=(",", ":")) + "\n")
+(out / "map.json").write_text(json.dumps(spec, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 
 # Grid uses the high bit for solid ground and reserves the low five bits of
 # 0x9f for impassable ground. Scenery islands block ships as well as claims.

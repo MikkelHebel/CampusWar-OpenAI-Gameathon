@@ -171,6 +171,11 @@ test('the overview reuses territory pixels across camera draws and clears releas
   atlas.drawOverview(g,5,4);
   assert.deepEqual(rgba(3,3),[224,227,227,255]);
   assert.deepEqual(rgba(4,4),[224,227,227,189]);
+  atlas.team=1;
+  atlas.overviewDirty=true;
+  atlas.drawOverview(g,5,4);
+  assert.deepEqual(rgba(0,8),[255,225,155,255]);
+  assert.deepEqual(rgba(3,3),[224,227,227,255]);
 });
 
 test('claim transitions ease between frames and respect reduced motion',t=>{
