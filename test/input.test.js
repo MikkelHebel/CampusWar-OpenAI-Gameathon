@@ -2,6 +2,20 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Atlas} from '../public/atlas.js';
 
+test('overview taps use the visible depot above a landmark hit area',()=>{
+ const atlas=Object.assign(Object.create(Atlas.prototype),{
+  canvas:{getBoundingClientRect:()=>({left:10,top:20})},
+  spec:{width:8,height:4},left:12,top:6,cellX:3,cellY:2,
+  overviewDepots:[{tile:10,x:7.5,y:3,halfSize:4}],
+  monumentHits:[{tile:20,box:[10,2,15,5]}]
+ });
+ assert.equal(atlas.at(32.5,29),10);
+ assert.equal(atlas.at(35.5,29),20);
+ assert.equal(atlas.at(23,27),0);
+ atlas.cellX=atlas.cellY=10;
+ assert.equal(atlas.at(32.5,29),1);
+});
+
 test('distinct taps in the same frame each issue one capture; dragging and canceled gestures issue none',()=>{
  const handlers=new Map(),captured=[];
  const atlas=Object.assign(Object.create(Atlas.prototype),{
