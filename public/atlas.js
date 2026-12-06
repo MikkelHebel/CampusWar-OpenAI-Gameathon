@@ -21,6 +21,18 @@ for(const radius of [40,54,70,87]){
   }
 }
 
+function drawDepot(ctx, {x,y,halfSize,ready}) {
+  const size=2*halfSize;
+  ctx.fillStyle=ready?'#bd8d4c':'#717b71';
+  ctx.strokeStyle='#343b34';
+  ctx.lineWidth=1;
+  ctx.fillRect(x-halfSize,y-halfSize,size,size);
+  ctx.strokeRect(x-halfSize,y-halfSize,size,size);
+  ctx.fillStyle=ready?'#fbe1a0':'#abb9b2';
+  ctx.fillRect(x-halfSize*.26,y-halfSize,halfSize*.52,size);
+  ctx.fillRect(x-halfSize,y-halfSize*.28,size,halfSize*.4);
+}
+
 export function mapFit(spec,width,height){
   const [left,top,right,bottom]=spec.fitBounds??[0,0,spec.width,spec.height];
   const padding=spec.fitBounds?Math.min(26,Math.min(width,height)*.05):0;
@@ -63,9 +75,12 @@ export class Atlas {
   at(clientX,clientY) {
     const r=this.canvas.getBoundingClientRect();
     const lx=clientX-r.left-this.left,ly=clientY-r.top-this.top;
-    // At overview scales the landmark sprites offer a usable touch target.
+    // At overview scales the depot and landmark sprites are touch targets.
     // At tactical scales the exact tile beneath the pointer wins instead.
     if(Math.min(this.cellX,this.cellY)<8){
+      const depot=this.overviewDepots?.findLast(({x,y,halfSize})=>
+        Math.abs(lx-x)<=halfSize&&Math.abs(ly-y)<=halfSize);
+      if(depot)return depot.tile;
       const landmark=this.monumentHits?.findLast(({box:[l,t,r,b]})=>lx>=l&&lx<r&&ly>=t&&ly<b);
       if(landmark)return landmark.tile;
     }
@@ -247,15 +262,16 @@ export class Atlas {
       g.fillStyle=colors[i+1];g.fillText(name,x,labelY+16);
       occupied.push([labelX,labelY,labelX+tw,labelY+23]);
     });
+    const overviewDepots=[];
     for(const o of this.objects??[]){
       const x=(o.tile%w+.5)*sx,y=(Math.floor(o.tile/w)+.5)*sy;
       // The largest model extends less than 40 CSS pixels beyond its anchor.
       if(x+left < -40 || x+left > cw+40 || y+top < -40 || y+top > ch+40)continue;
       if(o.kind&&drawBuilding(g,this.models,o.kind,x,y,Math.min(52,Math.max(13,detail*1.8)),o.rarity,this.spec.buildingKinds))continue;
       if(o.depot){
-        const k=Math.min(8,Math.max(4,detail*.32));g.fillStyle=o.ready?'#bd8d4c':'#717b71';g.strokeStyle='#343b34';g.lineWidth=1;
-        g.fillRect(x-k,y-k,k*2,k*2);g.strokeRect(x-k,y-k,k*2,k*2);
-        g.fillStyle=o.ready?'#fbe1a0':'#abb9b2';g.fillRect(x-k*.26,y-k,k*.52,k*2);g.fillRect(x-k,y-k*.28,k*2,k*.4);
+        const marker={tile:o.tile,x,y,halfSize:Math.min(8,Math.max(4,detail*.32)),ready:o.ready};
+        if(detail<8)overviewDepots.push(marker);
+        else drawDepot(g,marker);
         continue;
       }
       g.fillStyle='#233236';g.fillRect(x-5,y-6,11,12);g.fillStyle='#ffe8a6';g.textAlign='center';g.font='bold 11px monospace';g.fillText(o.label,x,y+4);
@@ -263,6 +279,9 @@ export class Atlas {
     this.drawRegionLabels(g,sx,sy,occupied,viewport);
     drawMonuments(this,g,sx,sy,occupied,viewport);
     this.drawCities(g,sx,sy,occupied,viewport);
+    // Keep the overview sprites above labels wherever their hit areas take precedence.
+    for(const marker of overviewDepots)drawDepot(g,marker);
+    this.overviewDepots=overviewDepots;
     g.restore();document.querySelector('#scale').textContent=this.zoom.toFixed(1)+'×';
     this.cursorLeft=c.offsetLeft+left;this.cursorTop=c.offsetTop+top;
     this.cursorMark.style.width=sx+'px';this.cursorMark.style.height=sy+'px';

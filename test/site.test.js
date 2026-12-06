@@ -44,6 +44,31 @@ test('Site persists one board across players and reloads, deduplicates retries, 
  assert.deepEqual(finalLobby.scores,after.scores);
 });
 
+test('a first join reaching the database at cutoff leaves the final board empty',async t=>{
+ const clock=t.mock.method(Date,'now',()=>deadline-1);
+ const db=localDB();
+ t.after(()=>db.close());
+ const DB={
+   prepare(sql){
+     const statement=db.prepare(sql);
+     if(!sql.startsWith('INSERT OR IGNORE INTO campus_event'))return statement;
+     return {bind(...args){
+       const query=statement.bind(...args);
+       return {run(){
+         clock.mock.mockImplementation(()=>deadline);
+         return query.run();
+       }};
+     }};
+   }
+ };
+ const joined=await req({DB},'late-player',[{type:'join',team:1}]);
+ assert.equal(Date.now(),deadline);
+ assert.equal(joined.closed,true);
+ assert.equal(joined.error,'Match finished');
+ assert.equal(joined.me,null);
+ assert.equal(await db.prepare('SELECT revision FROM campus_event WHERE id=1').first(),undefined);
+});
+
 test('the front page is a lobby and both match URLs open a dedicated battlefield', async () => {
  const page=path=>worker.fetch(new Request('https://campus.test'+path),{}).then(r=>r.text());
  for(const path of ['/','/?world=classic','/index.html']){
