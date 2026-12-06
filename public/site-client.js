@@ -8,6 +8,7 @@ import {setupMascotBriefing,onboardingRequest,practiceCampus,takeFirstBriefing} 
 import {mountAudio} from './audio.js';
 import {playEffect,playActionEffects,unlockEffects} from './effects.js';
 import {matchEffects} from './game-audio.js';
+import {flyCrateToSupply} from './crate-flight.js';
 const $=id=>document.getElementById(id);
 const params = new URLSearchParams(location.search);
 if(location.pathname!=='/' || params.get('world')!=='default'){
@@ -123,7 +124,7 @@ function paintScores(scores,previous){
   ],{duration:360,easing:'ease-out'});
  }
 }
-let lastObjects='';
+let lastObjects='',lastCollectionId;
 function receive(frame,settled=[],error=''){
  void confirmEffects(frame?.cues,settled,unlocked);
  const changed=liveBoard.applyFrame(frame??{},settled);
@@ -157,6 +158,12 @@ function receive(frame,settled=[],error=''){
   }
   document.body.classList.add('connected');
   refreshPanels();
+  const collections=view.me?.collections??[];
+  if(lastCollectionId!==undefined&&!view.closed){
+   const collected=collections.filter(crate=>crate.id>lastCollectionId).slice(-4);
+   for(const crate of collected)flyCrateToSupply(atlas,crate.tile,$('crate'));
+  }
+  lastCollectionId=view.me?(collections.at(-1)?.id??0):undefined;
  }
  if(redraw)atlas.queueDraw();
  if(error||frame?.error)note(error||frame.error);

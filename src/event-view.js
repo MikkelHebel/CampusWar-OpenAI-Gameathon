@@ -18,7 +18,7 @@ export function eventView(game, board, id, now) {
       rarity: building.rarity ?? 0, ready: building.ready, mine: building.player === id
     })),
     me: me ? {
-      team: me.team, money: me.money, soldiers: me.soldiers, crates: me.crates,
+      team: me.team, money: me.money, soldiers: me.soldiers, crates: me.crates, collections: me.collections ?? [],
       expansionLimit: game.expansionLimit(id),
       advancing: closed || !me.claim ? 0 : me.claim.tiles.length-me.claim.index,
       sailing: !closed && !!me.claim?.voyage,

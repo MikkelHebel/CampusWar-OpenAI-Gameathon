@@ -164,7 +164,12 @@ export class EventGame {
     if(d.ready>now||this.world.grid.owner(d.tile)!==p.team)return false;
     const score=this.territoryScores(),behind=score[p.team]<score[3-p.team]*.90;
     const r=Math.random(),tier=r<.015?4:r<.065?3:r<.20?2:r<.50?1:0;
-    p.crates.push(tier);p.money+=10*2**tier;d.ready=now+(behind?depotDelay/2:depotDelay);return true;
+    p.crates.push(tier);p.money+=10*2**tier;
+    const collections=p.collections??=[];
+    collections.push({id:(collections.at(-1)?.id??0)+1,tile:d.tile});
+    if(collections.length>6)collections.shift();
+    d.ready=now+(behind?depotDelay/2:depotDelay);
+    return true;
   }
   tick(now){
     if(now>=deadline)return false;
