@@ -4,7 +4,33 @@
 
 A four-person team built CampusWar in a three-hour Gameathon window on its existing ChatGPT Site. It is a competitive, OpenFront-inspired territory game on a fine-grained North America map. The design emphasizes quick onboarding and rapid clicking, with 2D pixel art that looks like 3D voxels. [Gameathon](https://openai-gameathon.pages.dev/) · [OpenFrontIO](https://github.com/openfrontio/OpenFrontIO)
 
+![CampusWar: Waterloo vs. Berkeley on a voxel map of North America](docs/screenshots/hero.jpg)
+
 Waterloo and Berkeley compete in the December 5, 2026 Gameathon. Choose a campus in the lobby to join the shared North America match. Picking a mascot takes a first-time player directly into the live match and shows their one-time tutorial on the map. Guests and signed-in players share the same board over WebSockets. Open **Clans** in the lobby to join a school or custom clan. Returning players can re-enter their campus’s match, and spectators can watch before joining or after the event closes at 10 p.m. America/Toronto (03:00 UTC on December 6).
+
+## Gallery
+
+![Waterloo Goose vs. Oski the Bear](docs/screenshots/teams.jpg)
+
+![The whole Sunlit Quad battlefield, from Alaska to Panama and Greenland](docs/screenshots/world-map.jpg)
+
+| | |
+| --- | --- |
+| ![West Coast](docs/screenshots/west-coast.jpg) | ![Great Lakes and East Coast](docs/screenshots/great-lakes.jpg) |
+| **West Coast.** Berkeley's base by the Golden Gate, with Los Angeles, Seattle and Vancouver nearby. | **Great Lakes.** Waterloo's gold border near Toronto, between Chicago, Montréal and New York City. |
+| ![Gulf of Mexico](docs/screenshots/gulf-of-mexico.jpg) | ![Greenland and the Arctic](docs/screenshots/greenland.jpg) |
+| **Gulf of Mexico.** New Orleans, Mexico City and Chichén Itzá around the Gulf. | **The North.** Hudson Bay, the Arctic islands and Greenland, which you can reach by sea. |
+
+### In-game UI
+
+| | |
+| --- | --- |
+| ![Match lobby](docs/screenshots/lobby.png) | ![Battlefield with HUD](docs/screenshots/map.png) |
+| **Lobby.** Live standings, campus picker and match deadline. | **Battlefield.** Scoreboard, Supply, Field guide, map controls and the command post. |
+| ![Field guide](docs/screenshots/field-guide.png) | ![Supply crate](docs/screenshots/supply.png) |
+| **Field guide.** How to play, with landmark and crate-tier references. | **Supply.** Open a banked crate to draw three building blueprints. |
+
+Captured from a local `npm run dev` preview.
 
 ## Run locally
 
