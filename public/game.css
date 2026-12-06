@@ -146,7 +146,7 @@ html:has(.match-page), .match-page { height: 100%; overflow: hidden; }
 }
 @media (max-width: 620px) {
   .command-dock #progression { grid-template-columns: minmax(0,1fr); }
-  .command-unit { grid-template-columns: 1fr auto; align-items: center; }
+  .command-unit { grid-template-columns: minmax(0,1fr) auto auto; align-items: center; }
   .command-construction { grid-template-columns: minmax(0,1fr) minmax(0,1.55fr); border: 0; padding: 0; gap: .35rem; }
   .command-dock .blueprint > span { width: 31px; height: 26px; }
   .command-dock :is(button,select) { padding: .35rem; }

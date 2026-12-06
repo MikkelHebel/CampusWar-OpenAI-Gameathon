@@ -29,3 +29,25 @@ test('only the selected tutorial launch consumes the briefing, once',async t=>{
  assert.equal(takeFirstBriefing(1),true);
  assert.equal(takeFirstBriefing(1),false);
 });
+
+test('the mascot tutorial waits for live enrollment and opens the shared map', async t => {
+  const {enterLiveMatch} = await import('../public/launch.js');
+  const {takeFirstBriefing} = await import('../public/tutorial.js');
+  const values = new Map();
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
+  Object.defineProperty(globalThis, 'sessionStorage', {configurable:true, value:{
+    getItem:key=>values.get(key), setItem:(key,value)=>values.set(key,value), removeItem:key=>values.delete(key)
+  }});
+  t.after(()=>previous ? Object.defineProperty(globalThis,'sessionStorage',previous) : delete globalThis.sessionStorage);
+  const opened = [];
+  const open = async (path, enroll) => { await enroll(); opened.push(path); };
+  await assert.rejects(enterLiveMatch(1,true,async()=>{throw Error('Match closed');},open), /Match closed/);
+  assert.deepEqual(opened, []);
+  assert.equal(takeFirstBriefing(1), false);
+  for (const team of [1,2]) {
+    await enterLiveMatch(team,true,async requested=>{assert.equal(requested,team);return team;},open);
+    assert.equal(opened.at(-1), '/?world=default');
+    assert.equal(takeFirstBriefing(team), true);
+    assert.equal(takeFirstBriefing(team), false);
+  }
+});

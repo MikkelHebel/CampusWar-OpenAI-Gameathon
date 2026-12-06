@@ -1,3 +1,13 @@
+import {queueFirstBriefing} from './tutorial.js';
+
+export const matchPath='/?world=default';
+export function enterLiveMatch(team, tutorial, join, open) {
+  return open(matchPath, async () => {
+    const confirmedTeam = await join(team);
+    if (tutorial) queueFirstBriefing(confirmedTeam);
+  });
+}
+
 // Keep the same document across the lobby-to-game transition so native fullscreen survives it.
 export async function beginMatch(path, beforeOpen) {
   const fullscreen = document.fullscreenEnabled && !document.fullscreenElement

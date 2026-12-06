@@ -148,7 +148,13 @@ function receive(frame,settled=[],error=''){
    ...(view.outposts??[]).map(bot=>({...bot,outpost:true}))];
   const key=JSON.stringify(objects);
   if(key!==lastObjects){lastObjects=key;atlas.objects=objects;redraw=true;}
-  if(wasTeam!==atlas.team)redraw=true;
+  if(wasTeam!==atlas.team){
+   redraw=true;
+   if(atlas.team && !isPractice && !view.closed && takeFirstBriefing(atlas.team)){
+    atlas.focus(atlas.team);
+    setupMascotBriefing($)(atlas.team);
+   }
+  }
   document.body.classList.add('connected');
   refreshPanels();
  }

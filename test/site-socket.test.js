@@ -229,3 +229,49 @@ test('a guest socket joins the same player session as HTTP',async t=>{
   const lobby=await worker.fetch(new Request(origin+'/api/live/lobby',{headers:{cookie}}),env);
   assert.deepEqual((await lobby.json()).me,{team:1});
 });
+
+test('opposing guests joining from the Sunlit lobby see the same live capture', async t=>{
+  t.mock.method(Date,'now',()=>deadline-60_000);
+  const DB=localDB(), env={DB};
+  t.after(()=>DB.close());
+  const spec=await worker.fetch(new Request(origin+'/sunlit-data/map.json'),env).then(r=>r.json());
+  const terrain=new Uint8Array(await worker.fetch(new Request(origin+'/sunlit-data/terrain.bin'),env).then(r=>r.arrayBuffer()));
+  async function enlist(team){
+    const landing=await worker.fetch(new Request(origin),env);
+    const headers={cookie:landing.headers.get('set-cookie').split(';')[0],'content-type':'application/json'};
+    const joined=await worker.fetch(new Request(origin+'/api/sunlit',{
+      method:'POST',headers,body:JSON.stringify(batch(1,[{type:'join',team}],spec.edition))
+    }),env).then(r=>r.json());
+    assert.equal(joined.me.team,team);
+    const socket=new TestSocket();
+    t.after(()=>socket.close());
+    await connectMatchSocket(new Request(origin+'/api/sunlit/socket',{headers}),env,socket,true);
+    const initial=await socket.next();
+    assert.equal(initial.me.team,team);
+    return {socket,initial};
+  }
+  const a=await enlist(1), b=await enlist(2);
+  const board=Buffer.from(b.initial.state,'base64');
+  const tile=board.findIndex((value,i)=>terrain[i] && !value &&
+    [i-1,i+1,i-spec.width,i+spec.width].some(n=>(board[n]&3)===1));
+  assert.ok(tile>=0);
+  a.socket.message(batch(2,[{type:'click',tile}],spec.edition));
+  let capture=await a.socket.next();
+  while(!capture.ack)capture=await a.socket.next();
+  const peer=await b.socket.next();
+  assert.equal(capture.error,'');
+  assert.equal(capture.revision,peer.revision);
+  assert.deepEqual(capture.tiles,peer.tiles);
+  assert.equal(capture.expanding,true);
+  assert.equal(capture.me.soldiers,a.initial.me.soldiers);
+  assert.equal(peer.tiles.length,0);
+  assert.equal(peer.me.soldiers,b.initial.me.soldiers);
+  Date.now.mock.mockImplementation(()=>deadline-59_600);
+  a.socket.message({type:'sync'});
+  const [step,seen]=await Promise.all([a.socket.next(),b.socket.next()]);
+  assert.deepEqual(step.tiles,seen.tiles);
+  assert.ok(seen.tiles.some(([at,packed])=>at===tile && (packed&3)===1));
+  assert.equal(step.me.soldiers,a.initial.me.soldiers-1);
+  assert.equal(step.me.money,a.initial.me.money+1);
+  assert.equal(seen.me.soldiers,b.initial.me.soldiers);
+});

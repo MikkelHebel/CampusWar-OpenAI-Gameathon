@@ -61,9 +61,9 @@ export function setupMascotChooser(dialog, onChoose) {
   return function open(withTutorial) {
     if (dialog.open) return;
     tutorial = withTutorial;
-    dialog.querySelector('h2').textContent = withTutorial ? 'Choose your tutorial mascot' : 'Choose your mascot';
+    dialog.querySelector('h2').textContent = withTutorial ? 'Choose your campus' : 'Choose your mascot';
     dialog.querySelector('#enlist-help').textContent = withTutorial
-      ? 'Choose once. This mascot represents your campus in future matches.'
+      ? 'Join the live Waterloo vs. Berkeley match. Your mascot will show you how to play.'
       : 'Your campus choice is permanent.';
     reset();
     dialog.showModal();
