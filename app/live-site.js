@@ -284,8 +284,8 @@ export default {async fetch(request,env,ctx){
   if(path==='/api/sunlit')return live(request,env,true);
   if(path==='/api/live/lobby')return live(request,env,false,true);
   if(path==='/api/sunlit/lobby')return live(request,env,true,true);
-  const file=path==='/'?'index.html':
-    path==='/sunlit'||path==='/battle'?'game.html':path==='/clans'?'clans.html':path.slice(1);
+  const playing=path==='/sunlit'||path==='/battle'||(path==='/'&&url.searchParams.get('world')==='default');
+  const file=playing?'game.html':path==='/'?'index.html':path==='/clans'?'clans.html':path.slice(1);
   const data=siteAssets[file];if(!Object.hasOwn(siteAssets,file))return new Response('Not found',{status:404});
   const ext=file.split('.').pop();const bytes=['webp','png','bin','gz','mp3'].includes(ext)?Uint8Array.from(atob(data),x=>x.charCodeAt(0)):data;
   const headers=new Headers({'Content-Type':assetTypes[ext]||'text/plain','Cache-Control':ext==='html'?'private, no-store':'no-cache'});

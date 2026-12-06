@@ -62,7 +62,7 @@ test('the front page is a lobby and both match URLs open a dedicated battlefield
    assert.doesNotMatch(lobby,/Build fort/);
    assert.doesNotMatch(lobby,/<canvas|src="\/site-client.js"/);
  }
- for(const path of ['/sunlit','/battle']){
+ for(const path of ['/?world=default','/?world=default&practice=2','/sunlit','/battle']){
    const match=await page(path);
    assert.match(match,/<canvas id="atlas"/);
    assert.match(match,/href="\/game.css"/);

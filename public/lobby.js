@@ -6,7 +6,7 @@ import { playActionEffects, playEffect } from './effects.js';
 const byId = id => document.getElementById(id);
 const root = byId('lobby');
 const setMusicScene = mountAudio(byId('audio-controls'));
-const route = '/sunlit';
+const route = '/?world=default';
 const endpoint = '/api/sunlit';
 const teams = { 1: 'Waterloo', 2: 'Berkeley' };
 const number = new Intl.NumberFormat('en-US');
@@ -34,7 +34,7 @@ async function startPractice(choice,tutorial){
   const team=await practiceCampus(choice,account);
   const search = new URLSearchParams({ practice: String(team) });
   if(tutorial)queueFirstBriefing(team);
-  await runLobbyAction('Opening local bot practice…', () => beginMatch(route + '?' + search), { practice: true });
+  await runLobbyAction('Opening local bot practice…', () => beginMatch(route + '&' + search), { practice: true });
 }
 const chooseMascot=setupMascotChooser(byId('enlist'),startPractice);
 

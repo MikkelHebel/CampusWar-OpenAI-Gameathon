@@ -10,6 +10,10 @@ import {playEffect,playActionEffects,unlockEffects} from './effects.js';
 import {matchEffects} from './game-audio.js';
 const $=id=>document.getElementById(id);
 const params = new URLSearchParams(location.search);
+if(location.pathname!=='/' || params.get('world')!=='default'){
+ params.set('world','default');
+ history.replaceState(history.state,'','/?'+params+location.hash);
+}
 let practiceTeam = Number(params.get('practice'));
 const isPractice = practiceTeam === 1 || practiceTeam === 2;
 const canvas=$('atlas');
