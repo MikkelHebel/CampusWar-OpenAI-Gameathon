@@ -1,0 +1,20 @@
+{
+  "maps": {
+    "classic": "public",
+    "sunlit": "public/sunlit-data"
+  },
+  "seedSets": {
+    "standard": [17, 49, 731],
+    "holdout": [2027, 4093, 9001]
+  },
+  "matchSeconds": 180,
+  "warmupSeconds": 20,
+  "scenarios": [
+    {"name": "Active 1v1", "humans": [1, 1], "rates": [1.9, 1.9]},
+    {"name": "Idle opponent", "humans": [1, 1], "rates": [3, 0]},
+    {"name": "Contested 1v1", "humans": [1, 1], "rates": [1.7, 1.7], "duel": true},
+    {"name": "Pressure reversal", "humans": [1, 1], "rates": [4, 0.3], "switchAt": 91, "laterRates": [0.3, 4]},
+    {"name": "Outnumbered 8v2", "humans": [8, 2], "rates": [1, 0.9]},
+    {"name": "Spectators", "humans": [0, 0], "rates": [0, 0]}
+  ]
+}
