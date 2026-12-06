@@ -282,9 +282,9 @@ export class Atlas {
       g.fillStyle=colors[i+1];g.fillText(name,x,labelY+16);
       occupied.push([labelX,labelY,labelX+tw,labelY+23]);
     });
-    const overviewDepots=[];
     const depotNow=this.depotClock?.()??0;
     this.refillingInView=false;
+    const overviewDepots=[];
     for(const o of this.objects??[]){
       const x=(o.tile%w+.5)*sx,y=(Math.floor(o.tile/w)+.5)*sy;
       // The largest model extends less than 40 CSS pixels beyond its anchor.
@@ -303,11 +303,10 @@ export class Atlas {
       if(o.kind&&drawBuilding(g,this.models,o.kind,x,y,Math.min(52,Math.max(13,detail*1.8)),o.rarity,this.spec.buildingKinds))continue;
       if(o.depot){
         const size=Math.min(22,Math.max(9,detail*.7));
-        const offset=o.shared?size*.55:0;
-        const marker={tile:o.tile,x:x+offset,y:y+offset,halfSize:size/2,size,depot:o};
-        if(detail<8)overviewDepots.push(marker);
-        else drawDepotStamp(g,marker.x,marker.y,size,o,depotNow);
+        const offset=o.shared&&detail>=8?Math.min(size*.42,detail*.36):0;
         if(o.ready>depotNow)this.refillingInView=true;
+        if(detail<8)overviewDepots.push({...o,x,y,size,halfSize:Math.max(6,size*.65)});
+        else drawDepotStamp(g,x+offset,y+offset,size,o,depotNow);
         continue;
       }
       g.fillStyle='#233236';g.fillRect(x-5,y-6,11,12);g.fillStyle='#ffe8a6';g.textAlign='center';g.font='bold 11px monospace';g.fillText(o.label,x,y+4);
@@ -316,7 +315,7 @@ export class Atlas {
     drawMonuments(this,g,sx,sy,occupied,viewport);
     this.drawCities(g,sx,sy,occupied,viewport);
     // Keep the overview sprites above labels wherever their hit areas take precedence.
-    for(const marker of overviewDepots)drawDepotStamp(g,marker.x,marker.y,marker.size,marker.depot,depotNow);
+    for(const marker of overviewDepots)drawDepotStamp(g,marker.x,marker.y,marker.size,marker,depotNow);
     this.overviewDepots=overviewDepots;
     g.restore();
     const zoomReadout=document.querySelector('#scale');
