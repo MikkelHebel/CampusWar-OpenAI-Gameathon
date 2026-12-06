@@ -1,9 +1,10 @@
 // Keep the same document across the lobby-to-game transition so native fullscreen survives it.
-export async function beginMatch(path) {
+export async function beginMatch(path, beforeOpen) {
   const fullscreen = document.fullscreenEnabled && !document.fullscreenElement
     ? document.documentElement.requestFullscreen().then(() => true, () => false)
     : Promise.resolve(false);
   try {
+    if (beforeOpen) await beforeOpen();
     const response = await fetch(path, {signal: AbortSignal.timeout(12000)});
     if (!response.ok) throw new Error('The battlefield could not be loaded. Try again.');
     const page = new DOMParser().parseFromString(await response.text(), 'text/html');

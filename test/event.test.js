@@ -5,6 +5,61 @@ import fs from 'node:fs';
 const spec=JSON.parse(fs.readFileSync(new URL('../public/map.json',import.meta.url)));
 const tiles=fs.readFileSync(new URL('../public/terrain.bin',import.meta.url));
 const start=deadline-100000;
+const timedLane={width:80,height:1,homes:[0,79],depots:[13],landmarks:[],claimMode:'timed'};
+const timedTerrain=new Uint8Array(timedLane.width).fill(128);
+
+test('timed expansion spends per tile, survives reload, and stops when soldiers run out',()=>{
+ const game=new EventGame(timedLane,timedTerrain,start);
+ game.act('p','Player',{type:'join',team:1},start);
+ const player=game.people.p;
+ player.soldiers=2;
+ const click={type:'click',tile:45};
+ assert.deepEqual(game.applyActions('p','Player',[click],start),{cues:[null],error:''});
+ assert.equal(game.world.grid.owner(12),0);
+ assert.equal(game.tick(start+399),false);
+ assert.match(game.act('p','Player',click,start+399),/already advancing/);
+ assert.equal(game.tick(start+400),true);
+ assert.equal(game.world.grid.owner(12),1);
+ assert.equal(game.world.grid.owner(13),0);
+ assert.equal(player.soldiers,1);
+ const resumed=new EventGame(timedLane,timedTerrain,start+500,game.save());
+ resumed.tick(start+800);
+ assert.equal(resumed.world.grid.owner(13),1);
+ assert.equal(resumed.world.grid.owner(14),0);
+ assert.equal(resumed.people.p.soldiers,0);
+ assert.deepEqual(resumed.people.p.claimResult,{seq:1,cue:'crate'});
+ assert.match(resumed.act('p','Player',click,start+800),/Out of soldiers/);
+ resumed.tick(start+2000);
+ assert.equal(resumed.people.p.soldiers,1);
+ assert.equal(resumed.act('p','Player',click,start+2000),'');
+ resumed.tick(start+2400);
+ assert.equal(resumed.world.grid.owner(14),1);
+ assert.equal(resumed.people.p.soldiers,0);
+});
+
+test('opening bots stagger their first claim and advance only one tile per turn',()=>{
+ const game=new EventGame(timedLane,timedTerrain,start);
+ game.act('p','Player',{type:'join',team:1},start);
+ game.tick(start+2999);assert.deepEqual(game.world.counts,[0,12,12]);
+ game.tick(start+3000);assert.deepEqual(game.world.counts,[0,13,12]);
+ game.tick(start+5000);assert.deepEqual(game.world.counts,[0,13,13]);
+ game.tick(start+7000);assert.deepEqual(game.world.counts,[0,14,13]);
+});
+
+test('a rival tile changes hands only after timed hits and each one consumes a soldier',()=>{
+ const spec={...timedLane,width:26,homes:[0,25],depots:[]};
+ const game=new EventGame(spec,new Uint8Array(spec.width).fill(128),start);
+ game.act('p','Player',{type:'join',team:1},start);
+ game.world.click(1,12);game.world.click(2,13);
+ assert.equal(game.act('p','Player',{type:'click',tile:13},start),'');
+ game.tick(start+800);
+ assert.equal(game.world.grid.owner(13),2);
+ assert.equal(game.world.progress[13],2);
+ assert.equal(game.people.p.soldiers,14);
+ game.tick(start+1200);
+ assert.equal(game.world.grid.owner(13),1);
+ assert.equal(game.people.p.soldiers,13);
+});
 test('sound receipts follow each resolved order in a mixed batch',()=>{
   const lane={width:26,height:1,homes:[0,25],depots:[],landmarks:[]};
   const game=new EventGame(lane,new Uint8Array(26).fill(128),start);

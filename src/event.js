@@ -1,10 +1,14 @@
 import { World, neutralClaimSize } from './world.js';
-import { botCounts, botTurn } from './bots.js';
+import { botCounts, botTurn, chooseBotTile } from './bots.js';
 
 // December 5, 2026 at 22:00 America/Toronto (EST).
 export const deadline = Date.parse('2026-12-06T03:00:00Z');
 const kinds = ['Factory','Missile Silo','Auto Collect','Hospital','Gift'];
 const depotDelay = 30000;
+const claimInterval = 400;
+const startingSoldiers = 2 * neutralClaimSize;
+const reserveInterval = 2000;
+const botInterval = 4000;
 const tileCode = bytes => {
   let raw = '';
   for (let start=0;start<bytes.length;start+=8192) raw+=String.fromCharCode(...bytes.subarray(start,start+8192));
@@ -39,7 +43,10 @@ export class EventGame {
     this.world=new EventWorld(spec,bytes,this);
     this.people=Object.assign(Object.create(null),saved?.people);
     this.buildings=saved?.buildings??{};
+    this.timedExpansion=spec.claimMode==='timed';
+    this.botOpening=saved?.botOpening??null;
     this.lastTick=saved?.lastTick??now;
+    if(this.timedExpansion)for(const p of Object.values(this.people))p.lastReserve??=this.lastTick;
     this.depots=saved?.depots??this.makeDepots();
     if(saved){
       this.world.counts=[...saved.counts];
@@ -96,7 +103,10 @@ export class EventGame {
     p.crates.push(tier);p.money+=10*2**tier;d.ready=now+(behind?depotDelay/2:depotDelay);return true;
   }
   tick(now){
-    if(now>=deadline||now-this.lastTick<1000)return false;
+    if(now>=deadline)return false;
+    const claimed=this.timedExpansion && this.advanceClaims(now);
+    const bots=this.timedExpansion && this.advanceOpeningBots(now);
+    if(now-this.lastTick<1000)return claimed||bots;
     const seconds=Math.floor((now-this.lastTick)/1000);
     this.lastTick+=seconds*1000;
     // Credit the preceding interval to factories held before this bot turn.
@@ -105,8 +115,17 @@ export class EventGame {
       const producer=this.people[factory.player];
       if(this.world.grid.owner(+at)===producer.team)producer.soldiers+=factory.level*seconds;
     }
-    const humans=this.online(now);
-    botTurn(this.world,botCounts(humans));
+    if(this.timedExpansion){
+      for(const p of Object.values(this.people)){
+        const capacity=this.reserveCapacity(p.team);
+        if(now-p.seen>=30000 || p.soldiers>=capacity)continue;
+        const since=Math.max(p.lastReserve,now-30000);
+        const intervals=Math.floor((now-since)/reserveInterval);
+        if(intervals<=0)continue;
+        p.soldiers=Math.min(capacity,p.soldiers+intervals*Math.floor(capacity/startingSoldiers));
+        p.lastReserve=since+intervals*reserveInterval;
+      }
+    }else botTurn(this.world,botCounts(this.online(now)));
     for(const [at,b] of Object.entries(this.buildings)){
       const p=this.people[b.player];
       if(this.world.grid.owner(+at)!==p.team)continue;
@@ -133,6 +152,76 @@ export class EventGame {
   }
   expansionLimit(id){
     return Math.min(this.people[id].soldiers,neutralClaimSize+this.reinforcementBudget(id));
+  }
+  reserveCapacity(team){
+    return startingSoldiers+Math.floor(this.world.counts[team]/64);
+  }
+  orderClaim(id,tile,owner,now){
+    const p=this.people[id];
+    if(p.claim)return 'Your soldiers are already advancing.';
+    if(!p.soldiers)return 'Out of soldiers. Wait for reserves or recruit at the command post.';
+    const limit=Math.min(this.expansionLimit(id),24);
+    const tiles=owner
+      ? (this.world.homes.includes(tile) || !this.world.hasNeighbor(tile,p.team) ? [] : Array(Math.min(limit,4)).fill(tile))
+      : this.world.planCapture(p.team,tile,limit);
+    if(!tiles.length)return 'Choose land reachable from your border.';
+    p.claim={tiles,team:p.team,enemy:!!owner, next:now+claimInterval,index:0,cue:'blocked'};
+    return '';
+  }
+  advanceClaims(now){
+    const players=Object.values(this.people).filter(p=>p.claim?.next<=now);
+    let changed=false;
+    // Resolve due steps in scheduled order when several players share a front.
+    while(players.length){
+      players.sort((a,b)=>a.claim.next-b.claim.next);
+      const p=players[0];
+      if(p.claim.next>now)break;
+      changed=true;
+      const order=p.claim,tile=order.tiles[order.index++];
+      const grid=this.world.grid, owner=grid.owner(tile);
+      if(p.team!==order.team || !p.soldiers || (!order.enemy&&owner===3-p.team)){
+        order.index=order.tiles.length;
+      }else if(owner!==p.team){
+        if(!this.world.click(p.team,tile))order.index=order.tiles.length;
+        else{
+          if(p.soldiers>=this.reserveCapacity(p.team))p.lastReserve=order.next;
+          p.soldiers--;
+          const gained=grid.owner(tile)===p.team;
+          const depot=gained&&this.depots.find(d=>d.tile===tile);
+          const crate=depot&&this.award(p,depot,order.next);
+          if(gained&&this.spec.landmarks.some(l=>l.tile===tile))order.cue='landmark';
+          else if(crate&&order.cue!=='landmark')order.cue='crate';
+          else if(gained&&['blocked','hit'].includes(order.cue))order.cue='capture';
+          else if(order.cue==='blocked')order.cue='hit';
+          if(order.enemy&&gained)order.index=order.tiles.length;
+        }
+      }else if(order.enemy)order.index=order.tiles.length;
+      order.next+=claimInterval;
+      if(order.index===order.tiles.length){
+        p.claimResult={seq:(p.claimResult?.seq??0)+1,cue:order.cue};
+        delete p.claim;
+        players.shift();
+      }
+    }
+    return changed;
+  }
+  advanceOpeningBots(now){
+    if(!this.botOpening){
+      if(!Object.keys(this.people).length)return false;
+      this.botOpening={start:now,next:[0,now+3000,now+5000],reserves:[0,1,1]};
+      return true;
+    }
+    let changed=false;
+    for(const team of [1,2]){
+      if(now<this.botOpening.next[team])continue;
+      this.botOpening.next[team]=now+botInterval;
+      const reserves=this.botOpening.reserves??=[0,1,1];
+      reserves[team]=Math.min(4,reserves[team]+1);
+      const tile=chooseBotTile(this.world,team,Math.random,now-this.botOpening.start<20000);
+      if(tile>=0 && reserves[team] && this.world.click(team,tile))reserves[team]--;
+      changed=true;
+    }
+    return changed;
   }
   reinforce(id,origin,now){
     const player=this.people[id], grid=this.world.grid;
@@ -168,6 +257,7 @@ export class EventGame {
       const before=action?.type==='click' && player && this.world.grid.playable(action.tile) && {
         land:this.world.counts[player.team],
         crates:player.crates.length,
+        claim:player.claim,
         tile:this.world.packed(action.tile),
         neutralOrRivalLandmarks:this.spec.landmarks.filter(({tile})=>this.world.grid.owner(tile)!==player.team)
       };
@@ -177,6 +267,7 @@ export class EventGame {
       if(action.type==='build' && action.kind==='Factory')return 'build-factory';
       if(action.type==='recruit' || action.type==='gift')return 'confirm';
       if(!before)return action.type;
+      if(this.timedExpansion && player.claim && player.claim!==before.claim)return null;
       if(before.neutralOrRivalLandmarks.some(({tile})=>this.world.grid.owner(tile)===player.team))return 'landmark';
       if(player.crates.length>before.crates)return 'crate';
       if(this.world.counts[player.team]>before.land)return 'capture';
@@ -191,7 +282,10 @@ export class EventGame {
     let p=this.people[id];
     if(a.type==='join'){
       if(![1,2].includes(a.team))return 'Choose a campus';
-      if(!p)this.people[id]={team:a.team,name,money:0,soldiers:2*neutralClaimSize,crates:[],seen:now};
+      if(!p){
+        this.people[id]={team:a.team,name,money:0,soldiers:startingSoldiers,crates:[],seen:now,lastReserve:now};
+        if(this.timedExpansion&&!this.botOpening)this.advanceOpeningBots(now);
+      }
       else if(p.team!==a.team)return 'Your campus is already set';
       return '';
     }
@@ -203,6 +297,7 @@ export class EventGame {
       const depot=this.depots.find(d=>d.tile===t);
       if(depot&&this.award(p,depot,now))return '';
       const owner=g.owner(t);
+      if(this.timedExpansion&&owner!==p.team)return this.orderClaim(id,t,owner,now);
       if(owner!==p.team && !p.soldiers)return 'Out of soldiers. Recruit at the Command post.';
       if(!owner){
         const limit=this.expansionLimit(id);
@@ -268,6 +363,6 @@ export class EventGame {
   }
   save(){
     return {board:tileCode(this.world.progress.map((_,t)=>this.world.packed(t))),counts:this.world.counts,
-      depots:this.depots,buildings:this.buildings,people:this.people,lastTick:this.lastTick};
+      depots:this.depots,buildings:this.buildings,people:this.people,lastTick:this.lastTick,botOpening:this.botOpening};
   }
 }

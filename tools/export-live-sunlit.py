@@ -38,7 +38,7 @@ fit_bounds = [max(0,min(edge[0] for edge in shore)-4), max(0,min(edge[1] for edg
               min(width,max(edge[2] for edge in shore)+4), min(height,max(edge[3] for edge in shore)+7)]
 
 spec = {
-    "edition": edition_id, "width": width, "height": height,
+    "edition": edition_id, "claimMode": "timed", "width": width, "height": height,
     "homes": [tile_near(*position) for position in starts],
     "depots": list(dict.fromkeys(tile_near(*position) for position in depots)),
     "landmarks": [{"name": points[key]["name"], "tile": tile, "points": 10, "model": key,

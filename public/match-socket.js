@@ -21,13 +21,16 @@ export class MatchSocket {
     this.revision = -1;
     const socket = this.socket = new WebSocket(this.url);
     this.lastFrame = Date.now();
+    let lastSync = this.lastFrame;
     this.heartbeat = setInterval(() => {
       if (Date.now() - this.lastFrame > 15000) {
         socket.close();
-      } else if (socket.readyState === WebSocket.OPEN) {
+      } else if (socket.readyState === WebSocket.OPEN &&
+                 Date.now() - lastSync >= (this.expanding ? 400 : 2000)) {
+        lastSync = Date.now();
         socket.send(JSON.stringify({type: 'sync'}));
       }
-    }, 2000);
+    }, 400);
     socket.onmessage = ({data}) => {
       if (this.socket !== socket || this.stopped) return;
       this.lastFrame = Date.now();
@@ -99,6 +102,7 @@ export class MatchSocket {
       return;
     } else {
       this.revision = frame.revision;
+      this.expanding = frame.expanding ?? this.expanding;
       this.ready = true;
       this.retryDelay = 250;
       if (frame.closed || frame.me === null) {

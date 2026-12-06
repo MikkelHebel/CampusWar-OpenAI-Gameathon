@@ -230,9 +230,7 @@ form.addEventListener('submit', event => {
   event.preventDefault();
   if (joinButton.disabled || snapshot?.me) return;
   const team = snapshot?.campus || guestCampus() || selectedTeam();
-  void runLobbyAction('Joining ' + teams[team] + '…', () => join(team)).then(() => {
-    if (root.isConnected && snapshot?.me && !enterButton.hidden) enterButton.focus();
-  });
+  void runLobbyAction('Joining ' + teams[team] + '…', () => beginMatch(route, () => join(team)));
 });
 
 function enter() {

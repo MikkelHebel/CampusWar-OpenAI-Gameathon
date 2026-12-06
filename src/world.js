@@ -62,7 +62,7 @@ export class World {
     return null;
   }
 
-  captureArea(team, target, limit = neutralClaimSize) {
+  planCapture(team, target, limit = neutralClaimSize) {
     const grid = this.grid;
     const neutral = tile => grid.playable(tile) && !grid.owner(tile) && !this.homes.includes(tile);
     if ((team !== 1 && team !== 2) || !neutral(target) || !Number.isSafeInteger(limit) || limit < 1) return [];
@@ -72,7 +72,7 @@ export class World {
     if (!startsAtTarget && !route) return [];
     const captured = [];
     let tile = route?.frontier ?? target;
-    while (captured.length < limit && this.click(team, tile)) {
+    while (captured.length < limit) {
       captured.push(tile);
       if (tile === target) break;
       tile = route.next[tile];
@@ -82,9 +82,11 @@ export class World {
     // Spend the remaining claims near the target, working outward from the
     // newly held path only. Each successful click opens the next layer.
     const edge = captured.slice().reverse();
+    const planned = new Set(captured);
     for (let cursor = 0; cursor < edge.length && captured.length < limit; cursor++) {
       for (const neighbor of grid.neighbors(edge[cursor])) {
-        if (neutral(neighbor) && this.click(team, neighbor)) {
+        if (neutral(neighbor) && !planned.has(neighbor)) {
+          planned.add(neighbor);
           captured.push(neighbor);
           edge.push(neighbor);
           if (captured.length === limit) break;
@@ -92,6 +94,10 @@ export class World {
       }
     }
     return captured;
+  }
+
+  captureArea(team, target, limit = neutralClaimSize) {
+    return this.planCapture(team, target, limit).filter(tile => this.click(team, tile));
   }
 
   click(team, tile) {

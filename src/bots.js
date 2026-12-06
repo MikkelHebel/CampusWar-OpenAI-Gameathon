@@ -5,13 +5,14 @@ export function botCounts(players) {
   return [0, Math.min(3,target-players[1]), Math.min(3,target-players[2])];
 }
 
-function chooseTile(world, team, random) {
+export function chooseBotTile(world, team, random, expandOnly = false) {
   const grid = world.grid;
   const goal = world.homes[2-team];
   let bestTile = -1, bestScore = -Infinity;
   for (let t=0; t<grid.state.length; t++) {
     if (!grid.playable(t) || world.homes.includes(t)) continue;
     const owner = grid.owner(t);
+    if (expandOnly && owner) continue;
     if (owner === team ? !world.progress[t] : !world.hasNeighbor(t,team)) continue;
     const distance = Math.abs(t%grid.width-goal%grid.width) +
       Math.abs(Math.floor(t/grid.width)-Math.floor(goal/grid.width));
@@ -27,7 +28,7 @@ export function botTurn(world, counts, random=Math.random) {
   for (let i=0; i<Math.max(counts[1],counts[2]); i++) {
     for (const team of [first,3-first]) {
       if (i>=counts[team]) continue;
-      const tile=chooseTile(world,team,random);
+      const tile=chooseBotTile(world,team,random);
       if (tile>=0) world.click(team,tile);
     }
   }

@@ -21,7 +21,7 @@ Build with `npm run build`. Apply the repository's Drizzle migrations to the Sit
 
 ## Play
 
-Click a neutral area to expand toward it from your closest connected border. An order claims up to eight tiles, and available soldiers can extend it. Water and enemy territory block the route. Contested enemy tiles still take three net attacks to flip. Press **M**, right-click, or touch and hold the map to open match controls. The menu contains the command post, scores, landmarks, zoom controls and a link back to the lobby. The lobby and match controls include separate switches for music and effects. Your browser remembers the effects setting. Music starts when you turn it on.
+Click neutral land to send soldiers from your closest connected border. Each tile takes 400 ms and costs one soldier. You start with 16 soldiers and can send up to eight per order, with capacity for larger orders from factories. Your reserves replenish while you play, and controlling more land raises the reserve limit. An enemy tile takes several hits to capture. Water and opposing territory block a neutral route. A bot starts from each campus home after a short delay and advances one tile at a time. The lobby and match controls include separate switches for music and effects. Your browser remembers the effects setting. Music starts when you turn it on.
 
 ### Crates and buildings
 
@@ -41,7 +41,7 @@ Crate tiers are Common, Uncommon, Rare, Epic, and Legendary. Each tier doubles t
 
 Teams earn points from land and bonus points for holding real-world objectives placed at their North American locations. Monuments include Niagara Falls, the CN Tower, and the Golden Gate Bridge. Technology locations include NVIDIA, Apple Park, and Velocity, a Waterloo startup hub. Nearby locations can share a grid tile. The final score determines the winner, and equal scores result in a tie.
 
-The design brief called for a quick catch-up mechanism, with the trailing team staying within roughly 10% of the leader's score, and for bots to fill vacancies when a campus is understaffed. It treated the balancing rules as behind-the-scenes mechanics. The campus rally bonus raises the trailing score to at least 90% of the leader's points, depots claimed by a sufficiently trailing campus refill sooner, and bots fill team vacancies while the match is watched.
+The design brief called for a quick catch-up mechanism, with the trailing team staying within roughly 10% of the leader's score, and for bots to fill vacancies when a campus is understaffed. It treated the balancing rules as behind-the-scenes mechanics. The campus rally bonus raises the trailing score to at least 90% of the leader's points, depots claimed by a sufficiently trailing campus refill sooner, and both campuses get a bot that expands slowly from its home.
 
 ## Audio
 

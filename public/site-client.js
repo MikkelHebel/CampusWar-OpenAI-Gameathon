@@ -87,7 +87,6 @@ function action(a){
  if(!view?.me||view.closed)return;
  if(practice){receive(practice.update([a]),[a]);return;}
  if(!matchSocket?.submit(a)){note('Waiting for a live connection.');return;}
- if(liveBoard.predict(a,view.me.team))atlas.queueDraw();
 }
 function tileClick(tile){
  if(!view?.me||view.closed||document.querySelector('dialog[open]'))return;
@@ -124,6 +123,8 @@ function receive(frame,settled=[],error=''){
   const wasTeam=atlas.team;
   const ended=Boolean(frame.closed && view && !view.closed);
   if(frame.scores)paintScores(frame.scores,view?.scores);
+  const claimResult=frame.me?.claimResult;
+  if(view?.me && claimResult && claimResult.seq>(view.me.claimResult?.seq??0))playEffect(claimResult.cue);
   view={...view,...frame};
   if(matchClosed!==Boolean(view.closed)){matchClosed=Boolean(view.closed);updateMusic();}
   if(ended && view.me && view.scores[view.me.team]>view.scores[3-view.me.team])playEffect('win');
@@ -153,11 +154,14 @@ function refreshPanels(){
  $('joined').hidden=!m.me;panel.hidden=!m.me||m.closed;$('front').hidden=!m.me;
  if(m.me){
   $('teamTitle').textContent=names[m.me.team];
-  $('funds').textContent=m.me.money+' credits · '+m.me.soldiers+' soldiers';
+  const funds=m.me.money+' credits · '+m.me.soldiers+' soldiers'+(m.me.advancing?' · Advancing':'');
+  if($('funds').textContent!==funds)$('funds').textContent=funds;
   const drops=m.me.crates;buildingPreview();$('crate').textContent=drops.length?rarities[drops[0]]+' crate · '+drops.length+' available':'Capture a ▣ supply depot to earn a crate.';
   $('place').disabled=$('upgrade').disabled=!drops.length;
-  const prev=$('recipient').value;$('recipient').replaceChildren(...m.teammates.map(p=>new Option(p.name,p.id)));
-  if(m.teammates.some(p=>p.id===prev))$('recipient').value=prev;
+  if(!panel.querySelector('details').hidden){
+   const prev=$('recipient').value;$('recipient').replaceChildren(...m.teammates.map(p=>new Option(p.name,p.id)));
+   if(m.teammates.some(p=>p.id===prev))$('recipient').value=prev;
+  }
  }
 }
 const getImage=async url=>{
@@ -205,7 +209,7 @@ if(isPractice){
  receive(practice.update([{type:'join',team:practiceTeam}]));
  atlas.focus(practiceTeam);
  if(takeFirstBriefing(practiceTeam))setupMascotBriefing($)(practiceTeam);
- setInterval(()=>{if(!document.hidden)receive(practice.update());},1000);
+ setInterval(()=>{if(!document.hidden)receive(practice.update());},200);
 }else{
  const path='/api/sunlit/socket';
  matchSocket=new MatchSocket(path,spec.edition,receive,status=>{
