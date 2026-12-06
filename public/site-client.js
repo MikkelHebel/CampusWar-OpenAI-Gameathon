@@ -1,4 +1,5 @@
 import {Atlas} from './atlas.js';
+import {setupMonumentGuide} from './monuments.js';
 import {MatchSocket} from './match-socket.js';
 import {LiveBoard} from './live-board.js';
 import {World} from '/practice/world.js';
@@ -167,7 +168,7 @@ function paintScores(scores,previous){
   ],{duration:360,easing:'ease-out'});
  }
 }
-let lastObjects='',lastCollectionId,lastSnapshotAt=0;
+let lastObjects='',lastOutposts='',lastCollectionId,lastSnapshotAt=0;
 function receive(frame,settled=[],error=''){
  void confirmEffects(frame?.cues,settled,unlocked);
  const changed=liveBoard.applyFrame(frame??{},settled);
@@ -188,10 +189,20 @@ function receive(frame,settled=[],error=''){
   // Keep the encoded wire board out of subsequent UI updates.
   delete view.state;delete view.tiles;delete view.cues;
   atlas.team=view.me?.team||0;
+  if(frame.outposts){
+   const signature=JSON.stringify(frame.outposts);
+   if(signature!==lastOutposts){
+    lastOutposts=signature;
+    const territory=new Uint8Array(atlas.state.length);
+    for(const bot of frame.outposts)for(const tile of bot.territory??[])territory[tile]=1;
+    atlas.botTerritory=territory;
+    redraw=true;
+   }
+  }
   const buildingTiles=new Set(view.buildings.map(building=>building.tile));
   const objects=[
    ...view.buildings.map(b=>({tile:b.tile,kind:b.kind,rarity:b.rarity,name:b.kind+' · level '+b.level})),
-   ...(view.outposts??[]).map(bot=>({...bot,outpost:true})),
+   ...(view.outposts??[]).map(({team,tile,name})=>({team,tile,name,outpost:true})),
    ...view.depots.map(depot=>({...depot,depot:true,shared:buildingTiles.has(depot.tile)}))
   ];
   const key=JSON.stringify(objects);
@@ -214,7 +225,10 @@ function receive(frame,settled=[],error=''){
   lastCollectionId=view.me?(collections.at(-1)?.id??0):undefined;
  }
  if(!frame&&settled.length)supply.fail(settled,error||'Supply changed. Open it again to continue.');
- if(redraw)atlas.queueDraw();
+ if(redraw){
+  if($('guide').open)refreshLandmarks(atlas.state);
+  atlas.queueDraw();
+ }
  if(error||frame?.error)note(error||frame.error);
  else if(settled.some(a=>!['click','open-crate','choose-blueprint'].includes(a.type)))note('Action applied.');
 }
@@ -228,7 +242,7 @@ function refreshPanels(){
  $('joined').hidden=!m.me;panel.hidden=!m.me||m.closed;$('front').hidden=!m.me;
  if(m.me){
   $('teamTitle').textContent=names[m.me.team];
-  const funds=m.me.money+' credits · '+m.me.soldiers+' soldiers'+(m.me.sailing?' · Sailing':m.me.advancing?' · Advancing':'');
+  const funds=m.me.money+' credits · '+pointFormat.format(m.me.soldiers)+' campus soldiers'+(m.me.sailing?' · Sailing':m.me.advancing?' · Advancing':'');
   if($('funds').textContent!==funds)$('funds').textContent=funds;
   const drops=m.me.crates;buildingPreview();$('crate').textContent=drops.length?rarities[drops[0]]+' crate · '+drops.length+' banked':'Capture a depot to earn a supply crate.';
   refreshBlueprints();
@@ -257,6 +271,16 @@ atlas.depotClock=()=>{
 setInterval(()=>{
  if(!document.hidden&&!view?.closed&&atlas.refillingInView)atlas.queueDraw(false);
 },125);
+const landmarks=$('guideLandmarks');
+const refreshLandmarks=setupMonumentGuide(atlas,landmarks);
+refreshLandmarks(atlas.state);
+$('guideTab').onclick=()=>{
+ refreshLandmarks(atlas.state);
+ $('guide').showModal();
+};
+landmarks.addEventListener('click',event=>{
+ if(event.target.closest('.monument-row'))$('guide').close();
+});
 liveBoard=new LiveBoard(spec,bytes,atlas.state,World,(tile,team,oldOwner)=>atlas.animateClaim(tile,team,oldOwner));
 for(const [button,move] of [
  ['zoomIn',()=>atlas.scale(1.4)],['zoomOut',()=>atlas.scale(1/1.4)],

@@ -1,7 +1,8 @@
 import {groupMonuments,loadMonumentImages,drawMonuments,placeMapBadge} from './monuments.js';
 import {drawBuilding} from './sunlit.js';
 import {drawDepotStamp} from './depot-stamp.js';
-const colors = ['','#f4c15d','#76bdff'];
+const colors = ['','#f4c15d','#76bdff','#e0e3e3'];
+const campusGlow = ['', '#ffe19b', '#b5e4ff'];
 // Three pixels per tile retain a frontier and a contested center at overview scale.
 const overviewScale=3;
 const overviewColors=colors.map(color=>{
@@ -10,6 +11,9 @@ const overviewColors=colors.map(color=>{
   const pixel=alpha=>new Uint32Array(Uint8Array.of(...rgb,alpha).buffer)[0];
   return {fill:pixel(189),edge:pixel(255)};
 });
+const glowEdges=campusGlow.map(color=>color?new Uint32Array(Uint8Array.of(
+  parseInt(color.slice(1,3),16),parseInt(color.slice(3,5),16),parseInt(color.slice(5,7),16),255
+).buffer)[0]:0);
 const teamNames = ['','Waterloo','Berkeley'];
 const countries = [['C A N A D A',78,11],['U N I T E D   S T A T E S',85,53],['M E X I C O',78,80]];
 const seas = [['Pacific Ocean',17,63],['Gulf of Mexico',98,76],['Atlantic Ocean',146,52]];
@@ -64,9 +68,13 @@ export class Atlas {
   at(clientX,clientY) {
     const r=this.canvas.getBoundingClientRect();
     const lx=clientX-r.left-this.left,ly=clientY-r.top-this.top;
-    // At overview scales the landmark sprites offer a usable touch target.
-    // At tactical scales the exact tile beneath the pointer wins instead.
+    // Prefer the overlay drawn on top, then the landmark, then the grid.
     if(Math.min(this.cellX,this.cellY)<8){
+      const depot=this.overviewDepots?.findLast(({x,y,halfSize})=>
+        Math.abs(lx-x)<=halfSize&&Math.abs(ly-y)<=halfSize);
+      if(depot)return depot.tile;
+    }
+    if(this.zoom===1||Math.min(this.cellX,this.cellY)<8){
       const landmark=this.monumentHits?.findLast(({box:[l,t,r,b]})=>lx>=l&&lx<r&&ly>=t&&ly<b);
       if(landmark)return landmark.tile;
     }
@@ -81,13 +89,15 @@ export class Atlas {
     if(objects.length){
       const now=this.depotClock?.()??0;
       el.textContent=objects.map(object=>{
+        if(object.outpost)return object.name+' · '+teamNames[object.team]+' outpost';
         if(!object.depot)return object.name+(object.points?' +'+object.points+' pts':'');
         const seconds=Math.ceil((object.ready-now)/1000);
         return seconds>0?'Crate refills in '+seconds+'s':'Ready crate';
       }).join(' / ');
       return;
     }
-    const kind=this.spec.homes.includes(tile)?'Campus base':!this.land(tile)?'Water':(teamNames[v&3]||'Neutral land');
+    const kind=this.spec.homes.includes(tile)?'Campus base':this.land(tile)?(teamNames[v&3]||'Neutral land'):
+      this.terrain[tile]&128?'Unplayable land':'Water';
     el.textContent=kind+' · '+(tile%this.spec.width)+', '+Math.floor(tile/this.spec.width)+(v>>2?' · '+(v>>2)+'/3':'');
   }
   fit(){this.zoom=1;this.center=mapFit(this.spec,this.cw,this.ch).center;this.draw(false);}
@@ -142,15 +152,20 @@ export class Atlas {
     if(this.overviewDirty){
       const pixels=new Uint32Array(this.overviewData.data.buffer);
       pixels.fill(0);
-      const stride=this.overview.width,board=this.state;
+      const stride=this.overview.width,board=this.state,bots=this.botTerritory;
       for(let tile=0;tile<board.length;tile++){
         const value=board[tile],owner=value&3;
         if(!owner)continue;
         const x=tile%w,y=Math.floor(tile/w);
         const first=y*overviewScale*stride+x*overviewScale;
-        const {fill,edge}=overviewColors[owner];
-        const top=y===0||(board[tile-w]&3)!==owner,bottom=y===h-1||(board[tile+w]&3)!==owner;
-        const left=x===0||(board[tile-1]&3)!==owner,right=x===w-1||(board[tile+1]&3)!==owner;
+        const bot=bots?.[tile];
+        const palette=overviewColors[bot?3:owner];
+        const {fill}=palette;
+        const edge=!bot&&owner===this.team?glowEdges[owner]:palette.edge;
+        const top=y===0||(board[tile-w]&3)!==owner||bots?.[tile-w]!==bot;
+        const bottom=y===h-1||(board[tile+w]&3)!==owner||bots?.[tile+w]!==bot;
+        const left=x===0||(board[tile-1]&3)!==owner||bots?.[tile-1]!==bot;
+        const right=x===w-1||(board[tile+1]&3)!==owner||bots?.[tile+1]!==bot;
         for(let row=0;row<overviewScale;row++){
           const start=first+row*stride;
           const frontier=(row===0&&top)||(row===overviewScale-1&&bottom);
@@ -185,7 +200,7 @@ export class Atlas {
       g.globalAlpha=(1-progress)**2;
       g.drawImage(this.relief,(tile%w)*sourceW,Math.floor(tile/w)*sourceH,sourceW,sourceH,x,y,sx,sy);
       if(oldOwner){g.fillStyle=colors[oldOwner]+'bd';g.fillRect(x,y,sx,sy);}
-      g.fillStyle=colors[team];
+      g.fillStyle=colors[this.botTerritory?.[tile]?3:team];
       g.globalAlpha=.65*(1-progress);
       g.beginPath();
       g.ellipse(x+sx/2,y+sy/2,sx*size/2,sy*size/2,0,0,Math.PI*2);
@@ -229,14 +244,23 @@ export class Atlas {
     else for(let y=ymin;y<ymax;y++)for(let x=xmin;x<xmax;x++){
       const tile=y*w+x,v=this.state[tile],owner=v&3;
       if(!owner)continue;
-      g.fillStyle=colors[owner]+'bd';g.fillRect(x*sx,y*sy,sx+.2,sy+.2);
-      g.strokeStyle=colors[owner];g.lineWidth=1.6;g.beginPath();
+      const bot=this.botTerritory?.[tile],color=colors[bot?3:owner];
+      g.fillStyle=color+'bd';g.fillRect(x*sx,y*sy,sx+.2,sy+.2);
+      g.strokeStyle=color;g.lineWidth=1.6;g.beginPath();
       const edge=(a,b,c,d)=>{g.moveTo((x+a)*sx,(y+b)*sy);g.lineTo((x+c)*sx,(y+d)*sy);};
-      if(x===0||(this.state[tile-1]&3)!==owner)edge(0,0,0,1);
-      if(x===w-1||(this.state[tile+1]&3)!==owner)edge(1,0,1,1);
-      if(y===0||(this.state[tile-w]&3)!==owner)edge(0,0,1,0);
-      if(y===h-1||(this.state[tile+w]&3)!==owner)edge(0,1,1,1);
-      g.stroke();
+      if(x===0||(this.state[tile-1]&3)!==owner||this.botTerritory?.[tile-1]!==bot)edge(0,0,0,1);
+      if(x===w-1||(this.state[tile+1]&3)!==owner||this.botTerritory?.[tile+1]!==bot)edge(1,0,1,1);
+      if(y===0||(this.state[tile-w]&3)!==owner||this.botTerritory?.[tile-w]!==bot)edge(0,0,1,0);
+      if(y===h-1||(this.state[tile+w]&3)!==owner||this.botTerritory?.[tile+w]!==bot)edge(0,1,1,1);
+      if(!bot&&owner===this.team){
+        g.save();
+        g.strokeStyle=campusGlow[owner];
+        g.lineWidth=2;
+        g.shadowColor=campusGlow[owner];
+        g.shadowBlur=4;
+        g.stroke();
+        g.restore();
+      }else g.stroke();
       const steps=v>>2;
       if(steps){g.strokeStyle=colors[3-owner];g.lineWidth=Math.max(2,detail*.12);g.beginPath();g.arc((x+.5)*sx,(y+.5)*sy,detail*.30,-Math.PI/2,(-.5+steps*2/3)*Math.PI);g.stroke();}
     }
@@ -260,12 +284,13 @@ export class Atlas {
     });
     const depotNow=this.depotClock?.()??0;
     this.refillingInView=false;
+    const overviewDepots=[];
     for(const o of this.objects??[]){
       const x=(o.tile%w+.5)*sx,y=(Math.floor(o.tile/w)+.5)*sy;
       // The largest model extends less than 40 CSS pixels beyond its anchor.
       if(x+left < -40 || x+left > cw+40 || y+top < -40 || y+top > ch+40)continue;
       if(o.outpost){
-        g.fillStyle=colors[o.team];
+        g.fillStyle=colors[3];
         g.strokeStyle='#273331';g.lineWidth=2;
         g.beginPath();g.arc(x,y,5,0,Math.PI*2);g.fill();g.stroke();
         if(detail>=6){
@@ -278,9 +303,10 @@ export class Atlas {
       if(o.kind&&drawBuilding(g,this.models,o.kind,x,y,Math.min(52,Math.max(13,detail*1.8)),o.rarity,this.spec.buildingKinds))continue;
       if(o.depot){
         const size=Math.min(22,Math.max(9,detail*.7));
-        const offset=o.shared?size*.55:0;
-        drawDepotStamp(g,x+offset,y+offset,size,o,depotNow);
+        const offset=o.shared&&detail>=8?Math.min(size*.42,detail*.36):0;
         if(o.ready>depotNow)this.refillingInView=true;
+        if(detail<8)overviewDepots.push({...o,x,y,size,halfSize:Math.max(6,size*.65)});
+        else drawDepotStamp(g,x+offset,y+offset,size,o,depotNow);
         continue;
       }
       g.fillStyle='#233236';g.fillRect(x-5,y-6,11,12);g.fillStyle='#ffe8a6';g.textAlign='center';g.font='bold 11px monospace';g.fillText(o.label,x,y+4);
@@ -288,6 +314,9 @@ export class Atlas {
     this.drawRegionLabels(g,sx,sy,occupied,viewport);
     drawMonuments(this,g,sx,sy,occupied,viewport);
     this.drawCities(g,sx,sy,occupied,viewport);
+    // Keep the overview sprites above labels wherever their hit areas take precedence.
+    for(const marker of overviewDepots)drawDepotStamp(g,marker.x,marker.y,marker.size,marker,depotNow);
+    this.overviewDepots=overviewDepots;
     g.restore();
     const zoomReadout=document.querySelector('#scale');
     if(zoomReadout)zoomReadout.textContent=this.zoom.toFixed(1)+'×';

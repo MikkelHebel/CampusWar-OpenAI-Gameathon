@@ -135,16 +135,16 @@ test('all fifteen animal outposts spawn once and destroying an opponent pays a b
  const spec={width:80,height:60,homes:[0,79],landmarks:[],namedOutposts:true,claimMode:'timed'};
  const terrain=new Uint8Array(4800).fill(128);
  const game=new EventGame(spec,terrain,start);
- game.act('p','Player',{type:'join',team:1},start);
- assert.equal(game.botRoster.units.length,0);
- game.tick(start+1500);
- assert.equal(game.botRoster.units.length,1);
- let now=start+1500;
- for(let i=1;i<15;i++){now+=1200;game.tick(now);}
+ assert.equal(game.tick(start),true);
  assert.equal(game.botRoster.units.length,15);
+ assert.ok(game.botRoster.units.every(bot=>bot.soldiers===500));
  assert.equal(new Set(game.botRoster.units.map(bot=>bot.name)).size,15);
  assert.equal(new Set(game.botRoster.units.map(bot=>bot.tile)).size,15);
+ game.act('p','Player',{type:'join',team:1},start);
+ const now=start+9000;
+ game.tick(now);
  assert.ok(game.botRoster.units[0].front.length>1);
+ assert.equal(game.botRoster.units[0].soldiers,499);
  const bot=game.botRoster.units.find(unit=>unit.team===2);
  const adjacent=game.world.grid.neighbors(bot.tile).find(tile=>!game.world.grid.owner(tile));
  assert.ok(game.world.claimNeutral(1,adjacent));
@@ -156,6 +156,22 @@ test('all fifteen animal outposts spawn once and destroying an opponent pays a b
  assert.equal(game.people.p.money,16);
  const restored=new EventGame(spec,terrain,now+2000,game.save());
  assert.ok(restored.botRoster.units.find(unit=>unit.tile===bot.tile).defeated);
+});
+test('team reserves start at 1,000 and teammates share spending and one refill',()=>{
+ const game=new EventGame({...timedLane,startingTeamSoldiers:1000,depots:[]},timedTerrain,start);
+ for(const [id,team] of [['a',1],['b',1],['c',2]])game.act(id,id,{type:'join',team},start);
+ const [a,b,c]=['a','b','c'].map(id=>game.people[id]);
+ assert.deepEqual([a,b,c].map(p=>game.soldiersFor(p)),[1000,1000,1000]);
+ game.act('a','a',{type:'click',tile:45},start);
+ game.tick(start+400);
+ assert.deepEqual([a,b,c].map(p=>game.soldiersFor(p)),[999,999,1000]);
+ game.tick(start+1600);
+ assert.equal(game.soldiersFor(b),996);
+ const reloaded=new EventGame(game.spec,timedTerrain,start+1900,game.save());
+ reloaded.tick(start+1900);
+ assert.equal(reloaded.soldiersFor(reloaded.people.b),997);
+ reloaded.act('d','d',{type:'join',team:1},start+1900);
+ assert.equal(reloaded.soldiersFor(reloaded.people.d),997);
 });
 test('opening bots stagger their first claim and advance only one tile per turn',()=>{
  const game=new EventGame(timedLane,timedTerrain,start);
@@ -265,4 +281,19 @@ test('only reachable captures are charged and an empty army cannot expand',()=>{
  const before=game.save().board;
  assert.match(click(14),/soldiers/);
  assert.equal(game.save().board,before);
+});
+
+test('a same-tick landmark capture switches catch-up pace to the new trailing team',()=>{
+ const map={...timedLane,namedOutposts:true,landmarks:[{tile:79,points:6},{tile:12,points:20}]};
+ const game=new EventGame(map,timedTerrain,start);
+ const unit=(name,team,tile)=>({name,id:'@outpost/'+name,team,tile,front:[tile],next:start,soldiers:5,money:0,crates:[]});
+ const first=unit('Fox',1,11),second=unit('Elk',2,68);
+ game.botRoster={nextSpawn:deadline,units:[first,second]};
+ assert.deepEqual(game.territoryScores().slice(1),[12,18]);
+ game.advanceOpeningBots(start);
+ assert.equal(game.world.grid.owner(12),1);
+ assert.ok(game.territoryScores()[1]>game.territoryScores()[2]);
+ assert.equal(first.next,start+5000);
+ assert.equal(second.next,start+5000);
+ assert.deepEqual([first.soldiers,second.soldiers],[4,4]);
 });

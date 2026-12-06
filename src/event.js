@@ -51,6 +51,11 @@ export class EventGame {
     this.people=Object.assign(Object.create(null),saved?.people);
     this.buildings=saved?.buildings??{};
     this.timedExpansion=spec.claimMode==='timed';
+    this.teamSoldiers=spec.startingTeamSoldiers
+      ? saved?.teamSoldiers??[0,spec.startingTeamSoldiers,spec.startingTeamSoldiers]
+      : null;
+    this.teamReserveAt=saved?.teamReserveAt??[0,now,now];
+    this.recentCaptures=saved?.recentCaptures??{};
     this.botOpening=saved?.botOpening??null;
     this.botRoster=saved?.botRoster??null;
     this.lastTick=saved?.lastTick??now;
@@ -143,7 +148,9 @@ export class EventGame {
     let nearest = null;
     let bestDistance = Infinity;
     for (const [location, building] of Object.entries(this.buildings)) {
-      if (building.kind !== 'Hospital' || this.people[building.player].team !== team ||
+      if (building.kind !== 'Hospital') continue;
+      const owner=this.actor(building.player);
+      if (!owner || owner.defeated || owner.team !== team ||
           this.world.grid.owner(Number(location)) !== team) continue;
       const distance = this.distance(Number(location), tile);
       if (distance <= 2 + building.level && distance < bestDistance) {
@@ -187,13 +194,15 @@ export class EventGame {
     // Credit the preceding interval to factories held before this bot turn.
     for(const [at,factory] of Object.entries(this.buildings)){
       if(factory.kind!=='Factory')continue;
-      const producer=this.people[factory.player];
-      if(this.world.grid.owner(+at)===producer.team)producer.soldiers+=factory.level*seconds;
+      const producer=this.actor(factory.player);
+      if(producer && !producer.defeated && this.world.grid.owner(+at)===producer.team){
+        this.changeSoldiers(producer,factory.level*seconds);
+      }
     }
     if(!this.timedExpansion)botTurn(this.world,botCounts(this.online(now)));
     for(const [at,b] of Object.entries(this.buildings)){
-      const p=this.people[b.player];
-      if(this.world.grid.owner(+at)!==p.team)continue;
+      const p=this.actor(b.player);
+      if(!p||p.defeated||this.world.grid.owner(+at)!==p.team)continue;
       if(b.kind==='Auto Collect')for(const d of this.depots){
         if(this.distance(+at,d.tile)<=2+b.level)this.award(p,d,now);
       }
@@ -203,6 +212,19 @@ export class EventGame {
   replenishReserves(now){
     let changed=false;
     const capacities=[0,this.reserveCapacity(1),this.reserveCapacity(2)];
+    if(this.teamSoldiers){
+      const active=this.online(now);
+      for(const team of [1,2]){
+        if(!active[team]||this.teamSoldiers[team]>=capacities[team])continue;
+        const since=Math.max(this.teamReserveAt[team],now-30000);
+        const intervals=Math.floor((now-since)/reserveInterval);
+        if(!intervals)continue;
+        this.teamSoldiers[team]=Math.min(capacities[team],this.teamSoldiers[team]+intervals);
+        this.teamReserveAt[team]=since+intervals*reserveInterval;
+        changed=true;
+      }
+      return changed;
+    }
     for(const p of Object.values(this.people)){
       const capacity=capacities[p.team];
       if(now-p.seen>=30000 || p.soldiers>=capacity)continue;
@@ -219,27 +241,42 @@ export class EventGame {
     const count=[0,0,0];for(const p of Object.values(this.people))if(now-p.seen<30000)count[p.team]++;
     return count;
   }
+  actor(id){
+    return this.people[id]??this.botRoster?.units.find(bot=>bot.id===id);
+  }
+  soldiersFor(p){
+    return this.teamSoldiers&&!p.bot?this.teamSoldiers[p.team]:p.soldiers;
+  }
+  changeSoldiers(p,change,at){
+    if(at!==undefined&&this.soldiersFor(p)>=this.reserveCapacity(p.team)){
+      if(this.teamSoldiers&&!p.bot)this.teamReserveAt[p.team]=at;
+      else p.lastReserve=at;
+    }
+    if(this.teamSoldiers&&!p.bot)this.teamSoldiers[p.team]+=change;
+    else p.soldiers+=change;
+  }
   reinforcementBudget(id){
     const player=this.people[id], grid=this.world.grid;
-    if(!player.soldiers)return 0;
+    const soldiers=this.soldiersFor(player);
+    if(!soldiers)return 0;
     let power=0; // Factories increase the base size of an expansion order.
     for(const [at,asset] of Object.entries(this.buildings)){
       if(asset.kind==='Factory'&&asset.player===id&&grid.owner(+at)===player.team){
         power=Math.max(power,asset.level);
       }
     }
-    return Math.min(power,player.soldiers);
+    return Math.min(power,soldiers);
   }
   expansionLimit(id){
-    return Math.min(this.people[id].soldiers,neutralClaimSize+this.reinforcementBudget(id));
+    return Math.min(this.soldiersFor(this.people[id]),neutralClaimSize+this.reinforcementBudget(id));
   }
   reserveCapacity(team){
-    return startingSoldiers+Math.floor(this.world.counts[team]/64);
+    return (this.spec.startingTeamSoldiers??startingSoldiers)+Math.floor(this.world.counts[team]/64);
   }
   orderClaim(id,tile,owner,now){
     const p=this.people[id];
     if(p.claim)return 'Your soldiers are already advancing.';
-    if(!p.soldiers)return 'Out of soldiers. Wait for reserves or recruit at the command post.';
+    if(!this.soldiersFor(p))return 'Out of soldiers. Wait for reserves or recruit at the command post.';
     const limit=Math.min(this.expansionLimit(id),24);
     const tiles=owner
       ? (this.world.homes.includes(tile) || !this.world.hasNeighbor(tile,p.team) ? [] : Array(Math.min(limit,4)).fill(tile))
@@ -250,11 +287,10 @@ export class EventGame {
   }
   sail(p,tile,now){
     if(p.claim)return 'Your soldiers are already advancing.';
-    if(p.soldiers<voyageCost)return 'Sailing costs '+voyageCost+' soldiers.';
+    if(this.soldiersFor(p)<voyageCost)return 'Sailing costs '+voyageCost+' soldiers.';
     const distance=this.world.waterDistance(p.team,tile);
     if(!distance)return 'Choose a neutral coastal tile reachable from a coast your campus holds.';
-    if(p.soldiers>=this.reserveCapacity(p.team))p.lastReserve=now;
-    p.soldiers-=voyageCost;
+    this.changeSoldiers(p,-voyageCost,now);
     const travel=Math.min(9000,Math.max(2400,distance*28));
     p.claim={tiles:[tile],index:0,team:p.team,voyage:true,next:now+travel,cue:'blocked'};
     return '';
@@ -265,6 +301,9 @@ export class EventGame {
     bot.defeated=true;
     p.money+=outpostBounty;
     return bot.name;
+  }
+  protectCapture(tile,now){
+    if(this.spec.namedOutposts)this.recentCaptures[tile]=now+12000;
   }
   advanceClaims(now){
     const players=Object.values(this.people).filter(p=>p.claim?.next<=now);
@@ -280,20 +319,21 @@ export class EventGame {
       if(order.voyage){
         if(p.team===order.team && this.world.claimNeutral(p.team,tile)){
           p.money++;
+          this.protectCapture(tile,order.next);
           const depot=this.depots.find(d=>d.tile===tile);
           order.cue=depot&&this.award(p,depot,order.next)?'crate':'capture';
           order.message='Beachhead established.';
         }else order.message='Landing blocked. Choose another coast.';
-      }else if(p.team!==order.team || !p.soldiers || (!order.enemy&&owner===3-p.team)){
+      }else if(p.team!==order.team || !this.soldiersFor(p) || (!order.enemy&&owner===3-p.team)){
         order.index=order.tiles.length;
       }else if(owner!==p.team){
         if(!this.world.click(p.team,tile))order.index=order.tiles.length;
         else{
-          if(p.soldiers>=this.reserveCapacity(p.team))p.lastReserve=order.next;
-          p.soldiers--;
+          this.changeSoldiers(p,-1,order.next);
           const gained=grid.owner(tile)===p.team;
           if(gained){
             p.money++;
+            this.protectCapture(tile,order.next);
             const bot=this.defeatOutpost(p,tile);
             if(bot)order.message=bot+' defeated · +'+outpostBounty+' credits';
           }
@@ -318,9 +358,12 @@ export class EventGame {
   advanceOpeningBots(now){
     if(deadline-now<=15000)return false;
     if(this.spec.namedOutposts){
-      if(!Object.keys(this.people).length)return false;
-      this.botRoster??={nextSpawn:now+1500,units:[]};
+      this.botRoster??={nextSpawn:now,units:[]};
       const protectedTiles=new Set(Object.values(this.people).flatMap(p=>p.claim?.tiles.slice(p.claim.index)??[]));
+      for(const [tile,expires] of Object.entries(this.recentCaptures)){
+        if(expires>now)protectedTiles.add(Number(tile));
+        else delete this.recentCaptures[tile];
+      }
       return advanceOutposts(this,this.botRoster,now,protectedTiles,deadline-now<=60000?2:1);
     }
     if(!this.botOpening){
@@ -406,17 +449,17 @@ export class EventGame {
   act(id,name,a,now){
     if(now>=deadline)return 'Match finished';
     if(!a||typeof a!=='object')return 'Invalid action';
-    let p=this.people[id];
+    let p=this.actor(id);
     if(a.type==='join'){
       if(![1,2].includes(a.team))return 'Choose a campus';
       if(!p){
-        this.people[id]={team:a.team,name,money:0,soldiers:startingSoldiers,crates:[],seen:now,lastReserve:now};
+        this.people[id]={team:a.team,name,money:0,soldiers:this.teamSoldiers?0:startingSoldiers,crates:[],seen:now,lastReserve:now};
         if(this.timedExpansion&&!this.botOpening&&!this.botRoster)this.advanceOpeningBots(now);
       }
       else if(p.team!==a.team)return 'Your campus is already set';
       return '';
     }
-    if(!p)return 'Choose a campus first';
+    if(!p || p.defeated)return 'Choose a campus first';
     p.seen=now;
     const t=a.tile,g=this.world.grid, b=this.buildings[t];
     if(this.timedExpansion&&a.type==='sail')return this.sail(p,t,now);
@@ -446,7 +489,7 @@ export class EventGame {
     }
     if(a.type==='recruit'){
       if(p.money<10)return 'Recruiting needs 10 credits';
-      p.money-=10;p.soldiers+=5;return '';
+      p.money-=10;this.changeSoldiers(p,5);return '';
     }
     if(a.type==='open-crate'){
       if(p.crateDraw)return 'Choose a blueprint from your open crate.';
@@ -473,9 +516,10 @@ export class EventGame {
       if(!to||to===p||to.team!==p.team)return 'Choose a teammate';
       const station=Object.entries(this.buildings).filter(([at,h])=>h.player===id&&h.kind==='Gift'&&g.owner(+at)===p.team).sort((a,b)=>b[1].level-a[1].level)[0];
       if(!station)return 'Build a Gift station first';
-      if(![a.money,a.soldiers].every(x=>Number.isSafeInteger(x)&&x>=0)||a.money+a.soldiers===0||a.money>p.money||a.soldiers>p.soldiers)return 'Check the gift amounts';
+      if(![a.money,a.soldiers].every(x=>Number.isSafeInteger(x)&&x>=0)||a.money+a.soldiers===0||a.money>p.money||a.soldiers>this.soldiersFor(p))return 'Check the gift amounts';
       if(a.money+a.soldiers>50*station[1].level)return 'Transfer limit is 50 resources per station level';
-      p.money-=a.money;p.soldiers-=a.soldiers;to.money+=a.money;to.soldiers+=a.soldiers;return '';
+      p.money-=a.money;this.changeSoldiers(p,-a.soldiers);
+      to.money+=a.money;this.changeSoldiers(to,a.soldiers);return '';
     }
     if(a.type==='launch'){
       const silo=this.buildings[a.from];
@@ -536,6 +580,7 @@ export class EventGame {
       bits|=bytes[tile];
     }
     return {board:tileCode(bytes,bits<128),counts:this.world.counts,
-      depots:this.depots,buildings:this.buildings,people:this.people,lastTick:this.lastTick,botOpening:this.botOpening,botRoster:this.botRoster};
+      depots:this.depots,buildings:this.buildings,people:this.people,lastTick:this.lastTick,botOpening:this.botOpening,botRoster:this.botRoster,
+      teamSoldiers:this.teamSoldiers,teamReserveAt:this.teamReserveAt,recentCaptures:this.recentCaptures};
   }
 }

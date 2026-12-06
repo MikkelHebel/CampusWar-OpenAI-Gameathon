@@ -9,3 +9,5 @@ The terrain was cropped, reduced to a 160 × 94 grid and rendered in a new relie
 The upstream asset terms and original third-party acknowledgments are in OpenFront-assets.txt and OpenFront-credits.md in this directory.
 
 The server's grid and ownership operations are adapted from OpenFront's GameMapImpl at the same revision. CampusWar is an independent modified project with custom capture rules, networking, and interface. Its code is licensed under the attached AGPL version 3 with the upstream additional terms. The names of the universities and landmarks identify places and teams. The project is independently developed.
+
+The map uses the Apple, NVIDIA, and Velocity logos to identify their corresponding locations. [Apple logo artwork](https://commons.wikimedia.org/wiki/File:Apple_logo_black.svg) · [NVIDIA logo artwork](https://www.nvidia.com/en-us/about-nvidia/legal-info/logo-brand-usage/) · [Velocity logo artwork](https://www.velocityincubator.com/)
