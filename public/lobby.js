@@ -1,5 +1,5 @@
 import { beginMatch, enterLiveMatch, matchPath } from './launch.js';
-import { setupMascotChooser, guestCampus, onboardingRequest, practiceCampus } from './tutorial.js';
+import { setupMascotChooser, guestCampus, onboardingRequest } from './tutorial.js';
 import { mountAudio } from './audio.js';
 import { playActionEffects, playEffect } from './effects.js';
 
@@ -29,14 +29,7 @@ let poll;
 watch.href = route;
 
 const welcomeKey = 'campuswar-welcome-v1';
-async function startPractice(choice){
-  const account=await onboardingRequest();
-  const team=await practiceCampus(choice,account);
-  const search = new URLSearchParams({ practice: String(team) });
-  await runLobbyAction('Opening local bot practice…', () => beginMatch(route + '&' + search), { practice: true });
-}
-const chooseMascot = setupMascotChooser(byId('enlist'), (team, live) =>
-  live ? joinAndEnter(team, true) : startPractice(team));
+const chooseMascot = setupMascotChooser(byId('enlist'), team => joinAndEnter(team, true));
 
 function rememberWelcome() {
   try {
@@ -52,24 +45,12 @@ function hasSeenWelcome() {
   } catch { return false; }
 }
 
-function openMascots(tutorial) {
-  if (busy) return;
-  rememberWelcome();
-  const team=snapshot?.campus||snapshot?.me?.team||guestCampus();
-  if (team) {
-    const action = tutorial ? joinAndEnter(team, true) : startPractice(team);
-    void action.catch(error => message(error.message));
-    return;
-  }
-  chooseMascot(tutorial);
-}
-
-byId('practiceGuest').addEventListener('click', () => openMascots(false));
 async function offerWelcome(){
   if(!root.isConnected||busy||!snapshot||snapshot.closed||snapshot.me||snapshot.campus||guestCampus()||hasSeenWelcome())return;
   if(snapshot.authenticated&&!(await onboardingRequest({welcome:true})).first){rememberWelcome();return;}
   if(!root.isConnected||busy||document.querySelector('dialog[open]')||hasSeenWelcome())return;
-  openMascots(true);
+  rememberWelcome();
+  chooseMascot(true);
 }
 
 const selectedTeam = () => Number(form.querySelector('input:checked')?.value) || 0;
@@ -108,7 +89,6 @@ function render() {
   watch.setAttribute('aria-disabled', String(busy));
   byId('retry').hidden = available || request !== null;
   byId('retry').disabled = busy;
-  byId('practiceGuest').disabled = busy;
   feedback.closest('.entry-panel').setAttribute('aria-busy', String(busy));
 
   if (!snapshot) return;
@@ -200,9 +180,9 @@ async function join(team) {
   return result.me.team;
 }
 
-async function runLobbyAction(label, action, { practice = false, chooser = false } = {}) {
+async function runLobbyAction(label, action, { chooser = false } = {}) {
   if (busy) return;
-  if (!practice && !available) {
+  if (!available) {
     if (chooser) throw new Error('The live match is unavailable. Please retry.');
     return;
   }
@@ -220,7 +200,7 @@ async function runLobbyAction(label, action, { practice = false, chooser = false
     failed = true;
     if (!root.isConnected) return;
     playEffect('blocked');
-    if (practice || chooser) {
+    if (chooser) {
       message('');
       throw error; // The mascot chooser displays the error and enables another attempt.
     }

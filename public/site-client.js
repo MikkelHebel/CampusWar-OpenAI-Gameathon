@@ -123,7 +123,7 @@ function paintScores(scores,previous){
   ],{duration:360,easing:'ease-out'});
  }
 }
-let lastObjects='';
+let lastObjects='',lastOutposts='';
 function receive(frame,settled=[],error=''){
  void confirmEffects(frame?.cues,settled,unlocked);
  const changed=liveBoard.applyFrame(frame??{},settled);
@@ -143,9 +143,19 @@ function receive(frame,settled=[],error=''){
   // Keep the encoded wire board out of subsequent UI updates.
   delete view.state;delete view.tiles;delete view.cues;
   atlas.team=view.me?.team||0;
+  if(frame.outposts){
+   const signature=JSON.stringify(frame.outposts);
+   if(signature!==lastOutposts){
+    lastOutposts=signature;
+    const territory=new Uint8Array(atlas.state.length);
+    for(const bot of frame.outposts)for(const tile of bot.territory??[])territory[tile]=1;
+    atlas.botTerritory=territory;
+    redraw=true;
+   }
+  }
   const objects=[...view.depots.map(d=>({tile:d.tile,depot:true,ready:d.ready<=view.now,name:d.ready<=view.now?'Ready crate':'Refilling depot'})),
    ...view.buildings.map(b=>({tile:b.tile,kind:b.kind,rarity:b.rarity,name:b.kind+' · level '+b.level})),
-   ...(view.outposts??[]).map(bot=>({...bot,outpost:true}))];
+   ...(view.outposts??[]).map(({team,tile,name})=>({team,tile,name,outpost:true}))];
   const key=JSON.stringify(objects);
   if(key!==lastObjects){lastObjects=key;atlas.objects=objects;redraw=true;}
   if(wasTeam!==atlas.team){
@@ -172,7 +182,7 @@ function refreshPanels(){
  $('joined').hidden=!m.me;panel.hidden=!m.me||m.closed;$('front').hidden=!m.me;
  if(m.me){
   $('teamTitle').textContent=names[m.me.team];
-  const funds=m.me.money+' credits · '+m.me.soldiers+' soldiers'+(m.me.sailing?' · Sailing':m.me.advancing?' · Advancing':'');
+  const funds=m.me.money+' credits · '+pointFormat.format(m.me.soldiers)+' campus soldiers'+(m.me.sailing?' · Sailing':m.me.advancing?' · Advancing':'');
   if($('funds').textContent!==funds)$('funds').textContent=funds;
   const drops=m.me.crates;buildingPreview();$('crate').textContent=drops.length?rarities[drops[0]]+' upgrade crate · '+drops.length+' available':'Capture a depot to earn an upgrade crate.';
   $('upgrade').disabled=!drops.length || !m.buildings.some(building=>building.mine);

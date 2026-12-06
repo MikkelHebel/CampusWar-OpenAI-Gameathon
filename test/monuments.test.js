@@ -49,7 +49,7 @@ test('Sunlit overview keeps all landmark sprites visible and spaced at mobile wi
   assert.ok(greenland?.anchor.every(Number.isFinite));
   const [col,row]=greenland.anchor.map(Math.floor);
   assert.ok(col>0&&col<live.width&&row>0&&row<live.height);
-  assert.equal(terrain[row*live.width+col]&128,0);
+  assert.equal(terrain[row*live.width+col],0x80);
 });
 
 test('Sunlit fit preserves all tiles and geographic boundaries at portrait and landscape sizes',()=>{

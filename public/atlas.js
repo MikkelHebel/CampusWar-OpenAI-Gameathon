@@ -1,6 +1,6 @@
 import {groupMonuments,loadMonumentImages,drawMonuments,placeMapBadge} from './monuments.js';
 import {drawBuilding} from './sunlit.js';
-const colors = ['','#f4c15d','#76bdff'];
+const colors = ['','#f4c15d','#76bdff','#e0e3e3'];
 // Three pixels per tile retain a frontier and a contested center at overview scale.
 const overviewScale=3;
 const overviewColors=colors.map(color=>{
@@ -77,8 +77,12 @@ export class Atlas {
     if (tile<0) {el.textContent=this.spec.width+' × '+this.spec.height+' grid';return;}
     const v=this.state[tile];
     const objects=[...(this.objects??[]),...this.spec.landmarks].filter(o=>o.tile===tile);
-    if(objects.length){el.textContent=objects.map(o=>o.name+(o.points?' +'+o.points+' pts':'')).join(' / ');return;}
-    const kind=this.spec.homes.includes(tile)?'Campus base':!this.land(tile)?'Water':(teamNames[v&3]||'Neutral land');
+    if(objects.length){
+      el.textContent=objects.map(o=>o.outpost?o.name+' · '+teamNames[o.team]+' outpost':o.name+(o.points?' +'+o.points+' pts':'')).join(' / ');
+      return;
+    }
+    const kind=this.spec.homes.includes(tile)?'Campus base':this.land(tile)?(teamNames[v&3]||'Neutral land'):
+      this.terrain[tile]&128?'Unplayable land':'Water';
     el.textContent=kind+' · '+(tile%this.spec.width)+', '+Math.floor(tile/this.spec.width)+(v>>2?' · '+(v>>2)+'/3':'');
   }
   fit(){this.zoom=1;this.center=mapFit(this.spec,this.cw,this.ch).center;this.draw(false);}
@@ -133,15 +137,18 @@ export class Atlas {
     if(this.overviewDirty){
       const pixels=new Uint32Array(this.overviewData.data.buffer);
       pixels.fill(0);
-      const stride=this.overview.width,board=this.state;
+      const stride=this.overview.width,board=this.state,bots=this.botTerritory;
       for(let tile=0;tile<board.length;tile++){
         const value=board[tile],owner=value&3;
         if(!owner)continue;
         const x=tile%w,y=Math.floor(tile/w);
         const first=y*overviewScale*stride+x*overviewScale;
-        const {fill,edge}=overviewColors[owner];
-        const top=y===0||(board[tile-w]&3)!==owner,bottom=y===h-1||(board[tile+w]&3)!==owner;
-        const left=x===0||(board[tile-1]&3)!==owner,right=x===w-1||(board[tile+1]&3)!==owner;
+        const bot=bots?.[tile];
+        const {fill,edge}=overviewColors[bot?3:owner];
+        const top=y===0||(board[tile-w]&3)!==owner||bots?.[tile-w]!==bot;
+        const bottom=y===h-1||(board[tile+w]&3)!==owner||bots?.[tile+w]!==bot;
+        const left=x===0||(board[tile-1]&3)!==owner||bots?.[tile-1]!==bot;
+        const right=x===w-1||(board[tile+1]&3)!==owner||bots?.[tile+1]!==bot;
         for(let row=0;row<overviewScale;row++){
           const start=first+row*stride;
           const frontier=(row===0&&top)||(row===overviewScale-1&&bottom);
@@ -176,7 +183,7 @@ export class Atlas {
       g.globalAlpha=(1-progress)**2;
       g.drawImage(this.relief,(tile%w)*sourceW,Math.floor(tile/w)*sourceH,sourceW,sourceH,x,y,sx,sy);
       if(oldOwner){g.fillStyle=colors[oldOwner]+'bd';g.fillRect(x,y,sx,sy);}
-      g.fillStyle=colors[team];
+      g.fillStyle=colors[this.botTerritory?.[tile]?3:team];
       g.globalAlpha=.65*(1-progress);
       g.beginPath();
       g.ellipse(x+sx/2,y+sy/2,sx*size/2,sy*size/2,0,0,Math.PI*2);
@@ -220,13 +227,14 @@ export class Atlas {
     else for(let y=ymin;y<ymax;y++)for(let x=xmin;x<xmax;x++){
       const tile=y*w+x,v=this.state[tile],owner=v&3;
       if(!owner)continue;
-      g.fillStyle=colors[owner]+'bd';g.fillRect(x*sx,y*sy,sx+.2,sy+.2);
-      g.strokeStyle=colors[owner];g.lineWidth=1.6;g.beginPath();
+      const bot=this.botTerritory?.[tile],color=colors[bot?3:owner];
+      g.fillStyle=color+'bd';g.fillRect(x*sx,y*sy,sx+.2,sy+.2);
+      g.strokeStyle=color;g.lineWidth=1.6;g.beginPath();
       const edge=(a,b,c,d)=>{g.moveTo((x+a)*sx,(y+b)*sy);g.lineTo((x+c)*sx,(y+d)*sy);};
-      if(x===0||(this.state[tile-1]&3)!==owner)edge(0,0,0,1);
-      if(x===w-1||(this.state[tile+1]&3)!==owner)edge(1,0,1,1);
-      if(y===0||(this.state[tile-w]&3)!==owner)edge(0,0,1,0);
-      if(y===h-1||(this.state[tile+w]&3)!==owner)edge(0,1,1,1);
+      if(x===0||(this.state[tile-1]&3)!==owner||this.botTerritory?.[tile-1]!==bot)edge(0,0,0,1);
+      if(x===w-1||(this.state[tile+1]&3)!==owner||this.botTerritory?.[tile+1]!==bot)edge(1,0,1,1);
+      if(y===0||(this.state[tile-w]&3)!==owner||this.botTerritory?.[tile-w]!==bot)edge(0,0,1,0);
+      if(y===h-1||(this.state[tile+w]&3)!==owner||this.botTerritory?.[tile+w]!==bot)edge(0,1,1,1);
       g.stroke();
       const steps=v>>2;
       if(steps){g.strokeStyle=colors[3-owner];g.lineWidth=Math.max(2,detail*.12);g.beginPath();g.arc((x+.5)*sx,(y+.5)*sy,detail*.30,-Math.PI/2,(-.5+steps*2/3)*Math.PI);g.stroke();}
@@ -254,7 +262,7 @@ export class Atlas {
       // The largest model extends less than 40 CSS pixels beyond its anchor.
       if(x+left < -40 || x+left > cw+40 || y+top < -40 || y+top > ch+40)continue;
       if(o.outpost){
-        g.fillStyle=colors[o.team];
+        g.fillStyle=colors[3];
         g.strokeStyle='#273331';g.lineWidth=2;
         g.beginPath();g.arc(x,y,5,0,Math.PI*2);g.fill();g.stroke();
         if(detail>=6){

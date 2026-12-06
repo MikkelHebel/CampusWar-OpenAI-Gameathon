@@ -163,6 +163,7 @@ kbd {
   font-size: 12px;
 }
 .event-timing time { color: #e6e7d9; }
+.event-timing:not([hidden]) ~ #enter { margin-top: .8rem; }
 .standings-panel {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);

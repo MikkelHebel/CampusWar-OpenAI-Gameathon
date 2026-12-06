@@ -4,7 +4,7 @@
 
 A four-person team built CampusWar in a three-hour Gameathon window on its existing ChatGPT Site. It is a competitive, OpenFront-inspired territory game on a fine-grained North America map. The design emphasizes quick onboarding and rapid clicking, with 2D pixel art that looks like 3D voxels. [Gameathon](https://openai-gameathon.pages.dev/) · [OpenFrontIO](https://github.com/openfrontio/OpenFrontIO)
 
-Waterloo and Berkeley compete in the December 5, 2026 Gameathon. Choose a campus in the lobby to join the shared 15,000-tile North America match. Picking a mascot takes a first-time player directly into the live match and shows their one-time tutorial on the map. Guests and signed-in players share the same board over WebSockets. Solo practice is available separately from the lobby. Open **Clans** in the lobby to join a school or custom clan. Returning players can re-enter their campus’s match, and spectators can watch before joining or after the event closes at 10 p.m. America/Toronto (03:00 UTC on December 6).
+Waterloo and Berkeley compete in the December 5, 2026 Gameathon. Choose a campus in the lobby to join the shared North America match. Picking a mascot takes a first-time player directly into the live match and shows their one-time tutorial on the map. Guests and signed-in players share the same board over WebSockets. Open **Clans** in the lobby to join a school or custom clan. Returning players can re-enter their campus’s match, and spectators can watch before joining or after the event closes at 10 p.m. America/Toronto (03:00 UTC on December 6).
 
 ## Run locally
 
@@ -21,9 +21,9 @@ Build with `npm run build`. Apply the repository's Drizzle migrations to the Sit
 
 ## Play
 
-Click neutral land to send a wave of soldiers from your closest connected border. The wave spreads sideways as it advances. Each tile takes 400 ms and costs one soldier. You start with 16 soldiers and can send up to eight per order, with capacity for larger orders from factories. Your reserves replenish every 1.5 seconds while you play, and controlling more land raises the reserve limit.
+Click neutral land to send a wave of soldiers from your closest connected border. The wave spreads sideways as it advances. Each tile takes 400 ms and costs one soldier. Each campus starts with a shared reserve of 1,000 soldiers. You can send up to eight per order, with capacity for larger orders from factories. Your reserves replenish every 1.5 seconds while you play, and controlling more land raises the reserve limit.
 
-Use **Sail** to spend four soldiers on a landing at a neutral coastal tile. The route needs connected water between your campus’s coast and the destination. Fifteen animal-named bots spawn at outposts in the opening and expand slowly for their campuses. Take an opposing outpost to earn a 15-credit bounty. The bots slow in the final minute and stop during the last 15 seconds. The lobby and match controls include separate switches for music and effects. Your browser remembers the effects setting. Music starts when you turn it on.
+Use **Sail** to spend four soldiers on a landing at a neutral coastal tile. The route needs connected water between your campus’s coast and the destination. Fifteen animal-named bots spawn at outposts when the match opens, each with 500 soldiers. Their territory is light gray. They expand slowly, spend their own troops and earnings, and give recently captured territory a grace period. Take an opposing outpost to earn a 15-credit bounty. The bots slow in the final minute and stop during the last 15 seconds. The lobby and match controls include separate switches for music and effects. Your browser remembers the effects setting. Music starts when you turn it on.
 
 ### Crates and buildings
 
@@ -53,7 +53,7 @@ Eric’s audio integration crossfades between the lobby, battlefield and results
 
 ## Sunlit Quad artwork
 
-Sunlit Quad has 15,000 playable tiles. Its opening view stretches the continent horizontally on wide screens while keeping Alaska, Greenland and Panama in frame. Greenland is an ice-covered island beyond the playable mainland. The Landmarks menu lists 12 objectives with live ownership and takes the player to their capture tiles. **Find my front** zooms to the player's territory. The geographic artwork and its Blender generation steps are documented in [Sunlit Quad](design-review/Sunlit-Quad.md).
+The battlefield has 16,543 playable tiles, including 1,543 in Greenland. Its opening view stretches the continent horizontally on wide screens while keeping Alaska, Greenland and Panama in frame. Greenland can be reached by sailing from an ocean coast. The Landmarks menu lists 12 objectives with live ownership and takes the player to their capture tiles. **Find my front** zooms to the player's territory. The geographic artwork and its Blender generation steps are documented in [Sunlit Quad](design-review/Sunlit-Quad.md).
 
 ## Verification
 
@@ -67,4 +67,4 @@ Create the new public Site from that release in ChatGPT Sites. For later release
 
 ## Prototypes
 
-The [supply drop lab](public/progression-lab.html) is a separate browser playtest for the choice and roll animation. Eric’s original audio and director patches, simulation scenarios, and balance notes live in [the handoff](eric-gameathon/README.md). The live 15,000-tile match uses the director ideas with the slower soldier-based rules above.
+The [supply drop lab](public/progression-lab.html) is a separate browser playtest for the choice and roll animation. Eric’s original audio and director patches, simulation scenarios, and balance notes live in [the handoff](eric-gameathon/README.md). The live match adapts the director’s soldier-funded expansion, economy, and capture protection to the named outposts.

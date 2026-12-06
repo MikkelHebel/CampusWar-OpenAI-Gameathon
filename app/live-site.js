@@ -105,7 +105,9 @@ async function advanceMatch(env,{spec,terrain,table,key},{id,name},cmd){
 }
 
 function matchView(result,id){
-  return {...eventView(result.game,result.board,id,result.now),revision:result.revision,authenticated:!!id};
+  const cached=result.version;
+  return {...eventView(result.game,result.board,id,result.now,cached?cached.outposts??=outpostView(result.game):undefined),
+    revision:result.revision,authenticated:!!id};
 }
 
 // Socket groups only accelerate delivery inside this instance. A sync always
@@ -152,6 +154,8 @@ function sendMatchFrame(peer,result,ack,error='',cues){
   const {state,...view}=matchView(result,peer.id);
   const frame=tiles?{...view,type:'delta',baseRevision:previous.revision,tiles,error,ack}:
     {...view,type:'snapshot',state,error,ack};
+  version.outpostSignature??=JSON.stringify(view.outposts);
+  if(tiles&&previous.outpostSignature===version.outpostSignature)delete frame.outposts;
   if(ack && cues)frame.cues=cues;
   try{socket.send(JSON.stringify(frame));}catch{
     // A Worker host may disallow pushes across request contexts. Leave this
