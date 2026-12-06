@@ -8,6 +8,7 @@
   <link rel="icon" type="image/png" href="/campuswar-icon.png">
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/game.css">
+  <link rel="stylesheet" href="/crate-draw.css">
 </head>
 <body class="match-page">
   <main class="battlefield" id="viewport" aria-label="Battlefield">
@@ -28,6 +29,7 @@
       </section>
     </div>
     <div class="match-actions hud" aria-label="Battle menus">
+      <button id="supplyMenu" type="button" aria-haspopup="dialog" hidden>Supply</button>
       <button id="guideTab" type="button" aria-haspopup="dialog">Field guide</button>
     </div>
     <div class="map-position hud"><span id="tileReadout"></span></div>
@@ -59,18 +61,43 @@
       </div>
       <div class="command-construction">
         <div class="blueprint"><span id="buildingModel" role="img" aria-label="Building model"></span><label><small id="crate"></small><select id="kind" aria-label="Building"></select></label></div>
-        <div class="command-actions"><button id="place" type="button">Build</button><button id="upgrade" type="button">Upgrade</button><button id="fire" type="button">Launch silo</button></div>
+        <div class="command-actions"><button id="place" type="button">Build</button><button id="deployBlueprint" type="button" hidden>Deploy blueprint</button><button id="upgrade" type="button" hidden>Upgrade</button><button id="fire" type="button">Launch silo</button></div>
       </div>
+      <label id="keptBlueprintRow" hidden>Kept blueprint <select id="keptBlueprint"></select></label>
       <details><summary>Gift a teammate</summary><select id="recipient" aria-label="Recipient"></select><label>Credits <input id="credits" type="number" min="0" value="0"></label><label>Soldiers <input id="troops" type="number" min="0" value="0"></label><button id="send" data-game-order type="button">Send gift</button></details>
     </section>
   </aside>
+  <dialog id="supplyDraw" class="supply-draw" aria-labelledby="supplyTitle">
+    <form method="dialog" class="supply-close"><button aria-label="Close supply crate">×</button></form>
+    <div class="supply-grid">
+      <div class="supply-crate-panel">
+        <h2 id="supplyTitle">Supply crate</h2>
+        <div class="supply-art" aria-hidden="true">
+          <div class="supply-glow"></div>
+          <div class="supply-chest"><div class="supply-base"></div><div class="supply-lid"></div><div class="supply-lock"></div></div>
+        </div>
+        <label for="supplyTier">Crate tier</label>
+        <select id="supplyTier"></select>
+        <button type="button" id="openSupply">Open crate</button>
+      </div>
+      <div class="supply-offers">
+        <h3>Reward draw</h3>
+        <div id="supplyCards" class="supply-cards"></div>
+        <p id="supplyStatus" role="status"></p>
+        <div id="supplyPlacement" class="supply-placement" hidden>
+          <button type="button" id="supplyBuild">Build on map</button>
+          <button type="button" id="supplyUpgrade">Upgrade building</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
   <dialog id="guide" class="game-dialog" aria-labelledby="guideTitle">
     <form method="dialog"><button aria-label="Close field guide">×</button></form>
     <h2 id="guideTitle">Field guide</h2>
     <ol class="guide-tiles">
       <li><div class="guide-art claim-art" aria-hidden="true"></div><h3>Grow your border</h3><p>Tap land to send a wave of soldiers from your border. Each captured tile costs one soldier.</p></li>
       <li><div class="guide-art contest-art" aria-hidden="true"></div><h3>Flip a rival tile</h3><p>Outclick its defenders by three to capture it.</p></li>
-      <li><div class="guide-art build-art" aria-hidden="true"></div><h3>Buy and upgrade buildings</h3><p>Each tile you capture earns one credit. Buy buildings with credits and upgrade them with crates from supply depots.</p></li>
+      <li><div class="guide-art build-art" aria-hidden="true"></div><h3>Buy and upgrade buildings</h3><p>Each tile you capture earns one credit. Buy buildings with credits or collect a depot crate and choose a blueprint in Supply. Place buildings on empty tiles your campus controls.</p></li>
       <li><div class="guide-art landmark-art" aria-hidden="true"></div><h3>Score with landmarks</h3><p>Hold a landmark to add bonus points to your territory score.</p></li>
     </ol>
     <details class="guide-reference">

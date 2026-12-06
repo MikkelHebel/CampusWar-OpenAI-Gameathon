@@ -55,8 +55,9 @@ test('timed expansion spends per tile, survives reload, and stops when soldiers 
  assert.equal(resumed.people.p.soldiers,0);
 });
 
-test('credits buy common buildings and upgrades keep using rarity crates',()=>{
- const game=new EventGame({...timedLane,depots:[]},timedTerrain,start);
+test('credits buy common buildings and crate draws grant matching upgrades or new buildings',()=>{
+ const map={...timedLane,depots:[],buildingKinds:['Factory','Hospital','Missile Silo']};
+ const game=new EventGame(map,timedTerrain,start);
  game.act('p','Player',{type:'join',team:1},start);
  const player=game.people.p;
  const build={type:'build',tile:1,kind:'Factory'};
@@ -72,10 +73,38 @@ test('credits buy common buildings and upgrades keep using rarity crates',()=>{
  assert.equal(player.money,0);
  assert.deepEqual(player.crates,[2]);
  assert.equal(game.act('p','Player',build,start+3200),'Choose an empty tile and a building');
- assert.equal(game.act('p','Player',{type:'upgrade',tile:1},start+3200),'');
+ const now=start+3200;
+ const act=action=>game.act('p','Player',action,now);
+ assert.match(act({type:'upgrade',tile:1}),/matching blueprint/);
+ assert.equal(act({type:'open-crate',tier:2}),'');
+ const draw=player.crateDraw;
+ assert.equal(new Set(draw.offers).size,3);
+ assert.match(act({type:'open-crate',tier:2}),/your open crate/);
+ assert.match(act({type:'choose-blueprint',draw:draw.id,kind:'Gift'}),/your open crate/);
+ const reloaded=new EventGame(map,timedTerrain,now,JSON.parse(JSON.stringify(game.save())));
+ assert.deepEqual(reloaded.people.p.crateDraw,draw);
+ assert.equal(act({type:'choose-blueprint',draw:draw.id,kind:'Factory'}),'');
+ assert.match(act({type:'choose-blueprint',draw:draw.id,kind:'Factory'}),/your open crate/);
+ assert.equal(act({type:'upgrade',tile:1,blueprint:draw.id}),'');
  assert.equal(game.buildings[1].level,5);
  assert.equal(game.buildings[1].rarity,2);
  assert.equal(player.crates.length,0);
+
+ player.crates.push(3);
+ assert.equal(act({type:'open-crate',tier:3}),'');
+ const hospital=player.crateDraw.id;
+ assert.equal(act({type:'choose-blueprint',draw:hospital,kind:'Hospital'}),'');
+ assert.match(act({type:'upgrade',tile:1,blueprint:hospital}),/Choose a Hospital/);
+ const neutral=game.world.grid.state.findIndex(value=>value===0);
+ for(const tile of [neutral,timedLane.homes[1]]){
+  assert.match(act({type:'build',tile,blueprint:hospital}),/your campus controls/);
+  assert.match(act({type:'build',tile,kind:'Hospital'}),/your campus controls/);
+ }
+ assert.equal(player.blueprints.length,1);
+ assert.equal(act({type:'build',tile:timedLane.homes[0],blueprint:hospital}),'');
+ assert.equal(game.buildings[timedLane.homes[0]].level,8);
+ assert.equal(player.blueprints.length,0);
+ assert.equal(player.money,0);
 });
 test('sailing spends soldiers once and claims a neutral coast only on arrival',()=>{
  const spec={width:20,height:6,homes:[0,19],depots:[],landmarks:[],claimMode:'timed'};

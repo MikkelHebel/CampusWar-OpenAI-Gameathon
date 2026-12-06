@@ -443,6 +443,26 @@ export class EventGame {
       if(p.money<10)return 'Recruiting needs 10 credits';
       p.money-=10;p.soldiers+=5;return '';
     }
+    if(a.type==='open-crate'){
+      if(p.crateDraw)return 'Choose a blueprint from your open crate.';
+      const index=p.crates.indexOf(a.tier);
+      if(index<0)return 'Choose a tier from your crate bank.';
+      const available=[...(this.spec.buildingKinds??kinds)];
+      const offers=[];
+      while(offers.length<3&&available.length){
+        offers.push(...available.splice(Math.floor(Math.random()*available.length),1));
+      }
+      p.crates.splice(index,1);
+      p.crateDraw={id:crypto.randomUUID(),tier:a.tier,offers};
+      return '';
+    }
+    if(a.type==='choose-blueprint'){
+      const draw=p.crateDraw;
+      if(!draw||draw.id!==a.draw||!draw.offers.includes(a.kind))return 'Choose a blueprint from your open crate.';
+      (p.blueprints??=[]).push({id:draw.id,kind:a.kind,tier:draw.tier});
+      p.crateDraw=null;
+      return '';
+    }
     if(a.type==='gift'){
       const to=this.people[a.to];
       if(!to||to===p||to.team!==p.team)return 'Choose a teammate';
@@ -472,26 +492,34 @@ export class EventGame {
       silo.ready=now+30000;return '';
     }
     if(!['build','upgrade'].includes(a.type)||!g.playable(t))return 'Choose playable land';
+    const blueprintIndex=Object.hasOwn(a,'blueprint') ? p.blueprints?.findIndex(item=>item.id===a.blueprint)??-1 : -1;
+    if(Object.hasOwn(a,'blueprint')&&blueprintIndex<0)return 'Keep a blueprint from an open crate first.';
+    const blueprint=p.blueprints?.[blueprintIndex];
     if(a.type==='build'){
-      if(!(this.spec.buildingKinds??kinds).includes(a.kind)||b)return 'Choose an empty tile and a building';
-      let rarity=0;
-      if(this.timedExpansion){
-        const price=buildingPrices[a.kind];
+      if(g.owner(t)!==p.team)return 'Build on a tile your campus controls.';
+      const kind=blueprint?.kind??a.kind;
+      if(!(this.spec.buildingKinds??kinds).includes(kind)||b)return 'Choose an empty tile and a building';
+      let rarity=blueprint?.tier??0;
+      if(!blueprint&&this.timedExpansion){
+        const price=buildingPrices[kind];
         if(!price)return 'Choose an available building';
         if(p.money<price)return a.kind+' costs '+price+' credits';
         p.money-=price;
-      }else{
+      }else if(!blueprint){
         if(!p.crates.length)return 'Capture a ready crate first';
         rarity=p.crates.shift();
       }
-      this.buildings[t]={kind:a.kind,level:2**rarity,rarity,player:id,ready:0};
+      this.buildings[t]={kind,level:2**rarity,rarity,player:id,ready:0};
     }else{
       if(!b||b.player!==id)return 'Choose one of your buildings';
-      if(!p.crates.length)return 'Capture a ready crate first';
-      const rarity=p.crates.shift();
+      if(blueprint&&b.kind!==blueprint.kind)return 'Choose a '+blueprint.kind+' you own.';
+      if(!blueprint&&this.timedExpansion)return 'Keep a matching blueprint from an open crate first.';
+      if(!blueprint&&!p.crates.length)return 'Capture a ready crate first';
+      const rarity=blueprint?.tier??p.crates.shift();
       b.level+=2**rarity;
       b.rarity=Math.max(b.rarity??0,rarity);
     }
+    if(blueprint)p.blueprints.splice(blueprintIndex,1);
     return '';
   }
   save(){
