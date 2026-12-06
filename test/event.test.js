@@ -250,3 +250,18 @@ test('only reachable captures are charged and an empty army cannot expand',()=>{
  assert.match(click(14),/soldiers/);
  assert.equal(game.save().board,before);
 });
+
+test('a same-tick landmark capture switches catch-up pace to the new trailing team',()=>{
+ const map={...timedLane,namedOutposts:true,landmarks:[{tile:79,points:6},{tile:12,points:20}]};
+ const game=new EventGame(map,timedTerrain,start);
+ const unit=(name,team,tile)=>({name,id:'@outpost/'+name,team,tile,front:[tile],next:start,soldiers:5,money:0,crates:[]});
+ const first=unit('Fox',1,11),second=unit('Elk',2,68);
+ game.botRoster={nextSpawn:deadline,units:[first,second]};
+ assert.deepEqual(game.territoryScores().slice(1),[12,18]);
+ game.advanceOpeningBots(start);
+ assert.equal(game.world.grid.owner(12),1);
+ assert.ok(game.territoryScores()[1]>game.territoryScores()[2]);
+ assert.equal(first.next,start+5000);
+ assert.equal(second.next,start+5000);
+ assert.deepEqual([first.soldiers,second.soldiers],[4,4]);
+});
