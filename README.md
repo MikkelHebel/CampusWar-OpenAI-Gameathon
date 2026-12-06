@@ -29,7 +29,7 @@ Use **Sail** to spend four soldiers on a landing at a neutral coastal tile. The 
 
 Each tile you capture earns one credit. Spend 20 credits on a Factory, 25 on a Hospital, or 35 on a Missile Silo. New buildings start at Common rarity. Select Build, then choose a vacant land tile. Buildings operate while your campus holds their tile.
 
-Supply depots still give bonus credits and a rarity crate. Capture a ready depot or click a ready one on friendly land. Use Upgrade and select one of your buildings to apply the next crate.
+Supply depots give bonus credits and a rarity crate. Capture a ready depot or click one on friendly land. The crate flies into Supply. Open a banked crate to reveal three building blueprints, then keep one to deploy or upgrade a matching building you own. New buildings, whether bought with credits or deployed from a blueprint, require an empty tile your campus controls.
 
 Crate tiers are Common, Uncommon, Rare, Epic, and Legendary. Each tier doubles the build or upgrade strength, giving strengths of 1, 2, 4, 8, and 16. The design brief called for showing conservative drop rates to players, with some actual rates higher than advertised. The in-game guide expresses the published rates as minimums.
 

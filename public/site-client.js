@@ -9,6 +9,8 @@ import {setupMascotBriefing,onboardingRequest,practiceCampus,takeFirstBriefing} 
 import {mountAudio} from './audio.js';
 import {playEffect,playActionEffects,unlockEffects} from './effects.js';
 import {matchEffects} from './game-audio.js';
+import {flyCrateToSupply} from './crate-flight.js';
+import {setupCrateDraw} from './crate-draw.js';
 const $=id=>document.getElementById(id);
 const params = new URLSearchParams(location.search);
 if(location.pathname!=='/' || params.get('world')!=='default'){
@@ -66,6 +68,27 @@ const kinds=spec.buildingKinds??modelNames;
 let atlas,view,practice,matchSocket,liveBoard,mode=null;
 
 const panel=$('progression');
+const supply=setupCrateDraw({ $,rarities,kinds,hasRaritySprites:Boolean(spec.buildingKinds),action,deploy:selectBlueprint });
+let blueprintKey;
+function selectedBlueprint(){
+ return view?.me?.blueprints.find(item=>item.id===$('keptBlueprint').value);
+}
+function refreshBlueprints(){
+ const blueprints=view.me.blueprints;
+ const key=blueprints.map(item=>item.id).join(',');
+ const picker=$('keptBlueprint');
+ if(key!==blueprintKey){
+  blueprintKey=key;
+  const previous=picker.value;
+  picker.replaceChildren(...blueprints.map(item=>new Option(rarities[item.tier]+' '+item.kind,item.id)));
+  if(blueprints.some(item=>item.id===previous))picker.value=previous;
+ }
+ const blueprint=selectedBlueprint();
+ $('keptBlueprintRow').hidden=$('deployBlueprint').hidden=$('upgrade').hidden=!blueprint;
+ $('upgrade').disabled=!blueprint||!view.buildings.some(b=>b.mine&&b.kind===blueprint.kind);
+}
+$('keptBlueprint').onchange=refreshBlueprints;
+$('deployBlueprint').onclick=()=>selectBlueprint('build',selectedBlueprint());
 $('recruit').onclick=()=>action({type:'recruit'});
 const tips={Factory:'Each active factory produces one soldier per level per second. Your strongest active factory sets how many soldiers a click can spend.',Hospital:'Defenders within 2 + level tiles gain 20% effective defense while your campus controls the hospital.','Missile Silo':'Select your silo, then an enemy tile. Recharges in 30 seconds.','Auto Collect':'Collects ready crates from nearby depots your campus holds.',Gift:'Transfer up to 50 credits and soldiers per station level to a teammate.'};
 for(const k of kinds)$('kind').add(new Option(k,k));
@@ -87,20 +110,41 @@ if(spec.buildingKinds){
 if (isPractice) panel.querySelector('details').hidden = true;
 $('kind').onchange=buildingPreview;buildingPreview();
 function note(text){displayMessage(text);}
-function selectMode(type,msg){mode={type};$('atlas').focus({preventScroll:true});note(msg);}
-$('place').onclick=()=>selectMode('build','Choose any empty land tile. Buildings operate on land your campus holds.');
-$('upgrade').onclick=()=>selectMode('upgrade','Click one of your buildings.');
+function selectMode(type,msg,blueprint){mode=blueprint?{type,blueprint:blueprint.id}:{type};$('atlas').focus({preventScroll:true});note(msg);}
+function selectBlueprint(type,blueprint){
+ if(!blueprint)return;
+ const message=type==='build'
+  ? 'Choose an empty tile your campus controls for your '+blueprint.kind+'.'
+  : 'Choose a '+blueprint.kind+' you own to add '+2**blueprint.tier+' levels.';
+ selectMode(type,message,blueprint);
+}
+canvas.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&mode){mode=null;note('Map order canceled.');}
+});
+$('place').onclick=()=>selectMode('build','Choose an empty tile your campus controls.');
+$('upgrade').onclick=()=>selectBlueprint('upgrade',selectedBlueprint());
 $('fire').onclick=()=>selectMode('silo','Click one of your missile silos.');
 $('sail').onclick=()=>selectMode('sail','Choose a neutral coast across connected water.');
 $('send').onclick=()=>action({type:'gift',to:$('recipient').value,money:$('credits').valueAsNumber,soldiers:$('troops').valueAsNumber});
 function action(a){
  if(!view?.me||view.closed)return;
  if(practice){receive(practice.update([a]),[a]);return;}
- if(!matchSocket?.submit(a)){note('Waiting for a live connection.');return;}
+ if(!matchSocket?.submit(a)){const message='Waiting for a live connection.';supply.fail([a],message);note(message);}
 }
 function tileClick(tile){
  if(!view?.me||view.closed||document.querySelector('dialog[open]'))return;
  if(mode?.type==='silo'){const b=view.buildings.find(b=>b.mine&&b.tile===tile&&b.kind==='Missile Silo');if(!b){note('Choose your missile silo.');return;}mode={type:'launch',from:tile};note('Click an enemy tile.');return;}
+ if(mode?.type==='build'){
+  if(!atlas.land(tile)||(atlas.state[tile]&3)!==view.me.team){note('Build on a tile your campus controls.');return;}
+  if(view.buildings.some(b=>b.tile===tile)){note('Choose an empty tile.');return;}
+ }
+ if(mode?.type==='upgrade'){
+  const blueprint=view.me.blueprints.find(item=>item.id===mode.blueprint);
+  if(!blueprint||!view.buildings.some(b=>b.tile===tile&&b.mine&&b.kind===blueprint.kind)){
+   note(blueprint?'Choose a '+blueprint.kind+' you own.':'Choose a kept blueprint in Command.');
+   return;
+  }
+ }
  const a=mode?{...mode,tile,kind:$('kind').value}:{type:'click',tile};mode=null;action(a);
 }
 const eventLabel=$('eventStatus');
@@ -124,7 +168,7 @@ function paintScores(scores,previous){
   ],{duration:360,easing:'ease-out'});
  }
 }
-let lastObjects='',lastOutposts='';
+let lastObjects='',lastOutposts='',lastCollectionId,lastSnapshotAt=0;
 function receive(frame,settled=[],error=''){
  void confirmEffects(frame?.cues,settled,unlocked);
  const changed=liveBoard.applyFrame(frame??{},settled);
@@ -139,6 +183,7 @@ function receive(frame,settled=[],error=''){
    if(claimResult.message)note(claimResult.message);
   }
   view={...view,...frame};
+  if(frame.now!==undefined)lastSnapshotAt=performance.now();
   if(matchClosed!==Boolean(view.closed)){matchClosed=Boolean(view.closed);updateMusic();}
   if(ended && view.me && view.scores[view.me.team]>view.scores[3-view.me.team])playEffect('win');
   // Keep the encoded wire board out of subsequent UI updates.
@@ -154,9 +199,12 @@ function receive(frame,settled=[],error=''){
     redraw=true;
    }
   }
-  const objects=[...view.depots.map(d=>({tile:d.tile,depot:true,ready:d.ready<=view.now,name:d.ready<=view.now?'Ready crate':'Refilling depot'})),
+  const buildingTiles=new Set(view.buildings.map(building=>building.tile));
+  const objects=[
    ...view.buildings.map(b=>({tile:b.tile,kind:b.kind,rarity:b.rarity,name:b.kind+' · level '+b.level})),
-   ...(view.outposts??[]).map(({team,tile,name})=>({team,tile,name,outpost:true}))];
+   ...(view.outposts??[]).map(({team,tile,name})=>({team,tile,name,outpost:true})),
+   ...view.depots.map(depot=>({...depot,depot:true,shared:buildingTiles.has(depot.tile)}))
+  ];
   const key=JSON.stringify(objects);
   if(key!==lastObjects){lastObjects=key;atlas.objects=objects;redraw=true;}
   if(wasTeam!==atlas.team){
@@ -168,13 +216,21 @@ function receive(frame,settled=[],error=''){
   }
   document.body.classList.add('connected');
   refreshPanels();
+  supply.render({...view,error:error||frame.error},settled);
+  const collections=view.me?.collections??[];
+  if(lastCollectionId!==undefined&&!view.closed){
+   const collected=collections.filter(crate=>crate.id>lastCollectionId).slice(-4);
+   for(const crate of collected)flyCrateToSupply(atlas,crate.tile,$('supplyMenu'));
+  }
+  lastCollectionId=view.me?(collections.at(-1)?.id??0):undefined;
  }
+ if(!frame&&settled.length)supply.fail(settled,error||'Supply changed. Open it again to continue.');
  if(redraw){
   if($('guide').open)refreshLandmarks(atlas.state);
   atlas.queueDraw();
  }
  if(error||frame?.error)note(error||frame.error);
- else if(settled.some(a=>a.type!=='click'))note('Action applied.');
+ else if(settled.some(a=>!['click','open-crate','choose-blueprint'].includes(a.type)))note('Action applied.');
 }
 function refreshPanels(){
  if(!view)return;
@@ -188,8 +244,8 @@ function refreshPanels(){
   $('teamTitle').textContent=names[m.me.team];
   const funds=m.me.money+' credits · '+pointFormat.format(m.me.soldiers)+' campus soldiers'+(m.me.sailing?' · Sailing':m.me.advancing?' · Advancing':'');
   if($('funds').textContent!==funds)$('funds').textContent=funds;
-  const drops=m.me.crates;buildingPreview();$('crate').textContent=drops.length?rarities[drops[0]]+' upgrade crate · '+drops.length+' available':'Capture a depot to earn an upgrade crate.';
-  $('upgrade').disabled=!drops.length || !m.buildings.some(building=>building.mine);
+  const drops=m.me.crates;buildingPreview();$('crate').textContent=drops.length?rarities[drops[0]]+' crate · '+drops.length+' banked':'Capture a depot to earn a supply crate.';
+  refreshBlueprints();
   $('sail').disabled=m.me.soldiers<voyageCost || !!m.me.advancing;
   if(!panel.querySelector('details').hidden){
    const prev=$('recipient').value;$('recipient').replaceChildren(...m.teammates.map(p=>new Option(p.name,p.id)));
@@ -217,6 +273,14 @@ $('guideTab').onclick=()=>{
 landmarks.addEventListener('click',event=>{
  if(event.target.closest('.monument-row'))$('guide').close();
 });
+atlas.depotClock=()=>{
+ if(!view)return 0;
+ const elapsed=view.closed?0:Math.max(0,performance.now()-lastSnapshotAt);
+ return Math.min(view.deadline,view.now+elapsed);
+};
+setInterval(()=>{
+ if(!document.hidden&&!view?.closed&&atlas.refillingInView)atlas.queueDraw(false);
+},125);
 liveBoard=new LiveBoard(spec,bytes,atlas.state,World,(tile,team,oldOwner)=>atlas.animateClaim(tile,team,oldOwner));
 for(const [button,move] of [
  ['zoomIn',()=>atlas.scale(1.4)],['zoomOut',()=>atlas.scale(1/1.4)],

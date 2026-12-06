@@ -92,6 +92,7 @@ test('the front page is a lobby and both match URLs open a dedicated battlefield
    assert.match(match,/<canvas id="atlas"/);
    assert.match(match,/href="\/game.css"/);
    assert.match(match,/src="\/site-client.js"/);
+   assert.match(match,/<dialog id="supplyDraw"/);
    assert.match(match,/<aside id="command"/);
    assert.doesNotMatch(match,/id="(?:mapMenu|keyboardMenu|botCount)"/);
    assert.match(match,/<div id="mapAudio">\s*<div id="audio-controls"/);
@@ -195,8 +196,12 @@ test('geographic Sunlit keeps mainland landmarks and persists a building’s hig
  assert.equal(game.people[id].crates.length,3);
  assert.equal(game.act(id,'Player',{type:'build',tile,kind:'Hospital'},now),'');
  assert.equal(game.buildings[tile].rarity,0);
- assert.equal(game.act(id,'Player',{type:'upgrade',tile},now),'');
- assert.equal(game.act(id,'Player',{type:'upgrade',tile},now),'');
+ for(const tier of [2,4]){
+  assert.equal(game.act(id,'Player',{type:'open-crate',tier},now),'');
+  const draw=game.people[id].crateDraw;
+  assert.equal(game.act(id,'Player',{type:'choose-blueprint',draw:draw.id,kind:'Hospital'},now),'');
+  assert.equal(game.act(id,'Player',{type:'upgrade',tile,blueprint:draw.id},now),'');
+ }
  const restored=new EventGame(spec,terrain,now,game.save());
  assert.equal(restored.buildings[tile].rarity,4);
  assert.equal(restored.buildings[tile].level,21);

@@ -1,5 +1,6 @@
 import {groupMonuments,loadMonumentImages,drawMonuments,placeMapBadge} from './monuments.js';
 import {drawBuilding} from './sunlit.js';
+import {drawDepotStamp} from './depot-stamp.js';
 const colors = ['','#f4c15d','#76bdff','#e0e3e3'];
 const campusGlow = ['', '#ffe19b', '#b5e4ff'];
 // Three pixels per tile retain a frontier and a contested center at overview scale.
@@ -23,18 +24,6 @@ for(const radius of [40,54,70,87]){
     const angle=step*Math.PI/6;
     cityOffsets.push([Math.round(radius*Math.cos(angle)),Math.round(radius*Math.sin(angle))]);
   }
-}
-
-function drawDepot(ctx, {x,y,halfSize,ready}) {
-  const size=2*halfSize;
-  ctx.fillStyle=ready?'#bd8d4c':'#717b71';
-  ctx.strokeStyle='#343b34';
-  ctx.lineWidth=1;
-  ctx.fillRect(x-halfSize,y-halfSize,size,size);
-  ctx.strokeRect(x-halfSize,y-halfSize,size,size);
-  ctx.fillStyle=ready?'#fbe1a0':'#abb9b2';
-  ctx.fillRect(x-halfSize*.26,y-halfSize,halfSize*.52,size);
-  ctx.fillRect(x-halfSize,y-halfSize*.28,size,halfSize*.4);
 }
 
 export function mapFit(spec,width,height){
@@ -98,7 +87,13 @@ export class Atlas {
     const v=this.state[tile];
     const objects=[...(this.objects??[]),...this.spec.landmarks].filter(o=>o.tile===tile);
     if(objects.length){
-      el.textContent=objects.map(o=>o.outpost?o.name+' · '+teamNames[o.team]+' outpost':o.name+(o.points?' +'+o.points+' pts':'')).join(' / ');
+      const now=this.depotClock?.()??0;
+      el.textContent=objects.map(object=>{
+        if(object.outpost)return object.name+' · '+teamNames[object.team]+' outpost';
+        if(!object.depot)return object.name+(object.points?' +'+object.points+' pts':'');
+        const seconds=Math.ceil((object.ready-now)/1000);
+        return seconds>0?'Crate refills in '+seconds+'s':'Ready crate';
+      }).join(' / ');
       return;
     }
     const kind=this.spec.homes.includes(tile)?'Campus base':this.land(tile)?(teamNames[v&3]||'Neutral land'):
@@ -288,6 +283,8 @@ export class Atlas {
       occupied.push([labelX,labelY,labelX+tw,labelY+23]);
     });
     const overviewDepots=[];
+    const depotNow=this.depotClock?.()??0;
+    this.refillingInView=false;
     for(const o of this.objects??[]){
       const x=(o.tile%w+.5)*sx,y=(Math.floor(o.tile/w)+.5)*sy;
       // The largest model extends less than 40 CSS pixels beyond its anchor.
@@ -305,9 +302,12 @@ export class Atlas {
       }
       if(o.kind&&drawBuilding(g,this.models,o.kind,x,y,Math.min(52,Math.max(13,detail*1.8)),o.rarity,this.spec.buildingKinds))continue;
       if(o.depot){
-        const marker={tile:o.tile,x,y,halfSize:Math.min(8,Math.max(4,detail*.32)),ready:o.ready};
+        const size=Math.min(22,Math.max(9,detail*.7));
+        const offset=o.shared?size*.55:0;
+        const marker={tile:o.tile,x:x+offset,y:y+offset,halfSize:size/2,size,depot:o};
         if(detail<8)overviewDepots.push(marker);
-        else drawDepot(g,marker);
+        else drawDepotStamp(g,marker.x,marker.y,size,o,depotNow);
+        if(o.ready>depotNow)this.refillingInView=true;
         continue;
       }
       g.fillStyle='#233236';g.fillRect(x-5,y-6,11,12);g.fillStyle='#ffe8a6';g.textAlign='center';g.font='bold 11px monospace';g.fillText(o.label,x,y+4);
@@ -316,7 +316,7 @@ export class Atlas {
     drawMonuments(this,g,sx,sy,occupied,viewport);
     this.drawCities(g,sx,sy,occupied,viewport);
     // Keep the overview sprites above labels wherever their hit areas take precedence.
-    for(const marker of overviewDepots)drawDepot(g,marker);
+    for(const marker of overviewDepots)drawDepotStamp(g,marker.x,marker.y,marker.size,marker.depot,depotNow);
     this.overviewDepots=overviewDepots;
     g.restore();
     const zoomReadout=document.querySelector('#scale');
