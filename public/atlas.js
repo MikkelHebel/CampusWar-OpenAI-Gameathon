@@ -78,7 +78,7 @@ export class Atlas {
     const v=this.state[tile];
     const objects=[...(this.objects??[]),...this.spec.landmarks].filter(o=>o.tile===tile);
     if(objects.length){el.textContent=objects.map(o=>o.name+(o.points?' +'+o.points+' pts':'')).join(' / ');return;}
-    const kind=this.spec.homes.includes(tile)?'Campus base':!this.land(tile)?'Impassable':(teamNames[v&3]||'Neutral land');
+    const kind=this.spec.homes.includes(tile)?'Campus base':!this.land(tile)?'Water':(teamNames[v&3]||'Neutral land');
     el.textContent=kind+' · '+(tile%this.spec.width)+', '+Math.floor(tile/this.spec.width)+(v>>2?' · '+(v>>2)+'/3':'');
   }
   fit(){this.zoom=1;this.center=mapFit(this.spec,this.cw,this.ch).center;this.draw(false);}
@@ -178,7 +178,9 @@ export class Atlas {
       if(oldOwner){g.fillStyle=colors[oldOwner]+'bd';g.fillRect(x,y,sx,sy);}
       g.fillStyle=colors[team];
       g.globalAlpha=.65*(1-progress);
-      g.fillRect(x+(1-size)*sx/2,y+(1-size)*sy/2,sx*size,sy*size);
+      g.beginPath();
+      g.ellipse(x+sx/2,y+sy/2,sx*size/2,sy*size/2,0,0,Math.PI*2);
+      g.fill();
     }
     g.restore();
     if(this.claims.size)this.queueDraw(false);
@@ -251,6 +253,17 @@ export class Atlas {
       const x=(o.tile%w+.5)*sx,y=(Math.floor(o.tile/w)+.5)*sy;
       // The largest model extends less than 40 CSS pixels beyond its anchor.
       if(x+left < -40 || x+left > cw+40 || y+top < -40 || y+top > ch+40)continue;
+      if(o.outpost){
+        g.fillStyle=colors[o.team];
+        g.strokeStyle='#273331';g.lineWidth=2;
+        g.beginPath();g.arc(x,y,5,0,Math.PI*2);g.fill();g.stroke();
+        if(detail>=6){
+          g.font='bold 11px system-ui';g.textAlign='center';
+          g.strokeStyle='#273331';g.lineWidth=3;
+          g.strokeText(o.name,x,y-9);g.fillText(o.name,x,y-9);
+        }
+        continue;
+      }
       if(o.kind&&drawBuilding(g,this.models,o.kind,x,y,Math.min(52,Math.max(13,detail*1.8)),o.rarity,this.spec.buildingKinds))continue;
       if(o.depot){
         const k=Math.min(8,Math.max(4,detail*.32));g.fillStyle=o.ready?'#bd8d4c':'#717b71';g.strokeStyle='#343b34';g.lineWidth=1;
@@ -263,7 +276,9 @@ export class Atlas {
     this.drawRegionLabels(g,sx,sy,occupied,viewport);
     drawMonuments(this,g,sx,sy,occupied,viewport);
     this.drawCities(g,sx,sy,occupied,viewport);
-    g.restore();document.querySelector('#scale').textContent=this.zoom.toFixed(1)+'×';
+    g.restore();
+    const zoomReadout=document.querySelector('#scale');
+    if(zoomReadout)zoomReadout.textContent=this.zoom.toFixed(1)+'×';
     this.cursorLeft=c.offsetLeft+left;this.cursorTop=c.offsetTop+top;
     this.cursorMark.style.width=sx+'px';this.cursorMark.style.height=sy+'px';
     this.drawCursor();

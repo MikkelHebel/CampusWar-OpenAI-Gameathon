@@ -47,6 +47,15 @@ test('area clicks fill around the target and never cross an enemy home, coast or
  assert.deepEqual(diagonal.captureArea(1,5),[]);
  assert.equal(diagonal.grid.owner(5),0);
 });
+test('a wave spreads to the sides while following a reachable target',()=>{
+ const w=new World({width:16,height:9,homes:[64,79]},new Uint8Array(144).fill(128),1);
+ const wave=w.planWave(1,75,8);
+ assert.equal(wave[0],65);
+ assert.equal(wave.length,8);
+ assert.ok(wave.some(tile=>tile<64));
+ assert.ok(wave.some(tile=>tile>=80));
+ for(const tile of wave)assert.ok(w.click(1,tile));
+});
 test('real campus seeds are equal and connected by playable land',()=>{
  const read=name=>readFileSync(new URL('../public/'+name,import.meta.url));
  const w=new World(JSON.parse(read('map.json')),read('terrain.bin'));

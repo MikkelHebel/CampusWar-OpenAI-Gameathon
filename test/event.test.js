@@ -77,6 +77,57 @@ test('credits buy common buildings and upgrades keep using rarity crates',()=>{
  assert.equal(game.buildings[1].rarity,2);
  assert.equal(player.crates.length,0);
 });
+test('sailing spends soldiers once and claims a neutral coast only on arrival',()=>{
+ const spec={width:20,height:6,homes:[0,19],depots:[],landmarks:[],claimMode:'timed'};
+ const terrain=new Uint8Array(120);
+ for(let row=0;row<6;row++){
+  terrain.fill(128,row*20,row*20+3);
+  terrain.fill(128,row*20+16,row*20+20);
+ }
+ const game=new EventGame(spec,terrain,start);
+ game.act('p','Player',{type:'join',team:1},start);
+ const player=game.people.p, destination=96;
+ player.soldiers=3;
+ assert.match(game.act('p','Player',{type:'sail',tile:destination},start),/four|4 soldiers/i);
+ player.soldiers=4;
+ assert.ok(game.act('p','Player',{type:'sail',tile:70},start));
+ assert.equal(game.act('p','Player',{type:'sail',tile:destination},start),'');
+ assert.equal(player.soldiers,0);
+ game.tick(start+2399);
+ assert.equal(game.world.grid.owner(destination),0);
+ const restored=new EventGame(spec,terrain,start+2400,game.save());
+ restored.tick(start+2400);
+ assert.equal(restored.world.grid.owner(destination),1);
+ assert.equal(restored.people.p.money,1);
+ assert.match(restored.people.p.claimResult.message,/Beachhead/);
+});
+
+test('all fifteen animal outposts spawn once and destroying an opponent pays a bounty',()=>{
+ const spec={width:80,height:60,homes:[0,79],landmarks:[],namedOutposts:true,claimMode:'timed'};
+ const terrain=new Uint8Array(4800).fill(128);
+ const game=new EventGame(spec,terrain,start);
+ game.act('p','Player',{type:'join',team:1},start);
+ assert.equal(game.botRoster.units.length,0);
+ game.tick(start+1500);
+ assert.equal(game.botRoster.units.length,1);
+ let now=start+1500;
+ for(let i=1;i<15;i++){now+=1200;game.tick(now);}
+ assert.equal(game.botRoster.units.length,15);
+ assert.equal(new Set(game.botRoster.units.map(bot=>bot.name)).size,15);
+ assert.equal(new Set(game.botRoster.units.map(bot=>bot.tile)).size,15);
+ assert.ok(game.botRoster.units[0].front.length>1);
+ const bot=game.botRoster.units.find(unit=>unit.team===2);
+ const adjacent=game.world.grid.neighbors(bot.tile).find(tile=>!game.world.grid.owner(tile));
+ assert.ok(game.world.claimNeutral(1,adjacent));
+ assert.equal(game.act('p','Player',{type:'click',tile:bot.tile},now),'');
+ game.tick(now+1200);
+ assert.ok(bot.defeated);
+ assert.equal(game.people.p.money,16);
+ assert.equal(game.defeatOutpost(game.people.p,bot.tile),undefined);
+ assert.equal(game.people.p.money,16);
+ const restored=new EventGame(spec,terrain,now+2000,game.save());
+ assert.ok(restored.botRoster.units.find(unit=>unit.tile===bot.tile).defeated);
+});
 test('opening bots stagger their first claim and advance only one tile per turn',()=>{
  const game=new EventGame(timedLane,timedTerrain,start);
  game.act('p','Player',{type:'join',team:1},start);

@@ -9,9 +9,8 @@ export function eventView(game, board, id, now) {
   return {
     edition: game.spec.edition, closed, deadline, now, state: board,
     land: game.world.land, counts: game.world.counts, scores: game.scores(),
-    players, bots: closed ? [0, 0, 0] : game.timedExpansion
-      ? [0, Number(now>=game.botOpening?.start+3000), Number(now>=game.botOpening?.start+5000)]
-      : botCounts(players),
+    players, ...(game.timedExpansion?{}:{bots:closed?[0,0,0]:botCounts(players)}),
+    outposts: game.botRoster?.units.filter(bot=>!bot.defeated).map(({name,team,tile})=>({name,team,tile}))??[],
     expanding: !closed && game.timedExpansion && Object.values(game.people).some(p=>!!p.claim),
     depots: game.depots,
     buildings: Object.entries(game.buildings).map(([tile, building]) => ({
@@ -22,6 +21,7 @@ export function eventView(game, board, id, now) {
       team: me.team, money: me.money, soldiers: me.soldiers, crates: me.crates,
       expansionLimit: game.expansionLimit(id),
       advancing: closed || !me.claim ? 0 : me.claim.tiles.length-me.claim.index,
+      sailing: !closed && !!me.claim?.voyage,
       claimResult: me.claimResult
     } : null,
     teammates: me ? Object.entries(game.people)

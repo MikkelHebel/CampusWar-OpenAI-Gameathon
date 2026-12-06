@@ -100,6 +100,55 @@ export class World {
     return this.planCapture(team, target, limit).filter(tile => this.click(team, tile));
   }
 
+  planWave(team, target, limit) {
+    const neutral=tile=>this.grid.playable(tile)&&!this.grid.owner(tile)&&!this.homes.includes(tile);
+    if(!neutral(target)||limit<1)return [];
+    const frontier=this.hasNeighbor(target,team)?target:this.#neutralRoute(team,target)?.frontier;
+    if(frontier===undefined)return [];
+    // Follow the selected direction within each ring, then spread sideways.
+    const width=this.grid.width;
+    const distance=tile=>Math.abs(tile%width-target%width)+Math.abs(Math.floor(tile/width)-Math.floor(target/width));
+    const tiles=[frontier],planned=new Set(tiles);
+    for(let i=0;i<tiles.length&&tiles.length<limit;i++){
+      const neighbors=this.grid.neighbors(tiles[i]).filter(neutral).sort((a,b)=>distance(a)-distance(b));
+      for(const tile of neighbors){
+        if(planned.has(tile))continue;
+        planned.add(tile);
+        tiles.push(tile);
+        if(tiles.length===limit)break;
+      }
+    }
+    return tiles;
+  }
+
+  claimNeutral(team,tile){
+    if(!this.grid.playable(tile)||this.grid.owner(tile))return false;
+    this.grid.setOwner(tile,team);
+    this.progress[tile]=0;
+    this.counts[team]++;
+    this.dirty.add(tile);
+    return true;
+  }
+
+  waterDistance(team,target){
+    const grid=this.grid;
+    if(!grid.playable(target)||grid.owner(target))return 0;
+    const coast=grid.neighbors(target).filter(tile=>!(grid.terrain[tile]&128));
+    const distance=new Uint16Array(grid.state.length);
+    const queue=coast.slice();
+    for(const tile of coast)distance[tile]=1;
+    for(let i=0;i<queue.length;i++){
+      const tile=queue[i];
+      for(const neighbor of grid.neighbors(tile)){
+        if(grid.owner(neighbor)===team)return distance[tile];
+        if(distance[neighbor]||(grid.terrain[neighbor]&128))continue;
+        distance[neighbor]=distance[tile]+1;
+        queue.push(neighbor);
+      }
+    }
+    return 0;
+  }
+
   click(team, tile) {
     if ((team !== 1 && team !== 2) || !this.grid.playable(tile) || this.homes.includes(tile)) return false;
     const owner = this.grid.owner(tile);

@@ -174,7 +174,7 @@ test('claim transitions ease between frames and respect reduced motion',t=>{
   Object.assign(atlas,{claims:new Map(),reducedMotion:{matches:false},relief:{naturalWidth:100,naturalHeight:80}});
   atlas.state[tile]=1;
   const widths=[];
-  const ctx={save(){},restore(){},drawImage(){},fillRect(x,y,w){widths.push(w);}};
+  const ctx={save(){},restore(){},drawImage(){},beginPath(){},fill(){},ellipse(x,y,r){widths.push(2*r);}};
   atlas.animateClaim(tile,1);
   now=50;atlas.drawClaims(ctx,20,20);
   now=110;atlas.drawClaims(ctx,20,20);

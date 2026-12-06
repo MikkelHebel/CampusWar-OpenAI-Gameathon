@@ -21,7 +21,9 @@ Build with `npm run build`. Apply the repository's Drizzle migrations to the Sit
 
 ## Play
 
-Click neutral land to send soldiers from your closest connected border. Each tile takes 400 ms and costs one soldier. You start with 16 soldiers and can send up to eight per order, with capacity for larger orders from factories. Your reserves replenish every 1.5 seconds while you play, and controlling more land raises the reserve limit. An enemy tile takes several hits to capture. Water and opposing territory block a neutral route. A bot starts from each campus home after a short delay and advances one tile at a time. The trailing side gets a modest increase in bot pace after the opening. Bots slow in the last minute and stop during the final 15 seconds. The lobby and match controls include separate switches for music and effects. Your browser remembers the effects setting. Music starts when you turn it on.
+Click neutral land to send a wave of soldiers from your closest connected border. The wave spreads sideways as it advances. Each tile takes 400 ms and costs one soldier. You start with 16 soldiers and can send up to eight per order, with capacity for larger orders from factories. Your reserves replenish every 1.5 seconds while you play, and controlling more land raises the reserve limit.
+
+Use **Sail** to spend four soldiers on a landing at a neutral coastal tile. The route needs connected water between your campus’s coast and the destination. Fifteen animal-named bots spawn at outposts in the opening and expand slowly for their campuses. Take an opposing outpost to earn a 15-credit bounty. The bots slow in the final minute and stop during the last 15 seconds. The lobby and match controls include separate switches for music and effects. Your browser remembers the effects setting. Music starts when you turn it on.
 
 ### Crates and buildings
 

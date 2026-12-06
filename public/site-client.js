@@ -2,7 +2,7 @@ import {Atlas} from './atlas.js';
 import {MatchSocket} from './match-socket.js';
 import {LiveBoard} from './live-board.js';
 import {World} from '/practice/world.js';
-import {buildingPrices} from '/practice/event.js';
+import {buildingPrices,voyageCost} from '/practice/event.js';
 import {modelNames} from './sunlit.js';
 import {setupMascotBriefing,onboardingRequest,practiceCampus,takeFirstBriefing} from './tutorial.js';
 import {mountAudio} from './audio.js';
@@ -90,6 +90,7 @@ function selectMode(type,msg){mode={type};$('atlas').focus({preventScroll:true})
 $('place').onclick=()=>selectMode('build','Choose any empty land tile. Buildings operate on land your campus holds.');
 $('upgrade').onclick=()=>selectMode('upgrade','Click one of your buildings.');
 $('fire').onclick=()=>selectMode('silo','Click one of your missile silos.');
+$('sail').onclick=()=>selectMode('sail','Choose a neutral coast across connected water.');
 $('send').onclick=()=>action({type:'gift',to:$('recipient').value,money:$('credits').valueAsNumber,soldiers:$('troops').valueAsNumber});
 function action(a){
  if(!view?.me||view.closed)return;
@@ -132,7 +133,10 @@ function receive(frame,settled=[],error=''){
   const ended=Boolean(frame.closed && view && !view.closed);
   if(frame.scores)paintScores(frame.scores,view?.scores);
   const claimResult=frame.me?.claimResult;
-  if(view?.me && claimResult && claimResult.seq>(view.me.claimResult?.seq??0))playEffect(claimResult.cue);
+  if(view?.me && claimResult && claimResult.seq>(view.me.claimResult?.seq??0)){
+   playEffect(claimResult.cue);
+   if(claimResult.message)note(claimResult.message);
+  }
   view={...view,...frame};
   if(matchClosed!==Boolean(view.closed)){matchClosed=Boolean(view.closed);updateMusic();}
   if(ended && view.me && view.scores[view.me.team]>view.scores[3-view.me.team])playEffect('win');
@@ -140,11 +144,11 @@ function receive(frame,settled=[],error=''){
   delete view.state;delete view.tiles;delete view.cues;
   atlas.team=view.me?.team||0;
   const objects=[...view.depots.map(d=>({tile:d.tile,depot:true,ready:d.ready<=view.now,name:d.ready<=view.now?'Ready crate':'Refilling depot'})),
-   ...view.buildings.map(b=>({tile:b.tile,kind:b.kind,rarity:b.rarity,name:b.kind+' · level '+b.level}))];
+   ...view.buildings.map(b=>({tile:b.tile,kind:b.kind,rarity:b.rarity,name:b.kind+' · level '+b.level})),
+   ...(view.outposts??[]).map(bot=>({...bot,outpost:true}))];
   const key=JSON.stringify(objects);
   if(key!==lastObjects){lastObjects=key;atlas.objects=objects;redraw=true;}
   if(wasTeam!==atlas.team)redraw=true;
-  $('connection').textContent=isPractice?'Local':view.closed?'Final':'Live';
   document.body.classList.add('connected');
   refreshPanels();
  }
@@ -162,10 +166,11 @@ function refreshPanels(){
  $('joined').hidden=!m.me;panel.hidden=!m.me||m.closed;$('front').hidden=!m.me;
  if(m.me){
   $('teamTitle').textContent=names[m.me.team];
-  const funds=m.me.money+' credits · '+m.me.soldiers+' soldiers'+(m.me.advancing?' · Advancing':'');
+  const funds=m.me.money+' credits · '+m.me.soldiers+' soldiers'+(m.me.sailing?' · Sailing':m.me.advancing?' · Advancing':'');
   if($('funds').textContent!==funds)$('funds').textContent=funds;
   const drops=m.me.crates;buildingPreview();$('crate').textContent=drops.length?rarities[drops[0]]+' upgrade crate · '+drops.length+' available':'Capture a depot to earn an upgrade crate.';
   $('upgrade').disabled=!drops.length || !m.buildings.some(building=>building.mine);
+  $('sail').disabled=m.me.soldiers<voyageCost || !!m.me.advancing;
   if(!panel.querySelector('details').hidden){
    const prev=$('recipient').value;$('recipient').replaceChildren(...m.teammates.map(p=>new Option(p.name,p.id)));
    if(m.teammates.some(p=>p.id===prev))$('recipient').value=prev;
@@ -221,7 +226,7 @@ if(isPractice){
 }else{
  const path='/api/sunlit/socket';
  matchSocket=new MatchSocket(path,spec.edition,receive,status=>{
-  $('connection').textContent=status;
+  note(status);
   document.body.classList.remove('connected');
  });
  window.addEventListener('pagehide',()=>matchSocket.stop());
@@ -229,7 +234,6 @@ if(isPractice){
 }
 }
 startBattle().catch(error=>{
- $('connection').textContent='Map unavailable';
  displayMessage('Could not load the map. Reload to reconnect.');
  console.error(error);
 });

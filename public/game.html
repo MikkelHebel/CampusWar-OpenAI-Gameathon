@@ -15,7 +15,7 @@
     <div class="match-bar">
       <div class="game-title hud">
         <a class="hud-button" id="backLobby" href="/" aria-label="Back to lobby" title="Back to lobby">← <span>Lobby</span></a>
-        <div><h1 id="matchTitle">CampusWar</h1><div class="game-status"><b class="dot"></b><span id="connection" role="status">Connecting</span></div></div>
+        <h1 id="matchTitle">CampusWar</h1>
       </div>
       <div id="mapAudio"><div id="audio-controls" role="group" aria-label="Audio"></div></div>
       <section class="game-scores hud" aria-label="Campus scores">
@@ -30,7 +30,7 @@
     <div class="match-actions hud" aria-label="Battle menus">
       <button id="guideTab" type="button" aria-haspopup="dialog">Field guide</button>
     </div>
-    <div class="map-position hud"><span id="scale">1.0×</span><span id="tileReadout"></span></div>
+    <div class="map-position hud"><span id="tileReadout"></span></div>
     <div class="camera-actions hud" aria-label="Map controls">
       <button id="zoomOut" type="button" title="Zoom out" aria-label="Zoom out">−</button>
       <button id="zoomIn" type="button" title="Zoom in" aria-label="Zoom in">+</button>
@@ -55,6 +55,7 @@
       <div class="command-unit">
         <p id="funds"></p>
         <button id="recruit" data-game-order type="button">Recruit 5 · 10 credits</button>
+        <button id="sail" type="button">Sail · 4 soldiers</button>
       </div>
       <div class="command-construction">
         <div class="blueprint"><span id="buildingModel" role="img" aria-label="Building model"></span><label><small id="crate"></small><select id="kind" aria-label="Building"></select></label></div>
@@ -67,7 +68,7 @@
     <form method="dialog"><button aria-label="Close field guide">×</button></form>
     <h2 id="guideTitle">Field guide</h2>
     <ol class="guide-tiles">
-      <li><div class="guide-art claim-art" aria-hidden="true"></div><h3>Grow your border</h3><p>Tap land to send soldiers from your border. They advance one tile at a time and spend one soldier per tile. Reserves recover while you play.</p></li>
+      <li><div class="guide-art claim-art" aria-hidden="true"></div><h3>Grow your border</h3><p>Tap land to send a wave of soldiers from your border. Each captured tile costs one soldier.</p></li>
       <li><div class="guide-art contest-art" aria-hidden="true"></div><h3>Flip a rival tile</h3><p>Outclick its defenders by three to capture it.</p></li>
       <li><div class="guide-art build-art" aria-hidden="true"></div><h3>Buy and upgrade buildings</h3><p>Each tile you capture earns one credit. Buy buildings with credits and upgrade them with crates from supply depots.</p></li>
       <li><div class="guide-art landmark-art" aria-hidden="true"></div><h3>Score with landmarks</h3><p>Hold a landmark to add bonus points to your territory score.</p></li>
@@ -75,7 +76,8 @@
     <details class="guide-reference">
       <summary>Map controls &amp; crate tiers</summary>
       <p>Drag to pan. Scroll or use + and − to zoom. Use arrow keys to move and Enter to claim.</p>
-      <p>Water, diagonal gaps, and campus home tiles block captures. Gray depots are refilling.</p>
+      <p>Use Sail and select a neutral coast to send four soldiers across connected water. Capture a rival animal’s outpost for 15 credits.</p>
+      <p>Gray depots are refilling.</p>
       <p>Common → Uncommon → Rare → Epic → Legendary. Each tier doubles build strength. Rare or better: at least 20%. Legendary: at least 1%.</p>
       <div id="guideModels"></div>
       <p id="eventStatus" hidden></p>
