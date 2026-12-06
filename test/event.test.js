@@ -8,6 +8,21 @@ const start=deadline-100000;
 const timedLane={width:80,height:1,homes:[0,79],depots:[13],landmarks:[],claimMode:'timed'};
 const timedTerrain=new Uint8Array(timedLane.width).fill(128);
 
+test('depot count scales with playable land on the same size grid',()=>{
+ const map={width:200,height:120,homes:[201,397],landmarks:[{tile:500}],depots:[601,797]};
+ const reserved=new Set([...map.homes,map.landmarks[0].tile]);
+ for(const [land,expected] of [[10000,57],[15000,85],[20000,113]]){
+  const terrain=new Uint8Array(map.width*map.height).fill(128,0,land);
+  const game=new EventGame(map,terrain,start);
+  const locations=game.depots.map(depot=>depot.tile);
+  assert.equal(game.world.land,land);
+  assert.equal(locations.length,expected);
+  assert.equal(new Set(locations).size,expected);
+  assert.deepEqual(locations.slice(0,map.depots.length),map.depots);
+  assert.ok(locations.every(tile=>game.world.grid.playable(tile)&&!reserved.has(tile)));
+ }
+});
+
 test('timed expansion spends per tile, survives reload, and stops when soldiers run out',()=>{
  const game=new EventGame(timedLane,timedTerrain,start);
  game.act('p','Player',{type:'join',team:1},start);

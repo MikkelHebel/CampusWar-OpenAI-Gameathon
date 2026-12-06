@@ -5,6 +5,8 @@ import { botCounts, botTurn, chooseBotTile } from './bots.js';
 export const deadline = Date.parse('2026-12-06T03:00:00Z');
 const kinds = ['Factory','Missile Silo','Auto Collect','Hospital','Gift'];
 const depotDelay = 30000;
+const depotsPerLandTile = 85 / 15_000;
+const depotLayouts = new WeakMap();
 const claimInterval = 400;
 const startingSoldiers = 2 * neutralClaimSize;
 const reserveInterval = 2000;
@@ -47,7 +49,7 @@ export class EventGame {
     this.botOpening=saved?.botOpening??null;
     this.lastTick=saved?.lastTick??now;
     if(this.timedExpansion)for(const p of Object.values(this.people))p.lastReserve??=this.lastTick;
-    this.depots=saved?.depots??this.makeDepots();
+    this.depots=this.makeDepots(saved?.depots);
     if(saved){
       this.world.counts=[...saved.counts];
       const raw=atob(saved.board);
@@ -63,11 +65,65 @@ export class EventGame {
       if(g.playable(n))return n;seen.add(n);
     }
   }
-  makeDepots(){
-    if(this.spec.depots)return this.spec.depots.map(tile=>({tile,ready:0}));
-    const [east,west]=this.spec.homes;
-    return [east+3,west+3,west+18,east-20,west+40,east-48,west+62,west+67+160*9]
-      .map(t=>({tile:this.nearest(t),ready:0}));
+  makeDepots(saved) {
+    const { grid, land } = this.world;
+    let layout = depotLayouts.get(this.spec);
+    if (!layout || layout.terrain !== grid.terrain || layout.land !== land) {
+      layout = { terrain: grid.terrain, land, tiles: this.placeDepots() };
+      depotLayouts.set(this.spec, layout);
+    }
+    const savedByTile = new Map(saved?.map(depot => [depot.tile, depot]));
+    return layout.tiles.map(tile => savedByTile.get(tile) ?? { tile, ready: 0 });
+  }
+  placeDepots() {
+    const { grid, land } = this.world;
+    const { depots, homes, landmarks } = this.spec;
+    if (depots?.length === 0) return [];
+
+    const reachable = new Set(homes);
+    const landNeighbors = new Array(grid.terrain.length);
+    for (const tile of reachable) {
+      const neighbors = grid.neighbors(tile).filter(neighbor => grid.playable(neighbor));
+      landNeighbors[tile] = neighbors;
+      for (const neighbor of neighbors) reachable.add(neighbor);
+    }
+    const reserved = new Set([...homes, ...landmarks.map(landmark => landmark.tile)]);
+    const candidates = [...reachable].filter(tile => !reserved.has(tile)).sort((a, b) => a - b);
+    const count = Math.min(candidates.length, Math.max(1, Math.round(land * depotsPerLandTile)));
+
+    // Older maps use offsets near their campuses for the initial depots.
+    const [east, west] = homes;
+    const classicOffsets = [
+      east + 3, west + 3, west + 18, east - 20, west + 40, east - 48, west + 62, west + 67 + grid.width * 9
+    ];
+    const anchors = depots ?? classicOffsets.filter(tile => grid.valid(tile)).map(tile => this.nearest(tile));
+    const tiles = [...new Set(anchors.filter(tile => reachable.has(tile) && !reserved.has(tile)))].slice(0, count);
+    if (tiles.length === count) return tiles;
+
+    // Add depots where the shortest land route to an existing one is longest.
+    const distances = new Int32Array(grid.terrain.length).fill(grid.terrain.length);
+    const addDistancesFrom = tile => {
+      const queue = [tile];
+      distances[tile] = 0;
+      for (const current of queue) {
+        const nextDistance = distances[current] + 1;
+        for (const neighbor of landNeighbors[current]) {
+          if (nextDistance >= distances[neighbor]) continue;
+          distances[neighbor] = nextDistance;
+          queue.push(neighbor);
+        }
+      }
+    };
+    for (const tile of tiles) addDistancesFrom(tile);
+    while (tiles.length < count) {
+      let farthest = candidates[0];
+      for (const tile of candidates) {
+        if (distances[tile] > distances[farthest]) farthest = tile;
+      }
+      tiles.push(farthest);
+      addDistancesFrom(farthest);
+    }
+    return tiles;
   }
   distance(a,b){
     const w=this.spec.width;return Math.abs(a%w-b%w)+Math.abs(Math.floor(a/w)-Math.floor(b/w));

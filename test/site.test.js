@@ -107,6 +107,33 @@ test('joining from the Sunlit lobby resumes the same 15,000-tile match and campu
 });
 
 
+test('Sunlit adds depots to an existing match and preserves its cooldowns', async t => {
+ const now=deadline-60000;
+ t.mock.method(Date,'now',()=>now);
+ const DB=localDB();t.after(()=>DB.close());const env={DB};
+ const get=path=>worker.fetch(new Request('https://campus.test'+path),env);
+ const spec=await (await get('/sunlit-data/map.json')).json();
+ const terrain=new Uint8Array(await (await get('/sunlit-data/terrain.bin')).arrayBuffer());
+ const previous=new EventGame(spec,terrain,now);
+ const layout=previous.depots.map(depot=>depot.tile);
+ assert.equal(layout.length,85);
+ assert.deepEqual(layout.slice(0,spec.depots.length),spec.depots);
+ previous.act('player','Player',{type:'join',team:1},now);
+ previous.act('player','Player',{type:'click',tile:previous.depots[0].tile},now);
+ assert.ok(previous.depots[0].ready>now);
+ const saved=previous.save();
+ saved.depots=saved.depots.slice(0,spec.depots.length);
+ await DB.prepare('INSERT INTO sunlit_world (id,revision,state) VALUES (?,1,?)')
+   .bind(spec.edition,JSON.stringify(saved)).run();
+
+ const restored=await (await get('/api/sunlit')).json();
+ assert.equal(restored.state,saved.board);
+ assert.deepEqual(restored.depots.map(depot=>depot.tile),layout);
+ assert.deepEqual(restored.depots.slice(0,saved.depots.length),saved.depots);
+ assert.ok(restored.depots.slice(saved.depots.length).every(depot=>depot.ready===0));
+});
+
+
 test('geographic Sunlit has one mainland and persists a building’s highest rarity', async () => {
  const origin='https://campus.test/sunlit-data/';
  const spec=await worker.fetch(new Request(origin+'map.json'),{}).then(r=>r.json());
